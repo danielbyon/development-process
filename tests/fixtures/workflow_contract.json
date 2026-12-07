@@ -861,11 +861,15 @@
           "verify the resolved target remains inside the exact task root before destructive operations",
           "do not follow symlinks into external resources",
           "verify the exact filesystem path and Git worktree registration are absent",
-          "ordinary `git branch -d <branch>` remains the default for an integrated local branch",
+          "ordinary `git branch -d <branch>` remains the default",
           "leave cleanup pending",
-          "verify integration into authenticated, fetched target history before ordinary deletion",
+          "verify integration into authenticated, fetched target history",
           "do not run `git worktree prune`",
-          "reuse verified prior removal evidence unless contrary evidence or credible drift appears"
+          "reuse verified prior removal evidence unless contrary evidence or credible drift appears",
+          "before either ordinary or guarded branch deletion, bind the exact canonical repository, branch name, and current tip to cleanup evidence",
+          "a worktree-removal refusal stays subject to the disposable-content rule and never makes branch force-deletion eligible",
+          "request separate owner authorization for the exact repository, branch, and current tip only after presenting that evidence and command",
+          "if candidate commits were rewritten, use authenticated merge evidence to bind the exact reviewed candidate to target-history commits"
         ]
       },
       {
@@ -887,16 +891,20 @@
           "verify the resolved target remains inside the exact task root before destructive operations",
           "do not follow symlinks into external resources",
           "verify exact filesystem-path absence and Git worktree-registration absence",
-          "ordinary `git branch -d <branch>` remains the default for an integrated local branch",
+          "ordinary `git branch -d <branch>` remains the default",
           "leave cleanup pending",
-          "verify integration into authenticated, fetched target history before ordinary deletion",
+          "verify integration into authenticated, fetched target history",
           "do not run `git worktree prune`",
           "verified prior cleanup evidence remains usable unless contrary evidence or credible drift invalidates it",
           "A verified remote-only implementation makes task-worktree cleanup inapplicable",
           "Primary-main synchronization is inapplicable only when task-bound evidence verifies that the remote-only task has no primary checkout",
-          "If a primary checkout exists, complete all applicable §11 synchronization requirements",
+          "If a primary checkout exists, complete all applicable \u00a711 synchronization requirements",
           "Unknown primary-checkout state does not establish an exception",
-          "If applicable primary-main synchronization is blocked or unverified, keep the issue open and block discovery"
+          "If applicable primary-main synchronization is blocked or unverified, keep the issue open and block discovery",
+          "before either ordinary or guarded branch deletion, bind the exact canonical repository, branch name, and current tip to cleanup evidence",
+          "a worktree-removal refusal stays subject to the disposable-content rule and never makes branch force-deletion eligible",
+          "request separate owner authorization for the exact repository, branch, and current tip only after presenting that evidence and command",
+          "if candidate commits were rewritten, require authenticated merge evidence that binds the exact reviewed candidate to target-history commits"
         ]
       },
       {
@@ -911,7 +919,7 @@
           "For owner-approved intentional retention, verify the exact worktree identity",
           "keep the worktree intentionally present",
           "Run discovery after other required checks pass",
-          "retention alone is not `MERGED — CLEANUP PENDING`",
+          "retention alone is not `MERGED \u2014 CLEANUP PENDING`",
           "`UNKNOWN_REPO` is not evidence of non-enrollment",
           "An enrollment attempt with an unknown outcome remains potentially outstanding",
           "A trusted registration for the exact task root overrides a prior `never-enrolled` finding",
@@ -921,16 +929,21 @@
           "Reuse verified prior removal evidence unless contrary evidence or credible drift appears",
           "Eligibility does not establish successful removal",
           "before accepting a cleanup-complete report, verify exact canonical filesystem-path absence and Git worktree-registration absence for every task worktree",
-          "verify task-branch integration into authenticated, fetched target history before ordinary deletion using existing integration evidence",
-          "missing or changed evidence, an unexpected refusal, or failed deletion leaves cleanup pending",
+          "verify integration into authenticated, fetched target history",
+          "missing or changed evidence, an unexpected branch-deletion refusal, or failed deletion leaves cleanup pending",
           "a never-enrolled root needs no registry check",
           "registered or potentially outstanding root uses the existing registration-removal checks",
           "reuse verified prior removal evidence unless contrary evidence or credible drift appears",
           "A verified remote-only disposition makes task-worktree cleanup inapplicable",
-          "This disposition does not waive primary-main synchronization under §11",
+          "This disposition does not waive primary-main synchronization under \u00a711",
           "Primary-main synchronization is inapplicable only when task-bound evidence verifies that the remote-only task has no primary checkout",
           "Unknown primary-checkout state is not an exception",
-          "Unresolved applicable synchronization keeps discovery blocked"
+          "Unresolved applicable synchronization keeps discovery blocked",
+          "before either ordinary or guarded branch deletion, bind the exact canonical repository, branch name, and current tip to cleanup evidence",
+          "a worktree-removal refusal stays subject to the disposable-content rule and never makes branch force-deletion eligible",
+          "the exact proposed `git branch -D -- <branch>` command with the verified branch name substituted",
+          "may be requested only after that presentation",
+          "if candidate commits were rewritten, require authenticated merge evidence tying the exact reviewed candidate to target-history commits"
         ]
       },
       {
@@ -1407,7 +1420,6 @@
     "guarded_branch_cleanup": {
       "policy_required": [
         "ordinary `git branch -d <branch>` remains the default",
-        "verify task-branch integration into authenticated, fetched target history before ordinary deletion",
         "do not use git's configured-upstream or current-head merged check as proof of target integration",
         "a successful ordinary deletion does not waive the existing integration and closeout gates",
         "permit one exact-target `git branch -D -- <branch>` only when ordinary deletion refused solely because of divergent commit ancestry",
@@ -1417,54 +1429,76 @@
         "inspect divergent local history and confirm it contains no unrelated work or unintegrated changes",
         "the branch is not checked out in any worktree",
         "all applicable review, validation, primary-main synchronization, MCP reconciliation, and task-worktree cleanup requirements pass",
-        "the owner separately authorizes deletion of the exact repository, branch name, and verified tip",
         "reverify every gate immediately before deletion",
         "verify the branch is absent afterward",
-        "missing evidence, changed identity or tip, an unexpected refusal, or failed deletion leaves cleanup pending"
+        "missing evidence, changed identity or tip, an unexpected refusal, or failed deletion leaves cleanup pending",
+        "before either ordinary or guarded branch deletion, bind the exact canonical repository, branch name, and current tip to cleanup evidence",
+        "confirm that no worktree has the branch checked out",
+        "pass all applicable cleanup gates",
+        "a worktree-removal refusal stays subject to the disposable-content rule and never makes branch force-deletion eligible",
+        "after an ancestry-only ordinary deletion refusal, present its output, supporting evidence",
+        "if integration rewrote candidate commits, use authenticated merge evidence that binds the exact reviewed candidate",
+        "the reviewed changes are present in those commits reachable from the fetched target",
+        "the exact proposed `git branch -D -- <branch>` command with the verified branch name substituted"
       ],
       "decision_heading": "Issue #53: guarded content-equivalent task-branch deletion",
       "decision_required": [
         "owner-approved remediation of Issue #51's remaining cleanup blocker",
-        "verify task-branch integration into authenticated, fetched target history with the existing integration evidence before ordinary deletion",
         "historical tasks use the existing immutable-release and explicit owner-activation workflow",
-        "the original task pin, provenance, and unrelated obligations remain unchanged"
+        "the original task pin, provenance, and unrelated obligations remain unchanged",
+        "before either ordinary or guarded branch deletion, bind the exact canonical repository, branch name, and current tip to cleanup evidence",
+        "after an ancestry-only ordinary deletion refusal, present its output, supporting evidence",
+        "request separate owner authorization for the exact repository, branch, and current tip only after presenting that evidence and command",
+        "if integration rewrote candidate commits, use authenticated merge evidence that binds the exact reviewed candidate",
+        "a worktree-removal refusal remains subject to the disposable-content rule and does not make branch force-deletion eligible",
+        "before either ordinary or guarded branch deletion, bind the exact canonical repository, branch name, and current tip to cleanup evidence"
       ],
       "skill_contracts": [
         {
           "path": "skills/delegation-executor/SKILL.md",
           "required": [
-            "verify integration into authenticated, fetched target history before ordinary deletion",
-            "ordinary `git branch -d <branch>` remains the default for an integrated local branch",
-            "a successful ordinary deletion does not waive the existing closeout gates",
-            "a single exact-target `git branch -D -- <branch>`",
-            "separate owner authorization names the repository, branch, and verified tip",
             "reverify all gates immediately before deletion",
-            "leave cleanup pending"
+            "leave cleanup pending",
+            "before either ordinary or guarded branch deletion, bind the exact canonical repository, branch name, and current tip to cleanup evidence",
+            "a worktree-removal refusal stays subject to the disposable-content rule and never makes branch force-deletion eligible",
+            "if candidate commits were rewritten, use authenticated merge evidence to bind the exact reviewed candidate to target-history commits",
+            "request separate owner authorization for the exact repository, branch, and current tip only after presenting that evidence and command",
+            "ordinary `git branch -d <branch>` remains the default",
+            "a successful ordinary deletion does not waive existing closeout gates",
+            "permit one exact-target `git branch -D -- <branch>`"
           ]
         },
         {
           "path": "skills/development-review/SKILL.md",
           "required": [
-            "verify integration into authenticated, fetched target history before ordinary deletion",
-            "ordinary `git branch -d <branch>` remains the default for an integrated local branch",
-            "a successful ordinary deletion does not establish integration or cleanup completion",
             "confirm candidate identity, exact tree, integration proof, and review status",
             "inspect every divergent local commit for unrelated or unintegrated changes",
             "reject authorization that does not name the current branch tip",
-            "accept cleanup only after the deletion succeeds and the exact branch is absent",
-            "leave cleanup pending"
+            "leave cleanup pending",
+            "before either ordinary or guarded branch deletion, bind the exact canonical repository, branch name, and current tip to cleanup evidence",
+            "a worktree-removal refusal stays subject to the disposable-content rule and never makes branch force-deletion eligible",
+            "if candidate commits were rewritten, require authenticated merge evidence that binds the exact reviewed candidate to target-history commits",
+            "request separate owner authorization for the exact repository, branch, and current tip only after presenting that evidence and command",
+            "ordinary `git branch -d <branch>` remains the default",
+            "a successful ordinary deletion does not establish integration or cleanup completion",
+            "accept cleanup only after deletion succeeds"
           ]
         },
         {
           "path": "skills/development-orchestrator/SKILL.md",
           "required": [
-            "verify task-branch integration into authenticated, fetched target history before ordinary deletion",
-            "ordinary `git branch -d <branch>` remains the default for an integrated local branch",
-            "a successful ordinary deletion does not waive the existing integration and closeout gates",
-            "for a reported `git branch -D`, require evidence for every §11 guard",
+            "verify integration into authenticated, fetched target history",
             "do not trigger post-closeout discovery while branch cleanup remains pending",
             "historical pin's superseded cleanup provisions",
-            "the original task pin, provenance, and unrelated gates remain unchanged"
+            "the original task pin, provenance, and unrelated gates remain unchanged",
+            "before either ordinary or guarded branch deletion, bind the exact canonical repository, branch name, and current tip to cleanup evidence",
+            "a worktree-removal refusal stays subject to the disposable-content rule and never makes branch force-deletion eligible",
+            "if candidate commits were rewritten, require authenticated merge evidence tying the exact reviewed candidate to target-history commits",
+            "may be requested only after that presentation",
+            "ordinary `git branch -d <branch>` remains the default",
+            "a successful ordinary deletion does not waive integration and closeout gates",
+            "for a reported `git branch -D`, require evidence for every \u00a711 guard",
+            "historical pin's superseded cleanup provisions"
           ]
         }
       ],
@@ -1475,13 +1509,26 @@
             "CLEANUP-CONTENT-EQUIVALENT-INTEGRATION-GUARDED-DELETION",
             "CLEANUP-CONTENT-EQUIVALENT-GUARDS-FAIL-CLOSED",
             "CLEANUP-GUARDED-DELETION-HISTORICAL-ADOPTION"
+          ],
+          "required": [
+            "integration rewrote the candidate commit id",
+            "an authenticated merge record binds this exact reviewed candidate",
+            "no separate owner authorization has been requested or given",
+            "present the ordinary command and refusal output",
+            "request separate owner authorization for that exact repository, branch, and tip only after presenting the evidence and command",
+            "do not delete before authorization"
           ]
         },
         {
           "path": "skills/development-review/tests/scenarios.md",
           "scenario_ids": [
             "CLEANUP-REVIEW-CONTENT-EQUIVALENT-INTEGRATION",
-            "CLEANUP-REVIEW-CONTENT-EQUIVALENT-GUARDS-FAIL-CLOSED"
+            "CLEANUP-REVIEW-CONTENT-EQUIVALENT-GUARDS-FAIL-CLOSED",
+            "CLEANUP-REVIEW-AUTHORIZATION-PRESENTATION-ORDER"
+          ],
+          "required": [
+            "before being shown the refusal output, supporting evidence, and exact proposed command",
+            "keep cleanup pending until the sequence is followed"
           ]
         },
         {
@@ -1500,7 +1547,10 @@
         "unrelated or unintegrated divergent history",
         "unexpected ordinary-deletion refusal",
         "branch checked out in any worktree",
-        "branch tip changed after authorization"
+        "branch tip changed after authorization",
+        "rewritten integration that does not establish the reviewed changes reached target history",
+        "worktree-removal refusal outside the eligible disposable-content case",
+        "owner authorization requested before the refusal, supporting evidence, and exact command were presented"
       ],
       "reviewer_failure_cases": [
         "missing or denied exact owner authorization",
@@ -1511,7 +1561,8 @@
         "unexpected ordinary-deletion refusal",
         "branch checked out in another worktree",
         "changed branch tip after authorization",
-        "missing branch-absence evidence after the claimed deletion"
+        "missing branch-absence evidence after the claimed deletion",
+        "before being shown the refusal output, supporting evidence, and exact proposed command"
       ]
     }
   }

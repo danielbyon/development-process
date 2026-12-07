@@ -817,6 +817,7 @@ class WorkflowContractTests(unittest.TestCase):
         )
         contract = fixture["cleanup_amendment_contract"]["guarded_branch_cleanup"]
 
+        # These assertions cover policy wording; bounded scenario evaluations are separate agent-behavior evidence.
         policy = (ROOT / "docs" / "PROCESS.md").read_text().casefold()
         for required in contract["policy_required"]:
             with self.subTest(surface="policy", required=required):
@@ -842,6 +843,9 @@ class WorkflowContractTests(unittest.TestCase):
             for scenario_id in scenario_contract["scenario_ids"]:
                 with self.subTest(path=path, scenario=scenario_id):
                     self.assertIn(scenario_id.casefold(), content)
+            for required in scenario_contract.get("required", []):
+                with self.subTest(path=path, required=required):
+                    self.assertIn(required.casefold(), content)
 
         executor_scenarios = scenario_text[
             "skills/delegation-executor/tests/scenarios.md"
@@ -857,9 +861,11 @@ class WorkflowContractTests(unittest.TestCase):
             with self.subTest(surface="reviewer", failure_case=failure_case):
                 self.assertIn(failure_case.casefold(), reviewer_scenarios)
 
-    def test_git_branch_delete_behavior_for_ancestor_and_equal_tree_divergence(self) -> None:
+    def test_native_git_branch_delete_behavior_for_ancestor_equal_tree_and_checked_out_refs(self) -> None:
         with tempfile.TemporaryDirectory() as temporary_directory:
-            repository = Path(temporary_directory)
+            temporary_root = Path(temporary_directory)
+            repository = temporary_root / "repository"
+            repository.mkdir()
 
             def git(*arguments: str, check: bool = True) -> subprocess.CompletedProcess[str]:
                 return subprocess.run(
@@ -886,6 +892,30 @@ class WorkflowContractTests(unittest.TestCase):
             git("branch", "-d", "--", "task-ancestor")
             self.assertEqual(git("branch", "--list", "task-ancestor").stdout.strip(), "")
 
+            git("branch", "task-checked-out")
+            linked_worktree = temporary_root / "linked-worktree"
+            git("worktree", "add", "--quiet", str(linked_worktree), "task-checked-out")
+            checked_out_tip = git("rev-parse", "refs/heads/task-checked-out").stdout.strip()
+            for option in ("-d", "-D"):
+                refusal = git("branch", option, "--", "task-checked-out", check=False)
+                self.assertNotEqual(refusal.returncode, 0)
+                self.assertTrue(
+                    any(phrase in refusal.stderr.casefold() for phrase in ("checked out", "used by worktree")),
+                    refusal.stderr,
+                )
+                self.assertEqual(
+                    git("rev-parse", "refs/heads/task-checked-out").stdout.strip(),
+                    checked_out_tip,
+                )
+            git("worktree", "remove", "--", str(linked_worktree))
+            git("branch", "-d", "--", "task-checked-out")
+            self.assertEqual(git("branch", "--list", "task-checked-out").stdout.strip(), "")
+
+            git("branch", "unrelated-preserved-branch")
+            git("tag", "unrelated-preserved-tag")
+            unrelated_branch_tip = git("rev-parse", "refs/heads/unrelated-preserved-branch").stdout.strip()
+            unrelated_tag_tip = git("rev-parse", "refs/tags/unrelated-preserved-tag^{commit}").stdout.strip()
+
             git("branch", "task-content")
             git("switch", "--quiet", "task-content")
             (repository / "candidate.txt").write_text("reviewed candidate content\n")
@@ -900,12 +930,20 @@ class WorkflowContractTests(unittest.TestCase):
 
             ordinary_delete = git("branch", "-d", "--", "task-content", check=False)
             self.assertNotEqual(ordinary_delete.returncode, 0)
+            self.assertIn("not fully merged", ordinary_delete.stderr.casefold())
             self.assertNotEqual(git("branch", "--list", "task-content").stdout.strip(), "")
 
-            # This fixture checks Git command behavior. Workflow tests cover policy eligibility.
+            # Native Git behavior only; policy-text assertions and bounded agent scenarios provide separate evidence.
             git("branch", "-D", "--", "task-content")
             self.assertEqual(git("branch", "--list", "task-content").stdout.strip(), "")
-
+            self.assertEqual(
+                git("rev-parse", "refs/heads/unrelated-preserved-branch").stdout.strip(),
+                unrelated_branch_tip,
+            )
+            self.assertEqual(
+                git("rev-parse", "refs/tags/unrelated-preserved-tag^{commit}").stdout.strip(),
+                unrelated_tag_tip,
+            )
 
 class ReleaseWorkflowContractTests(unittest.TestCase):
     @classmethod
