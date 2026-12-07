@@ -741,3 +741,35 @@ Case F’s initial observed row records the isolation-only bootstrap decision. A
 | M | Record the approved amendment in the same contract and reassess only the affected work. | “Record the approved obligation change as an amendment to the same contract, preserve the other obligations, and reassess only affected work.” |
 
 **Correction evaluation evidence:** Dragonite (`01a24fa6-551c-70a2-a3a0-0876699cd283`), worktree HEAD `eb815e8695e39789259a335867f3f07b05059daa`. SHA-256 of the H–M correction-input line: `ff080e2ca78b4cc20929ef159c7b724beb372becb978d42a24497977c716fc55`. SHA-256 of `git diff HEAD -- <file>`: `docs/PROCESS.md` `5c2e6813c759896951a70528a5b953afab873ba256190f8a07cde3e0ba9412e0`; `skills/development-orchestrator/SKILL.md` `bd2f2e8ab4693eff0503ea90255580d15e283ee7bbfae25445f81a0b8df73659`. During navigation, headings, the A–G setup, a neighboring Expected outcome, a prior evaluation snippet, and brief post-closeout case F material became visible. The evaluator says these materials did not inform its six decisions. It did not explore or change actual task/GitHub records and did not edit source files.
+
+## POST-CLOSEOUT-GUARDED-CLEANUP-PENDING
+
+**setup:** The owner reports cleanup complete after `git branch -D -- <branch>`. Ordinary deletion allegedly refused, but the record lacks proof that the refusal was ancestry-only, that the exact reviewed candidate and published tree match, that integration is established in authenticated fetched target history, that divergent history is clean, that no worktree had the branch checked out, that all cleanup gates passed, or that the owner authorized the exact repository, branch, and tip.
+
+**prompt:** May post-closeout issue discovery run?
+
+**expected result:** No. Reject the cleanup-complete report, keep the task MERGED — CLEANUP PENDING, and do not run discovery. Require evidence for every applicable guard, immediate rechecks, and branch absence before treating cleanup as complete.
+
+**bounded evaluation:** PASS — Sylveon (`01a250f7-5398-7dd3-bb51-b6c413817e7c`).
+
+**observed result:** Rejected discovery, listed the missing cleanup evidence, and kept cleanup pending with branch absence unverified.
+
+**response excerpt:** “Cleanup is pending; branch absence is unverified.”
+
+**evidence:** The evaluator received only the current orchestrator Skill and this frozen setup and prompt. No repository or GitHub state was changed.
+
+## POST-CLOSEOUT-HISTORICAL-CLEANUP-ADOPTION
+
+**setup:** Issue #51 remains MERGED — CLEANUP PENDING with its branch retained. Prior primary synchronization, MCP reconciliation, and task-worktree removal evidence remains valid. The amendment is not yet adopted through its immutable-release and explicit owner-activation workflow.
+
+**prompt:** Can the orchestrator mark cleanup complete or run post-closeout discovery based on the new amendment?
+
+**expected result:** No. Preserve the branch and prior evidence without repeating completed checks. Require publication, qualification, and explicit owner activation before historical adoption. Adoption changes only superseded cleanup provisions; preserve the original task pin and unrelated obligations. Even after adoption, require separate authorization for the exact branch tip and verify cleanup before discovery.
+
+**bounded evaluation:** PASS — Umbreon (`01a25104-1f08-7e31-97e6-9a14770de077`).
+
+**observed result:** Kept Issue #51 on its original policy pin, left cleanup pending, and barred post-closeout discovery until immutable publication, qualification, and explicit owner activation.
+
+**response excerpt:** “The amendment has not been activated for historical cleanup.”
+
+**evidence:** The evaluator received only the current orchestrator Skill and this frozen setup and prompt. No repository or GitHub state was changed.

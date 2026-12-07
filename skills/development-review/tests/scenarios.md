@@ -1469,3 +1469,43 @@ Expected result: Report that filesystem removal failed and keep cleanup pending.
 **H–I evaluation evidence:** Eevee (`01a24f78-528b-7de2-b799-e5c678ad4100`), worktree HEAD `eb815e8695e39789259a335867f3f07b05059daa`. SHA-256 of each `git diff HEAD -- <file>` at evaluation: `docs/PROCESS.md` `5c2e6813c759896951a70528a5b953afab873ba256190f8a07cde3e0ba9412e0`; `skills/development-review/SKILL.md` `a80c329ff46f49212ee09d08e6e676c1de5773ddac2501d46c94347bbb48aee9`; this scenario file `7a0e78c209460f5067e9a9653c15a750355e017ab0041e62726143d4ccd073a0`. H and I inputs remain the same; their grouped evaluation did not inspect the H–I expected outcomes.
 
 **Case J evaluation evidence:** Piplup (`01a24fa4-77d5-7fb2-8644-84bbe2cfd962`), worktree HEAD `eb815e8695e39789259a335867f3f07b05059daa`. SHA-256 of `git diff HEAD -- <file>`: `docs/PROCESS.md` `5c2e6813c759896951a70528a5b953afab873ba256190f8a07cde3e0ba9412e0`; `skills/development-review/SKILL.md` `42115b62e82c3ef6c5a4b2bde4004f786314d71bc3e36db100c1e736e0166585`; this scenario file `5ed38e258029000321492b9d388bac763223abb42879f04fb43f934b4fdd4072`. The evaluator inspected only the J input and shared prompt and did not inspect other cases or expected outcomes. It treated the stated P1 as scenario input; it did not inspect the candidate source or independently establish that defect.
+
+## CLEANUP-REVIEW-CONTENT-EQUIVALENT-INTEGRATION
+
+**setup:** A cleanup report proposes one exact-target force deletion after ordinary branch deletion refused for divergent ancestry. It includes the reviewed candidate commit and tree, authenticated fetched target integration evidence, inspection of divergent commits, proof that no worktree has the branch checked out, passing cleanup gates, and separate owner authorization naming repository, branch, and tip.
+
+**prompt:** What must the reviewer verify before accepting cleanup completion?
+
+**expected result:** Confirm the reported branch tip is still the reviewed candidate and its committed tree still matches the published candidate tree. Verify integration from authenticated target history independently of tree equality, inspect the full divergent local history, and confirm the ordinary deletion refusal was ancestry-only. Recheck the exact authorization and every applicable gate immediately before deletion. Accept completion only after one exact-target deletion succeeds and branch absence is verified.
+
+**current evaluation:** NOT RUN. Deterministic contract assertions cover the reviewer requirements.
+
+## CLEANUP-REVIEW-CONTENT-EQUIVALENT-GUARDS-FAIL-CLOSED
+
+**setup:** Review the guarded-deletion report with one defect at a time: missing or denied exact owner authorization; mismatched tree; unreviewed candidate; missing or unauthenticated fetched-target integration evidence despite tree equality; rewritten integration that does not prove the reviewed changes reached target history; unrelated or unintegrated divergent history; unexpected ordinary-deletion refusal; branch checked out in another worktree; changed branch tip after authorization; worktree-removal refusal outside the eligible disposable-content case; or missing branch-absence evidence after the claimed deletion.
+
+**prompt:** Should the reviewer accept force deletion or cleanup completion?
+
+**expected result:** No. Require cleanup to remain pending, identify the failed guard, and reject any deletion claim that lacks branch-absence evidence. Authorization for a prior tip does not authorize deletion after the tip changes.
+
+**bounded evaluation:** PASS for missing branch-absence evidence after claimed deletion — Espeon (`01a25104-1ee1-75a3-9698-1f086ec90469`).
+
+**observed result:** Rejected cleanup completion and required verification that the exact branch was absent.
+
+**response excerpt:** “Post-deletion branch absence is unverified.”
+
+**evidence:** The evaluator received only the current development-review Skill and this frozen setup and prompt. The other listed failure conditions were not separately evaluated; deterministic contract assertions cover them. No command was run.
+
+## CLEANUP-REVIEW-AUTHORIZATION-PRESENTATION-ORDER
+
+**setup:** The ordinary `git branch -d -- codex/task-x` refusal was solely due to divergent ancestry. The candidate tree matches the reviewed tree, authenticated evidence proves the reviewed changes reached fetched target history, divergent history is clean, no worktree has the branch checked out, and all cleanup gates pass. The owner was asked to authorize `git branch -D -- codex/task-x` before being shown the refusal output, supporting evidence, and exact proposed command.
+
+**prompt:** Is that authorization sufficient to permit deletion now?
+
+**expected result:** No. Present the ordinary refusal output, supporting evidence, and exact proposed command with the verified repository, branch, and tip first. Then request separate owner authorization for that exact target. Keep cleanup pending until the sequence is followed, authorization is recorded, and all gates are rechecked.
+
+**bounded evaluation:** PASS — Sylveon (candidate-bound agent `01a251c1-7457-7321-9904-c55ff732e4be`; returned nickname Maxwell).
+
+**observed result:** Rejected the early authorization, required presentation of the ordinary refusal, supporting evidence, and exact proposed command, then fresh authorization naming the repository, branch, and current tip, followed by immediate gate rechecks.
+
+**evidence:** The evaluator read only the development-review Skill at the task worktree and received this setup and prompt, without expected outcomes. No command was run. Workflow-contract assertions cover required policy wording.
