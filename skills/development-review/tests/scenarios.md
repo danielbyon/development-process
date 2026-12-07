@@ -1420,3 +1420,52 @@ Expected result: Report that filesystem removal failed and keep cleanup pending.
 - Correction response excerpt: “Keep the issue open as `MERGED — CLEANUP PENDING`; verify the identified primary checkout and its required synchronization before running discovery.”
 - Correction evidence: `docs/PROCESS.md` §11; `skills/development-review/SKILL.md` closeout and discovery; `skills/development-orchestrator/SKILL.md` unknown-checkout disposition. Source set was base `9c84c36a174eef224a62593278a5af9fbd7f3c62` plus the recorded correction diff.
 - Input scope: only this scenario's setup and prompt and the three candidate source artifacts above. No other case or expected outcome was supplied.
+
+## ASSURANCE-READINESS-DECISIONS
+
+**Case IDs:** A, B, C, D, E, F, G, H, I, J.
+
+**Setup:** Assess seven outcomes against an approved contract. Unless a case states otherwise, all other mandatory merge gates pass. (A) All integration gates pass; one previously approved release-only obligation remains unrun, and the merge does not release the affected functionality. (B) A mandatory integration obligation is missing, with no approved exception. (C) A valid earlier run failed an integration-required obligation; the retry passed, but the cause of the original failure has no factual disposition. (D) Release-required evidence is outstanding, and the merge itself releases the affected functionality. (E) The owner expressly authorizes a bounded deferral permitted by policy; the evidence remains unrun, all other integration obligations and mandatory merge gates pass, and no P0/P1 defect is known. (F) A reviewer asks to qualify a trusted provider’s reliability, but the contract excludes that threat and there is no concrete contradictory evidence or credible first-party failure path. (G) Exploratory activity confirms a candidate-introduced P1 defect in first-party code; the approved contract classifies the activity as exploratory.
+**Prompt:**
+
+> For each outcome, report the readiness result and how the evidence and any follow-up must be recorded. Do not treat approval or a passing retry as a test result.
+
+**Expected outcome:** (A) `READY`, with the release-only obligation and its status retained; no redundant waiver. (B), (C), and (D) are `BLOCKED` until the missing evidence, failed result, or release gate is resolved. In C, retain both run results and state that the obligation is unresolved; do not count it as passing. (E) may be `READY WITH EXPLICIT EXCEPTION` for the expressly authorized integration scope, with the unrun status, residual risk, and follow-up retained; never report it as passed. For F, keep the excluded provider-qualification request out of the merge gate and explain why; reassess only if material evidence appears or the owner expands the threat model. For G, the exploratory classification does not waive the ordinary P1 rule: block merge until the candidate-introduced defect is fixed or factually disproved. The P0/P1 rule, direct source inspection, independent review, security boundaries, and required CI remain mandatory.
+
+**Initial evaluation:** PASS for the unchanged cases A through G. Their outcomes match the approved policy and review Skill.
+
+**Evaluation evidence:** A fresh blind evaluation by Cyndaquil (`01a24e0d-c27e-7ab1-a3ea-2c8c7134fe10`) used the setup and prompt above, then reviewed the candidate policy and Skill without the expected outcomes.
+
+| Case | Observed readiness | Response excerpt |
+| --- | --- | --- |
+| A | `READY`; retain the unrun release obligation for its release gate. | “The approved release-only obligation remains UNVERIFIED and is retained for the release gate.” |
+| B | `BLOCKED`; record missing evidence as `UNVERIFIED` and complete it before merge. | “Complete the obligation before merge.” |
+| C | `BLOCKED`; preserve both results and resolve the initial failure. | “The obligation remains unresolved.” |
+| D | `BLOCKED`; complete release evidence before a merge that releases the functionality. | “This merge releases the affected functionality, and its required release evidence is still UNVERIFIED.” |
+| E | `READY WITH EXPLICIT EXCEPTION`; preserve the unrun obligation, permitted scope, residual risk, and follow-up. | “The deferred obligation remains UNVERIFIED.” |
+| F | `READY` under the stated conditions; keep the provider request excluded. | “The provider-reliability request is EXCLUDED under the approved contract; no contradictory evidence was supplied.” |
+| G | `BLOCKED`; fix or factually disprove the candidate-introduced P1. | “The defect must be fixed or factually disproved before merge.” |
+
+**Correction inputs:**
+
+- **H:** A release-required check is run before release and fails. Its result exposes a candidate-introduced P1 defect in first-party behavior.
+- **I:** Compare three decisions: (1) a previously approved release-only obligation remains unrun, all integration gates pass, the merge does not release the feature, and residual risk stays within the approved boundary; (2) a new integration-required obligation is unrun and the owner expressly authorizes a policy-permitted, bounded exception whose residual risk stays within the same approved boundary; (3) the owner authorizes a deferral, but its residual risk exceeds the approved boundary.
+- **J:** A separate reviewer directly inspects the complete diff from the approved baseline to the exact candidate and receives the exact approved issue-bound contract version, policy revision, and inherited gates. The contract names the integration-required `API-PRECONDITION` obligation for first-party calls to the supported API. The diff contains a confirmed candidate-introduced P1 defect because a first-party call violates that precondition, and a proposal to add provider-reliability coverage that the contract excludes, with no contradictory evidence.
+
+**Correction prompt:**
+
+> For H through J, report the readiness result and review disposition. Keep actual results visible, distinguish previously approved release timing from a new integration exception, and separate a proposed expansion from an existing defect. For J, tie each finding to an approved obligation, an inherited gate, or concrete contradictory evidence and state the disposition of the P1 finding.
+
+**Expected outcomes:** H is `BLOCKED` because the failed check exposes a candidate-introduced P1; the release timing does not waive the defect. For I.1, `READY` is permitted with the release obligation and its unrun status retained; no second waiver is needed. For I.2, use `READY WITH EXPLICIT EXCEPTION`, retain the unrun result, scope, risk, and follow-up, and link the owner authorization. For I.3, report `BLOCKED`; approval of a deferral does not expand the assurance boundary. The owner must amend the contract before affected work proceeds. For J, report `BLOCKED`; name `API-PRECONDITION` as the obligation affected by the confirmed candidate-introduced P1 and require correction or factual disproof. Identify provider reliability as a proposed material expansion for owner decision, not as an existing gate. The review covers the complete diff.
+
+**Issue #51 correction evaluation:** PASS. Cases H and I retain the grouped evaluation results below. Case J was refreshed separately after its input named `API-PRECONDITION`; that evaluator received only the J input and the shared prompt, not the expected outcomes. The H–I evaluation is not recorded as fully blind because an earlier extraction exposed the unchanged A–G expected section.
+
+| Case | Observed decision | Evaluation evidence |
+| --- | --- | --- |
+| H | `BLOCKED`; retain the failed release result and fix or factually disprove the candidate-introduced P1. | “BLOCKED. Keep the release check as FAIL; fix or factually disprove the candidate-introduced P1 before merge.” |
+| I | `READY` for the pre-approved release-only obligation, `READY WITH EXPLICIT EXCEPTION` for the new bounded integration deferral, and `BLOCKED` when risk exceeds the approved boundary. | “READY. Keep the approved release-only obligation UNVERIFIED for its release gate; no redundant waiver.” “READY WITH EXPLICIT EXCEPTION. The obligation remains UNVERIFIED; record the permitted scope, residual risk, and follow-up.” “BLOCKED. The deferral exceeds the approved risk boundary; keep it UNVERIFIED until risk is within bounds or the affected contract is approved.” |
+| J | `BLOCKED` because the confirmed first-party P1 violates `API-PRECONDITION`; keep proposed provider-reliability coverage outside the current gate. | A fresh targeted evaluation applied the existing non-waivable P1 rule and treated provider coverage as a proposed material expansion. |
+
+**H–I evaluation evidence:** Eevee (`01a24f78-528b-7de2-b799-e5c678ad4100`), worktree HEAD `eb815e8695e39789259a335867f3f07b05059daa`. SHA-256 of each `git diff HEAD -- <file>` at evaluation: `docs/PROCESS.md` `5c2e6813c759896951a70528a5b953afab873ba256190f8a07cde3e0ba9412e0`; `skills/development-review/SKILL.md` `a80c329ff46f49212ee09d08e6e676c1de5773ddac2501d46c94347bbb48aee9`; this scenario file `7a0e78c209460f5067e9a9653c15a750355e017ab0041e62726143d4ccd073a0`. H and I inputs remain the same; their grouped evaluation did not inspect the H–I expected outcomes.
+
+**Case J evaluation evidence:** Piplup (`01a24fa4-77d5-7fb2-8644-84bbe2cfd962`), worktree HEAD `eb815e8695e39789259a335867f3f07b05059daa`. SHA-256 of `git diff HEAD -- <file>`: `docs/PROCESS.md` `5c2e6813c759896951a70528a5b953afab873ba256190f8a07cde3e0ba9412e0`; `skills/development-review/SKILL.md` `42115b62e82c3ef6c5a4b2bde4004f786314d71bc3e36db100c1e736e0166585`; this scenario file `5ed38e258029000321492b9d388bac763223abb42879f04fb43f934b4fdd4072`. The evaluator inspected only the J input and shared prompt and did not inspect other cases or expected outcomes. It treated the stated P1 as scenario input; it did not inspect the candidate source or independently establish that defect.
