@@ -36,6 +36,22 @@ Continue an existing task with its recorded SHA or CalVer and source, policy and
 - Verify bootstrap evidence records the exact task root enrollment disposition and rationale, including manual execution without enrollment. A supported `never-enrolled` disposition does not require MCP connectivity, and `UNKNOWN_REPO` is not proof. Check that later enrollment attempts or disposition changes update the same evidence.
 - Require successful immutable publication and explicit owner adoption before applying a historical cleanup amendment. A release that is qualified but not adopted is not an adopted amendment; publication alone does not authorize amended cleanup. After adoption, record its qualified immutable release tag and the resolved policy revision in existing task-bound cleanup evidence as `cleanup_amendment`. Preserve the original task pin and provenance.
 
+## Assurance contract and readiness
+
+For a new task, verify the owner-approved assurance contract alongside the accepted issue and governing policy pin. Assess the candidate against that contract. Do not expand excluded threats or qualification obligations without material evidence and owner approval. A task already underway continues under its approved handoff and recorded pin; do not block it solely because the contract format is new.
+
+Reuse the approved contract for a routine baseline update when its assumptions, scope, and evidence obligations remain intact. Reassess only the affected claim when concrete evidence contradicts a trusted assumption.
+
+Keep qualification level, gate classification, and actual result separate. Apply the least costly sufficient evidence to each obligation, while preserving repository-required checks and the non-waivable defect rule.
+
+Use these readiness outcomes:
+
+- **READY** when all integration-required obligations and mandatory merge gates have adequate passing evidence. An approved release-required obligation may remain outstanding if the merge does not release the affected functionality. Retain and report that obligation; it needs no redundant waiver.
+- **READY WITH EXPLICIT EXCEPTION** for a substantive integration exception that policy permits and the owner expressly authorized. A new or changed exception needs explicit owner approval. State the exception, evidence status, allowed integration scope, residual risk, and follow-up. Authorization does not turn an unrun or failed check into a pass.
+- **BLOCKED** for a known applicable non-deferred failure, missing mandatory evidence without a permitted explicit exception, a confirmed non-waivable defect, or release-required evidence due because the merge itself releases the affected functionality.
+
+A passing retry does not erase a valid earlier failure until its cause and disposition are established. Keep both results and state that the obligation is unresolved; do not count it as passing. Deferred evidence does not excuse a defect found while gathering it. Keep direct source inspection, independent review, required CI, approved security boundaries, and the P0/P1 rule intact.
+
 ## Review a completed change
 
 When the user says `implemented` or asks for readiness:
@@ -59,9 +75,9 @@ When the user says `implemented` or asks for readiness:
 
 Use exactly one verdict:
 
-- `READY`: all mandatory gates pass.
-- `BLOCKED`: a mandatory gate fails or remains unverified, source inspection or applicable test inspection is unavailable, or independent review does not cover the final candidate.
-- `READY WITH EXPLICIT EXCEPTION`: the owner has authorized a policy-permitted integration exception, every non-waivable gate passes, and the report states the unmet criteria, evidence, residual risk, permitted scope, and follow-up.
+- `READY`: every integration-required obligation and other mandatory merge gate has adequate passing evidence. An approved release-required obligation may remain outstanding when the merge does not release the affected functionality; retain it in the report without requesting a redundant waiver.
+- `BLOCKED`: a known applicable non-deferred failure, missing mandatory evidence without a permitted explicit exception, a confirmed non-waivable defect, or release-required evidence due because the merge itself releases the affected functionality. Also block when source inspection, applicable test inspection, or independent review of the final candidate is unavailable.
+- `READY WITH EXPLICIT EXCEPTION`: a substantive integration exception is permitted by policy and expressly authorized by the owner; all other required and non-waivable gates pass. State the unmet criterion, evidence status, residual risk, permitted scope, and follow-up.
 
 Authorization does not change a failed or unverified criterion into a pass. A permitted exception cannot waive required source inspection, independent review, a confirmed in-scope P0/P1 defect, or an approved security boundary.
 

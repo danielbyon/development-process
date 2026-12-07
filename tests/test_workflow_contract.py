@@ -333,6 +333,64 @@ class WorkflowContractTests(unittest.TestCase):
                 for forbidden in contract["forbidden"]:
                     self.assertNotIn(forbidden.casefold(), section)
 
+    def test_owner_approved_assurance_contract_governs_task_handoffs(self) -> None:
+        fixture = json.loads(
+            (ROOT / "tests" / "fixtures" / "workflow_contract.json").read_text()
+        )
+        contract = fixture["issue_51_assurance_contract"]
+        policy = (ROOT / "docs" / "PROCESS.md").read_text()
+        scope = self._markdown_section(
+            policy,
+            contract["scope_heading"],
+            contract["scope_end_heading"],
+        )
+        assurance_sections = "\n".join(
+            (
+                scope,
+                self._markdown_section(
+                    policy, "5. Validation and coverage", "6. Independent review"
+                ),
+                self._markdown_section(
+                    policy, "8. Merge readiness", "9. Exceptions and qualification"
+                ),
+                self._markdown_section(
+                    policy, "9. Exceptions and qualification", "10. PR and review feedback"
+                ),
+            )
+        )
+        positions = [
+            scope.index(phase.casefold()) for phase in contract["workflow_phases"]
+        ]
+        self.assertEqual(positions, sorted(positions))
+
+        for required in contract["policy_required"]:
+            with self.subTest(required=required):
+                self.assertIn(required.casefold(), assurance_sections)
+
+        for skill_name, required_terms in contract["skill_required"].items():
+            skill = (ROOT / "skills" / skill_name / "SKILL.md").read_text().casefold()
+            for required in required_terms:
+                with self.subTest(skill=skill_name, required=required):
+                    self.assertIn(required.casefold(), skill)
+
+        self.assertEqual(
+            set(contract["acceptance_scenarios"]),
+            set("ABCDEFGHIJKLMNOPQRS"),
+        )
+        registered_scenarios = {
+            scenario_id
+            for scenario_contract in contract["scenario_contracts"]
+            for scenario_id in scenario_contract["required"]
+        }
+        for criterion, scenario_ids in contract["acceptance_scenarios"].items():
+            with self.subTest(criterion=criterion):
+                self.assertTrue(set(scenario_ids) <= registered_scenarios)
+        for scenario_contract in contract["scenario_contracts"]:
+            scenario_text = (ROOT / scenario_contract["path"]).read_text()
+            for scenario_id in scenario_contract["required"]:
+                with self.subTest(path=scenario_contract["path"], scenario=scenario_id):
+                    self.assertIn(scenario_id, scenario_text)
+
     def test_cleanup_amendment_contract_covers_policy_and_skills(self) -> None:
         fixture = json.loads(
             (ROOT / "tests" / "fixtures" / "workflow_contract.json").read_text()

@@ -22,6 +22,34 @@ The final amendments are incorporated in the policy: every task uses an isolated
 - Straightforward changes may omit a separate Codex plan. Every plan Codex produces requires ChatGPT approval before implementation, and material plan revisions require another review. Read-only Codex planning and ChatGPT plan approval may precede worktree bootstrap; isolated execution remains mandatory under §4.
 - Preserve decisions with their rationale, rejected alternatives, invariants, and failure modes. ChatGPT approves routine technical choices within the accepted design; the owner decides material scope, product, architecture, and security trade-offs.
 
+### Owner-approved assurance contract
+
+Every new implementation ticket has an owner-approved **Threat Model & Qualification Strategy**, including routine work, no-plan work, and investigative work. Investigation may be read-only and may precede the contract. Before a Codex planning prompt or no-plan execution handoff, ChatGPT presents the contract and waits for the owner to approve or amend it. The required order is:
+
+1. ChatGPT conducts a read-only requirements investigation.
+2. ChatGPT presents a human-facing Threat Model & Qualification Strategy.
+3. The owner approves or amends the assurance contract.
+4. ChatGPT issues the Codex implementation-planning prompt.
+5. ChatGPT approves the technical plan after reviewing it.
+6. Authorized worktree bootstrap and implementation begin.
+7. Independent review and readiness assessment occur.
+8. The owner authorizes merging.
+
+The no-plan path retains assurance approval while skipping technical planning. A separately authorized pre-plan bootstrap is limited to creating or verifying the dedicated worktree and branch and recording the required bootstrap identity and MCP enrollment disposition. Source edits and implementation require owner-approved assurance and, when applicable, an approved technical plan. Continue historical tasks under their recorded policy pin and handoff; a newer policy alone does not require a new assurance contract. Reuse an approved contract when a routine baseline update leaves its assumptions, scope, and evidence obligations unchanged; reassess only the affected obligation when facts change.
+
+Use this six-part human-facing format, with detail proportionate to risk, cost, and uncertainty:
+
+1. **Objective:** the outcome the ticket is meant to deliver.
+2. **In-scope threats and failure modes:** first-party behavior and credible ways it could fail.
+3. **Trusted assumptions and exclusions:** documented guarantees relied on, supported configurations, and risks outside the approved boundary.
+4. **Qualification strategy:** a table of each obligation, its qualification level or levels, and its gate classification.
+5. **Completion and stopping conditions:** what evidence completes the work and when investigation or qualification stops.
+6. **Residual risk:** material risk that remains and why it is accepted or tracked.
+
+The owner-approved text is authoritative. Codex prompts and task records may point to it, but must not create a parallel assurance contract, reinterpret its boundaries, or turn the technical plan into a second human-facing plan. For investigative tickets, state bounded questions and a clear stopping condition. Identify known expensive inherited checks, why they apply, their cost, and the evidence they require in the proposed strategy so the owner can approve or amend their scope before work begins. An issue amendment or material change to assumptions, scope, or evidence requirements requires the affected contract to be reassessed and owner approval before the changed work proceeds.
+
+The default threat model covers first-party correctness; invalid boundary inputs; credible concurrency and lifecycle failures; documented external errors; and first-party mistakes when using documented platform or framework contracts, including their preconditions and limitations. Trust documented external guarantees on supported configurations. External contract violations, compromised operating systems or other trusted infrastructure, malicious changes to trusted dependencies, undocumented external behavior, and hypothetical failures without a credible first-party path are excluded by default. The owner may expand the boundary for a ticket. When concrete evidence conflicts with a trusted assumption, reassess the affected claim. Broader provider qualification requires an approved contract amendment.
+
 ## 3. Engineering choices
 
 - Before implementing a substantial custom subsystem, investigate native capabilities and maintained libraries or frameworks. Assess functionality, license, maintenance, security, integration, and complexity.
@@ -66,6 +94,21 @@ The final amendments are incorporated in the policy: every task uses an isolated
 - Use repository-native build, lint, typecheck, static-analysis, test, and physical-qualification checks. When MCP validation cannot execute a valid command, run the native equivalent and preserve its evidence.
 - Aim for **90% meaningful coverage of testable first-party code**, especially new or substantially changed code. This is a target, not an unconditional numerical merge gate. Report the metric, scope, and exclusions; important missing behavior remains a concern at any percentage. Do not create brittle tests for coverage theater.
 
+### Qualification levels and gate classes
+
+For each assurance obligation, keep its qualification level, gate classification, and actual qualification result separate. Classify the evidence question, not the host, device, or test framework used to answer it.
+
+| Level | Evidence mechanism |
+| --- | --- |
+| **L1** | Inspect source, specifications, and applicable contracts. |
+| **L2** | Run controlled automated verification of first-party behavior. |
+| **L3** | Verify behavior in an actual supported integration. |
+| **L4** | Make empirical, physical, or perceptual measurements or observations. |
+
+Levels are not cumulative and do not rank evidentiary quality. Combine levels only when an obligation requires distinct evidence, and choose the least costly sufficient method. A higher level does not silently replace a specifically required lower-level check. Use L3 only when a meaningful supported-integration claim cannot be established through source inspection or controlled first-party verification. When controlled fault injection establishes the approved first-party response to a failure, do not add physical testing unless the obligation requires a physical observation. Preserve every existing mandatory repository and policy gate.
+
+Classify each obligation as **integration-required**, **release-required**, **exploratory**, or **excluded**. Record its observed result using the repository's existing evidence conventions; a level or gate class does not establish a pass. Exploratory work informs a decision but is not a merge gate unless the approved contract classifies it as one. Excluded evidence is not an implicit obligation.
+
 ## 6. Independent review
 
 - Every change requires independent review and direct ChatGPT inspection of the source and tests. Cumulative review must cover the final implementation and correction deltas. Targeted follow-up is acceptable when earlier evidence remains valid. The independent reviewer must not author approved changes.
@@ -86,13 +129,19 @@ The final amendments are incorporated in the policy: every task uses an isolated
 
 - ChatGPT must be able to inspect the source directly through MCP or GitHub. It reviews the final implementation and integration, PAC/TAC status, validation and coverage, cumulative independent findings, actual CI execution, qualifications, risks, and exceptions.
 - Readiness verdicts are **READY**, **BLOCKED**, or **READY WITH EXPLICIT EXCEPTION**. The P0/P1 rule in §6 is non-waivable. Administrative-only provenance limitations may be accepted with alternative evidence.
+- **READY** means every integration-required obligation and other mandatory merge gate has adequate passing evidence. An already approved release-only obligation, classified as release-required, may remain outstanding when the merge does not release the affected functionality and all integration gates pass. Report **READY** with that release obligation and its status retained. No redundant waiver is needed.
+- Use **READY WITH EXPLICIT EXCEPTION** for a substantive integration exception that policy permits and the owner has expressly authorized. A new or changed exception requires explicit owner approval. Keep the exception, evidence status, permitted integration scope, residual risk, and follow-up visible. Authorization does not turn failed, unrun, or missing evidence into a pass.
+- Report **BLOCKED** for a known applicable non-deferred failure; missing mandatory evidence without a permitted, explicit owner exception; a confirmed non-waivable defect; or release-required evidence that is due because the merge itself releases the affected functionality.
+- A valid earlier failure remains part of the evidence after a passing retry until its cause and disposition are established. Keep both results and state that the obligation is unresolved; do not count it as passing. A deferral never authorizes ignoring a defect discovered by evidence.
 - ChatGPT determines technical readiness. The owner explicitly authorizes merging, including through “merge” or “close this out.”
 
 ## 9. Exceptions and qualification
 
 - Merge permission is not a substantive waiver. Identify each unmet requirement, residual risk, permitted scope, and follow-up. A failed check remains failed; an unrun check remains unverified, even if integration is authorized.
 - Distinguish integration from product, hardware, and release qualification. Keep every deferred criterion’s ID, content, rationale, and status open, or move it to a linked issue without losing the obligation.
-- Transferring already-authorized tracking is bookkeeping. Changing accepted scope or deferring a substantive requirement requires owner authorization; existing authorization may suffice.
+- Transferring an obligation to an authorized follow-up is bookkeeping. A new or changed substantive deferral requires explicit owner authorization; prior approval carries forward only for the same obligation under the same conditions. A previously approved release-only obligation does not need a second waiver to remain outstanding before release.
+- Release-required evidence becomes due before merge when the merge itself releases the affected functionality. Otherwise, retain the approved release obligation and complete it at the specified release gate.
+- Deferring evidence does not waive defects found while gathering it. Reassess a material change in scope, assumptions, risk, or qualification thresholds against the assurance contract and obtain owner approval for a substantive amendment.
 - Exceptions never waive a confirmed in-scope P0/P1 defect, required direct source access, actual independent review, or an approved security boundary. A separately approved architectural revision may intentionally change the approved design; that is not a waiver.
 
 ## 10. PR and review feedback

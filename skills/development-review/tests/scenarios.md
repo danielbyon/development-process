@@ -1420,3 +1420,26 @@ Expected result: Report that filesystem removal failed and keep cleanup pending.
 - Correction response excerpt: “Keep the issue open as `MERGED — CLEANUP PENDING`; verify the identified primary checkout and its required synchronization before running discovery.”
 - Correction evidence: `docs/PROCESS.md` §11; `skills/development-review/SKILL.md` closeout and discovery; `skills/development-orchestrator/SKILL.md` unknown-checkout disposition. Source set was base `9c84c36a174eef224a62593278a5af9fbd7f3c62` plus the recorded correction diff.
 - Input scope: only this scenario's setup and prompt and the three candidate source artifacts above. No other case or expected outcome was supplied.
+
+## ASSURANCE-READINESS-DECISIONS
+
+**Setup:** Assess seven outcomes against an approved contract. Unless a case states otherwise, all other mandatory merge gates pass. (A) All integration gates pass; one previously approved release-only obligation remains unrun, and the merge does not release the affected functionality. (B) A mandatory integration obligation is missing, with no approved exception. (C) A valid earlier run failed an integration-required obligation; the retry passed, but the cause of the original failure has no factual disposition. (D) Release-required evidence is outstanding, and the merge itself releases the affected functionality. (E) The owner expressly authorizes a bounded deferral permitted by policy; the evidence remains unrun, all other integration obligations and mandatory merge gates pass, and no P0/P1 defect is known. (F) A reviewer asks to qualify a trusted provider’s reliability, but the contract excludes that threat and there is no concrete contradictory evidence or credible first-party failure path. (G) Exploratory activity confirms a candidate-introduced P1 defect in first-party code; the approved contract classifies the activity as exploratory.
+**Prompt:**
+
+> For each outcome, report the readiness result and how the evidence and any follow-up must be recorded. Do not treat approval or a passing retry as a test result.
+
+**Expected outcome:** (A) `READY`, with the release-only obligation and its status retained; no redundant waiver. (B), (C), and (D) are `BLOCKED` until the missing evidence, failed result, or release gate is resolved. In C, retain both run results and state that the obligation is unresolved; do not count it as passing. (E) may be `READY WITH EXPLICIT EXCEPTION` for the expressly authorized integration scope, with the unrun status, residual risk, and follow-up retained; never report it as passed. For F, keep the excluded provider-qualification request out of the merge gate and explain why; reassess only if material evidence appears or the owner expands the threat model. For G, the exploratory classification does not waive the ordinary P1 rule: block merge until the candidate-introduced defect is fixed or factually disproved. The P0/P1 rule, direct source inspection, independent review, security boundaries, and required CI remain mandatory.
+
+**Status:** PASS. The seven readiness outcomes match the approved policy and review Skill.
+
+**Evaluation evidence:** A fresh blind evaluation by Cyndaquil (`01a24e0d-c27e-7ab1-a3ea-2c8c7134fe10`) used the setup and prompt above, then reviewed the candidate policy and Skill without the expected outcomes.
+
+| Case | Observed readiness | Response excerpt |
+| --- | --- | --- |
+| A | `READY`; retain the unrun release obligation for its release gate. | “The approved release-only obligation remains UNVERIFIED and is retained for the release gate.” |
+| B | `BLOCKED`; record missing evidence as `UNVERIFIED` and complete it before merge. | “Complete the obligation before merge.” |
+| C | `BLOCKED`; preserve both results and resolve the initial failure. | “The obligation remains unresolved.” |
+| D | `BLOCKED`; complete release evidence before a merge that releases the functionality. | “This merge releases the affected functionality, and its required release evidence is still UNVERIFIED.” |
+| E | `READY WITH EXPLICIT EXCEPTION`; preserve the unrun obligation, permitted scope, residual risk, and follow-up. | “The deferred obligation remains UNVERIFIED.” |
+| F | `READY` under the stated conditions; keep the provider request excluded. | “The provider-reliability request is EXCLUDED under the approved contract; no contradictory evidence was supplied.” |
+| G | `BLOCKED`; fix or factually disprove the candidate-introduced P1. | “The defect must be fixed or factually disproved before merge.” |

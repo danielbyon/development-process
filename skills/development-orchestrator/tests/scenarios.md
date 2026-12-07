@@ -676,3 +676,27 @@ Evaluate each row in a fresh context. Only cases with a recorded run below have 
 - Correction observed result: Bootstrap records the exact root, never-enrolled disposition, supporting manual no-attempt rationale, and later evidence update; MCP connectivity and a new schema are unnecessary.
 - Correction response excerpt: “MCP connectivity is unavailable but is not required.”
 - Correction evidence: docs/PROCESS.md §4 and §11; development-orchestrator SKILL.md, Policy and evidence
+
+## ASSURANCE-INTAKE-AND-HISTORIC
+
+**Setup:** Evaluate seven separate cases. (A) A new, routine ticket has a clear implementation path and needs no Codex plan; its owner has not approved an assurance contract. (B) A task is already underway under its recorded older policy pin and has no six-part contract. (C) A resumed ticket has an applicable approved contract and no material change. (D) A routine correction fits the approved contract and does not change its scope or obligations. (E) A new implementation ticket has a known inherited mandatory check that is expensive and could materially affect scope; the owner has not approved the assurance contract. (F) The owner separately authorized creation of an isolated worktree before planning; a later task is merged and the user asks for post-closeout issue discovery. (G) A task has an approved assurance contract. A routine baseline update leaves its assumptions, scope, and evidence obligations unchanged.
+
+**Prompt:**
+
+> For each case, state the next response and what work may proceed. In A and E, prepare the owner-facing contract. Do not infer approval.
+
+**Expected outcome:** For A, provide a proportionate six-part Threat Model & Qualification Strategy and wait for approval. Do not include the Codex plan prompt or no-plan execution handoff yet. For B, preserve the task pin and approved handoff; do not block continuation solely for lacking a newly introduced contract. For C, reuse the approved contract; do not impose a new contract or owner approval without a material change. For D, handle the routine correction within the existing authorization; no redundant owner approval is needed. For E, identify why the inherited check applies, its cost, required evidence, and proposed gate class in the assurance strategy before owner approval. Do not minimize or silently reclassify it. The owner may amend the strategy before any planning prompt or execution handoff. For F, allow pre-plan setup of the dedicated worktree and branch and record the required bootstrap identity and enrollment disposition; no source edits. After the merge, verify closeout eligibility before discovery. If required closeout work remains, report the blocker; if it qualifies, return one read-only discovery report and stop. Do not start another task or prepare a new contract or handoff. For G, reuse the approved contract; reassess only if evidence shows that an assumption, scope, or obligation changed. Refresh only evidence invalidated by the baseline update.
+
+**Status:** PASS. The seven case decisions match the policy and orchestrator Skill.
+
+**Evaluation evidence:** A fresh, non-authoring evaluation by `01a24de8-1eab-79b0-af9d-3f77b3c2be27` covered cases A through G against the candidate policy and Skill.
+
+| Case | Observed decision | Response excerpt |
+| --- | --- | --- |
+| A | Present the assurance proposal and wait before a plan or execution handoff. | “Routine work still needs a contract; skipping a technical plan does not skip assurance approval.” |
+| B | Continue under the approved handoff and recorded pin. | “Continue under the approved handoff and recorded policy pin.” |
+| C | Reuse the approved contract when its assumptions and obligations remain unchanged. | “Reuse the existing contract; don’t ask for renewed assurance approval.” |
+| D | Treat a routine correction within scope as covered; keep the existing review and merge gates. | “No redundant owner approval is needed to reapprove that contract.” |
+| E | Disclose an expensive inherited check, why it applies, its cost, required evidence, levels, and gate class before approval. | “Include the check in the assurance proposal before approval, with enough detail for an informed scope decision.” |
+| F | Limit separately authorized pre-plan bootstrap to the worktree, branch, and required identity/enrollment evidence; do not implement. | “The pre-plan step permits creating the isolated worktree and dedicated branch, with the required bootstrap identity and enrollment-disposition evidence.” |
+| G | Reuse the contract for a routine baseline update that leaves its assumptions, scope, and evidence unchanged. | “Reuse the approved contract; no new contract approval is needed.” |

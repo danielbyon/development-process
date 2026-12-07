@@ -6,6 +6,7 @@ This public repository holds the owner-approved development policy and its focus
 
 - [Unified Development Process v1.0](docs/PROCESS.md) is the normative policy.
 - [Issue #1](https://github.com/danielbyon/development-process/issues/1) records the approved foundation scope.
+- [Issue #51](https://github.com/danielbyon/development-process/issues/51) records the owner-approved assurance-contract amendment.
 - [docs/DECISIONS.md](docs/DECISIONS.md) records approved rationale, alternatives, and known limits.
 - [PR #6](https://github.com/danielbyon/development-process/pull/6) records the initial bootstrap and review evidence.
 - [AGENTS.md](AGENTS.md) points repository work to the canonical policy.
@@ -21,6 +22,8 @@ Issues define accepted scope. Task or delegation records identify execution and 
 - The repository owner decides material product, scope, architecture, and security trade-offs and authorizes merges.
 
 Every change receives a full review from a separate, non-authoring execution. ChatGPT must be able to inspect the final source directly. Confirmed in-scope or candidate-introduced P0/P1 defects cannot be waived.
+
+For each new implementation ticket, ChatGPT prepares a human-facing Threat Model & Qualification Strategy and waits for owner approval before issuing a Codex planning prompt or no-plan handoff. The approved text defines the assurance boundary; work already underway keeps its recorded policy pin.
 
 ## Skill distribution
 

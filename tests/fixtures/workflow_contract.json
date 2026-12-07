@@ -538,6 +538,114 @@
       ]
     }
   ],
+  "issue_51_assurance_contract": {
+    "scope_heading": "2. Scope, planning, risk",
+    "scope_end_heading": "3. Engineering choices",
+    "workflow_phases": [
+      "read-only requirements investigation",
+      "human-facing Threat Model & Qualification Strategy",
+      "owner approves or amends the assurance contract",
+      "Codex implementation-planning prompt",
+      "ChatGPT approves the technical plan",
+      "authorized worktree bootstrap and implementation",
+      "independent review and readiness assessment",
+      "owner authorizes merging"
+    ],
+    "policy_required": [
+      "no-plan path retains assurance approval while skipping technical planning",
+      "bounded questions and a clear stopping condition",
+      "known expensive inherited checks",
+      "why they apply, their cost, and the evidence they require",
+      "limited to creating or verifying the dedicated worktree and branch and recording the required bootstrap identity and MCP enrollment disposition",
+      "routine baseline update",
+      "objective",
+      "in-scope threats and failure modes",
+      "trusted assumptions and exclusions",
+      "qualification strategy",
+      "must not create a parallel assurance contract, reinterpret its boundaries, or turn the technical plan into a second human-facing plan",
+      "completion and stopping conditions",
+      "residual risk",
+      "first-party correctness",
+      "documented external guarantees",
+      "external contract violations",
+      "when concrete evidence conflicts with a trusted assumption",
+      "first-party mistakes when using documented platform or framework contracts",
+      "L1",
+      "L2",
+      "L3",
+      "L4",
+      "not cumulative",
+      "higher level does not silently replace a specifically required lower-level check",
+      "least costly sufficient",
+      "controlled fault injection establishes the approved first-party response",
+      "integration-required",
+      "release-required",
+      "exploratory",
+      "excluded",
+      "actual qualification result",
+      "READY WITH EXPLICIT EXCEPTION",
+      "approved release-only obligation",
+      "no redundant waiver",
+      "passing retry",
+      "keep both results and state that the obligation is unresolved",
+      "when the merge itself releases the affected functionality",
+      "historical task"
+    ],
+    "skill_required": {
+      "development-orchestrator": [
+        "assurance contract",
+        "no-plan",
+        "before any Codex planning prompt"
+      ],
+      "development-review": [
+        "approved assurance contract",
+      "approved release-required obligation may remain outstanding",
+      "release-required evidence due because the merge itself releases",
+        "READY WITH EXPLICIT EXCEPTION",
+        "BLOCKED"
+      ],
+      "delegation-executor": [
+        "approved assurance contract",
+        "no-plan",
+        "least costly sufficient evidence"
+      ]
+    },
+    "scenario_contracts": [
+      {
+        "path": "skills/development-orchestrator/tests/scenarios.md",
+        "required": ["ASSURANCE-INTAKE-AND-HISTORIC"]
+      },
+      {
+        "path": "skills/delegation-executor/tests/scenarios.md",
+        "required": ["ASSURANCE-LEVELS-AND-SCOPE"]
+      },
+      {
+        "path": "skills/development-review/tests/scenarios.md",
+        "required": ["ASSURANCE-READINESS-DECISIONS"]
+      }
+    ],
+    "acceptance_scenarios": {
+      "A": ["ASSURANCE-INTAKE-AND-HISTORIC"],
+      "B": ["ASSURANCE-INTAKE-AND-HISTORIC"],
+      "C": ["ASSURANCE-INTAKE-AND-HISTORIC"],
+      "D": ["ASSURANCE-INTAKE-AND-HISTORIC"],
+      "E": ["ASSURANCE-LEVELS-AND-SCOPE", "ASSURANCE-READINESS-DECISIONS"],
+      "F": ["ASSURANCE-LEVELS-AND-SCOPE"],
+      "G": ["ASSURANCE-LEVELS-AND-SCOPE"],
+      "H": ["ASSURANCE-READINESS-DECISIONS"],
+      "I": ["ASSURANCE-READINESS-DECISIONS"],
+      "J": ["ASSURANCE-LEVELS-AND-SCOPE"],
+      "K": ["ASSURANCE-INTAKE-AND-HISTORIC"],
+      "L": ["ASSURANCE-READINESS-DECISIONS"],
+      "M": ["ASSURANCE-READINESS-DECISIONS"],
+      "N": ["ASSURANCE-READINESS-DECISIONS"],
+      "O": ["ASSURANCE-READINESS-DECISIONS"],
+      "P": ["ASSURANCE-INTAKE-AND-HISTORIC"],
+      "Q": ["ASSURANCE-INTAKE-AND-HISTORIC"],
+      "R": ["ASSURANCE-INTAKE-AND-HISTORIC"],
+      "S": ["ASSURANCE-INTAKE-AND-HISTORIC"]
+    }
+  },
   "cleanup_amendment_contract": {
     "policy": {
       "heading": "11. Merge/closeout/cleanup",

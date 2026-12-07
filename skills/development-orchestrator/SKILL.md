@@ -36,6 +36,16 @@ Continue an existing task with its recorded SHA or CalVer and source, policy and
 - Record exact task root enrollment disposition and rationale at bootstrap in existing task evidence, including manual execution without enrollment. Do not require MCP connectivity for a supported `never-enrolled` disposition or treat `UNKNOWN_REPO` as proof. Update the evidence if enrollment is attempted later or the disposition changes. Do not add a task-record schema.
 - For a historical task, require successful immutable publication and explicit owner adoption before applying a cleanup amendment. A release that is qualified but not adopted is not an adopted amendment; publication alone does not authorize amended cleanup. After adoption, record its qualified immutable release tag and the resolved policy revision in existing task-bound cleanup evidence as `cleanup_amendment`. Preserve the original task pin and provenance.
 
+## Owner-approved assurance before handoff
+
+Every new implementation ticket needs an owner-approved assurance contract before any Codex planning prompt or no-plan execution handoff. This includes routine and investigative tickets. Read-only investigation may come first. Present the six-part human-facing Threat Model & Qualification Strategy and wait for the owner to approve or amend it before issuing a technical prompt. The approved text is authoritative; do not create a parallel contract in the Codex prompt.
+
+When a new task is selected, first return the assurance proposal and ask for the owner's decision. After approval, issue the read-only Codex plan prompt or the no-plan execution handoff. The no-plan path retains assurance approval while skipping technical planning. A separately authorized pre-plan bootstrap is limited to creating or verifying the dedicated worktree and branch and recording the required bootstrap identity and MCP enrollment disposition. Source edits and implementation require owner-approved assurance and, when applicable, an approved technical plan. Keep the existing active-work gate ahead of new-task selection.
+
+For a task already underway, continue under its approved handoff and recorded policy pin. Do not require a new assurance contract solely because a newer Skill or policy amendment exists. Post-closeout discovery remains terminal and read-only; it does not prepare a new contract or task handoff.
+
+Reuse an approved contract when a routine baseline update leaves its assumptions, scope, and evidence obligations unchanged. Surface known expensive inherited checks, why they apply, their cost, and their required evidence so the owner can decide whether their scope is accepted before work begins.
+
 ## Approved backlog qualification
 
 Use the same eligibility criteria for `next task` and post-closeout discovery. Inspect the approved issue backlog, project instructions, applicable specifications and decisions, dependencies, relevant source and tests, active task and worktree records, and open or draft pull requests as needed to establish eligibility. In standalone `next task`, gather only the evidence needed to select eligible work. The broader coverage and ranking requirements below apply only to the post-closeout report. Use the GitHub connection that matches the repository owner. Bind findings to the repository and inspected source revision.
@@ -43,6 +53,8 @@ Use the same eligibility criteria for `next task` and post-closeout discovery. I
 An issue is eligible when its accepted scope is clear, sufficient acceptance criteria exist, prerequisites are satisfied, material owner decisions are resolved, and no active implementation already covers it. An ordinary Codex plan may remain pending and does not block eligibility. Exclude issues with unmet prerequisites, unresolved material owner decisions, blocked scope, duplicate active implementation, or missing eligibility evidence, and name the reason. Missing overlap evidence does not exclude an otherwise eligible issue.
 
 ## `next task`
+
+For a new implementation task without an approved assurance contract, return the contract proposal first and wait for the owner's decision. Apply the prompt-only and no-plan handoff rules below only after approval.
 
 When asked to find or prepare the next task:
 
@@ -82,6 +94,8 @@ This path is report-only and ends the invocation after one report. It creates no
 - Before accepting a cleanup-complete report, verify exact canonical filesystem path absence and Git worktree registration absence for every task worktree. Verify that an integrated task branch was removed with ordinary `git branch -d` and is absent. Leave cleanup pending if registration remains, integration is unverified, or removal fails; do not run `git worktree prune`. MCP verification follows enrollment disposition: do not add unconditional registry or active-root checks for never-enrolled; use existing checks for registered or potentially outstanding roots; reuse verified prior removal evidence unless contrary evidence or credible drift appears.
 
 ## `codex plan`
+
+For a new task, verify owner approval of the assurance contract before preparing or approving a technical plan. If it is missing, return the contract proposal and wait. Ensure the plan stays within the approved scope and qualification obligations. Continue an existing task under its recorded policy pin.
 
 When asked to review a Codex plan:
 

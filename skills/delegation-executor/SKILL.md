@@ -35,6 +35,16 @@ Continue an existing task using its recorded SHA or CalVer and source, policy an
 - Record exact task root enrollment disposition and rationale at bootstrap in existing task evidence, including manual execution without enrollment. Do not require MCP connectivity for a supported `never-enrolled` disposition or treat `UNKNOWN_REPO` as proof. Update the evidence if enrollment is attempted later or the disposition changes.
 - Require successful immutable publication and explicit owner adoption before applying a cleanup amendment to a historical task. A release that is qualified but not adopted is not an adopted amendment; publication alone does not authorize amended cleanup. After adoption, record its qualified immutable release tag and the resolved policy revision in existing task-bound cleanup evidence as `cleanup_amendment`. Preserve the original task pin and provenance.
 
+## Assurance contract before implementation
+
+Before editing a new task, verify its owner-approved assurance contract, accepted issue, technical plan or no-plan handoff, and governing policy pin. A no-plan handoff still requires the same prior assurance approval. Follow the approved contract as the authority for threat boundaries and qualification obligations; do not create a parallel agent interpretation.
+
+For a task already underway, preserve its recorded handoff and policy pin. Do not require a new assurance contract solely because the policy or installed Skill later changes.
+
+Reuse the current contract for a routine baseline update when assumptions, scope, and evidence obligations remain intact. A known expensive inherited check must be visible in the approved strategy before the executor starts it or proposes changing it.
+
+For each obligation, use its approved qualification level and gate class, then record the observed result separately. Choose the least costly sufficient evidence and preserve all mandatory repository gates. When evidence contradicts a documented guarantee, inspect that guarantee and the first-party preconditions, record the observation, and reassess only the affected claim. An owner-approved tracking follow-up records an open obligation but leaves its integration-required gate blocked. Merge requires passing evidence or a separate, policy-permitted owner-approved exception. Stop after the affected claim has a disposition; do not start broader provider qualification without an approved contract amendment.
+
 ## Verify the task before editing
 
 1. Read the accepted issue, relevant specifications and decision records, project instructions, source, tests, and active task records. Record the outcome, PAC/TAC, authorized paths, constraints, exclusions, policy pin, baseline, validation requirements, and reviewer requirements. Use acceptance identifiers and criteria from approved records. If PAC/TAC are absent, say so instead of inventing them.
