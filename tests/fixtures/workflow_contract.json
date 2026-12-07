@@ -538,7 +538,7 @@
       ]
     }
   ],
-  "issue_51_assurance_contract": {
+  "owner_approved_assurance_workflow_contract": {
     "scope_heading": "2. Scope, planning, risk",
     "scope_end_heading": "3. Engineering choices",
     "workflow_phases": [
@@ -552,17 +552,36 @@
       "owner authorizes merging"
     ],
     "policy_required": [
+      "before a Codex planning prompt or no-plan execution handoff",
+      "exact approved text",
+      "applicable policy revision",
+      "explicit approval reference",
+      "material decisions",
+      "alternatives considered",
+      "rationale",
+      "amendments",
+      "same approved version",
       "no-plan path retains assurance approval while skipping technical planning",
       "bounded questions and a clear stopping condition",
       "known expensive inherited checks",
       "why they apply, their cost, and the evidence they require",
       "limited to creating or verifying the dedicated worktree and branch and recording the required bootstrap identity and MCP enrollment disposition",
+      "before assurance approval or technical planning",
+      "routine technical choices stay with ChatGPT and Codex",
+      "material additions and relaxations",
+      "dropping a supported platform",
+      "lowering a qualification threshold",
+      "pause the affected work",
+      "continue safe, unaffected work",
+      "routine technical discoveries stay in agent discussion",
+      "materially changes an approved assumption",
+      "Apply this rule during planning and no-plan execution",
       "routine baseline update",
       "objective",
       "in-scope threats and failure modes",
       "trusted assumptions and exclusions",
       "qualification strategy",
-      "must not create a parallel assurance contract, reinterpret its boundaries, or turn the technical plan into a second human-facing plan",
+      "They do not create a parallel contract or reinterpret its boundaries",
       "completion and stopping conditions",
       "residual risk",
       "first-party correctness",
@@ -578,72 +597,149 @@
       "higher level does not silently replace a specifically required lower-level check",
       "least costly sufficient",
       "controlled fault injection establishes the approved first-party response",
+      "controlled clocks, synchronization, inputs, and fault injection",
+      "sampling rationale",
+      "retry conditions",
+      "repetition alone does not establish correctness",
+      "routine fixture or tooling issue",
+      "unavailable evidence as unavailable or unverified",
+      "substantial new infrastructure or investigation needs owner approval",
+      "stop when evidence is sufficient",
+      "rerun only after a relevant correction",
       "integration-required",
       "release-required",
       "exploratory",
       "excluded",
       "actual qualification result",
+      "full diff from the approved baseline to the exact candidate",
+      "Tie each finding to an approved obligation, an inherited gate, or concrete evidence that contradicts an approved assumption",
+      "proposed new coverage as a material expansion for owner decision",
       "READY WITH EXPLICIT EXCEPTION",
       "approved release-only obligation",
-      "no redundant waiver",
+      "residual risk stays within the approved contract",
+      "new or changed integration exception",
+      "no additional waiver is needed",
       "passing retry",
       "keep both results and state that the obligation is unresolved",
       "when the merge itself releases the affected functionality",
+      "failed qualification that exposes an in-scope first-party defect",
       "historical task"
+    ],
+    "policy_forbidden": [
+      "default sequence: plan first, bootstrap second",
+      "when a Codex plan is required, return only the read-only Plan-mode handoff",
+      "return the execution/bootstrap handoff directly after accepted scope and source state are verified"
     ],
     "skill_required": {
       "development-orchestrator": [
-        "assurance contract",
-        "no-plan",
-        "before any Codex planning prompt"
+        "owner approves the assurance contract",
+        "no-plan execution handoff",
+        "applicable policy revision",
+      "material decisions",
+      "alternatives considered",
+        "material expansions and relaxations",
+        "both plan and no-plan tasks",
+        "Do not begin assurance approval"
       ],
       "development-review": [
-        "approved assurance contract",
-      "approved release-required obligation may remain outstanding",
-      "release-required evidence due because the merge itself releases",
+        "same approved version",
+        "material decisions",
+        "alternatives considered",
+        "full diff from the approved baseline",
+        "residual risk must remain within the approved boundary",
+        "failed release-required check that exposes an in-scope first-party defect",
+        "proposed material expansions or relaxations",
         "READY WITH EXPLICIT EXCEPTION",
         "BLOCKED"
       ],
       "delegation-executor": [
-        "approved assurance contract",
-        "no-plan",
-        "least costly sufficient evidence"
+        "approved before a Codex planning prompt",
+        "explicit owner-approval reference",
+        "material decisions",
+        "alternatives considered",
+        "sampling rationale",
+        "unavailable evidence as unverified",
+        "full diff from the approved baseline"
       ]
     },
     "scenario_contracts": [
       {
         "path": "skills/development-orchestrator/tests/scenarios.md",
-        "required": ["ASSURANCE-INTAKE-AND-HISTORIC"]
+        "required": [
+          "ASSURANCE-INTAKE-AND-HISTORIC:A",
+          "ASSURANCE-INTAKE-AND-HISTORIC:B",
+          "ASSURANCE-INTAKE-AND-HISTORIC:C",
+          "ASSURANCE-INTAKE-AND-HISTORIC:D",
+          "ASSURANCE-INTAKE-AND-HISTORIC:E",
+          "ASSURANCE-INTAKE-AND-HISTORIC:F",
+          "ASSURANCE-INTAKE-AND-HISTORIC:G",
+          "ASSURANCE-INTAKE-AND-HISTORIC:H",
+          "ASSURANCE-INTAKE-AND-HISTORIC:I",
+          "ASSURANCE-INTAKE-AND-HISTORIC:J",
+          "ASSURANCE-INTAKE-AND-HISTORIC:K",
+          "ASSURANCE-INTAKE-AND-HISTORIC:L",
+          "ASSURANCE-INTAKE-AND-HISTORIC:M"
+        ]
       },
       {
         "path": "skills/delegation-executor/tests/scenarios.md",
-        "required": ["ASSURANCE-LEVELS-AND-SCOPE"]
+        "required": [
+          "ASSURANCE-LEVELS-AND-SCOPE:A",
+          "ASSURANCE-LEVELS-AND-SCOPE:B",
+          "ASSURANCE-LEVELS-AND-SCOPE:C",
+          "ASSURANCE-LEVELS-AND-SCOPE:D",
+          "ASSURANCE-LEVELS-AND-SCOPE:E",
+          "ASSURANCE-LEVELS-AND-SCOPE:F",
+          "ASSURANCE-LEVELS-AND-SCOPE:G",
+          "ASSURANCE-LEVELS-AND-SCOPE:H",
+          "ASSURANCE-LEVELS-AND-SCOPE:I"
+        ]
       },
       {
         "path": "skills/development-review/tests/scenarios.md",
-        "required": ["ASSURANCE-READINESS-DECISIONS"]
+        "required": [
+          "ASSURANCE-READINESS-DECISIONS:A",
+          "ASSURANCE-READINESS-DECISIONS:B",
+          "ASSURANCE-READINESS-DECISIONS:C",
+          "ASSURANCE-READINESS-DECISIONS:D",
+          "ASSURANCE-READINESS-DECISIONS:E",
+          "ASSURANCE-READINESS-DECISIONS:F",
+          "ASSURANCE-READINESS-DECISIONS:G",
+          "ASSURANCE-READINESS-DECISIONS:H",
+          "ASSURANCE-READINESS-DECISIONS:I",
+          "ASSURANCE-READINESS-DECISIONS:J"
+        ]
       }
     ],
     "acceptance_scenarios": {
-      "A": ["ASSURANCE-INTAKE-AND-HISTORIC"],
-      "B": ["ASSURANCE-INTAKE-AND-HISTORIC"],
-      "C": ["ASSURANCE-INTAKE-AND-HISTORIC"],
-      "D": ["ASSURANCE-INTAKE-AND-HISTORIC"],
-      "E": ["ASSURANCE-LEVELS-AND-SCOPE", "ASSURANCE-READINESS-DECISIONS"],
-      "F": ["ASSURANCE-LEVELS-AND-SCOPE"],
-      "G": ["ASSURANCE-LEVELS-AND-SCOPE"],
-      "H": ["ASSURANCE-READINESS-DECISIONS"],
-      "I": ["ASSURANCE-READINESS-DECISIONS"],
-      "J": ["ASSURANCE-LEVELS-AND-SCOPE"],
-      "K": ["ASSURANCE-INTAKE-AND-HISTORIC"],
-      "L": ["ASSURANCE-READINESS-DECISIONS"],
-      "M": ["ASSURANCE-READINESS-DECISIONS"],
-      "N": ["ASSURANCE-READINESS-DECISIONS"],
-      "O": ["ASSURANCE-READINESS-DECISIONS"],
-      "P": ["ASSURANCE-INTAKE-AND-HISTORIC"],
-      "Q": ["ASSURANCE-INTAKE-AND-HISTORIC"],
-      "R": ["ASSURANCE-INTAKE-AND-HISTORIC"],
-      "S": ["ASSURANCE-INTAKE-AND-HISTORIC"]
+      "A": ["ASSURANCE-INTAKE-AND-HISTORIC:H"],
+      "B": ["ASSURANCE-INTAKE-AND-HISTORIC:A"],
+      "C": ["ASSURANCE-INTAKE-AND-HISTORIC:C"],
+      "D": ["ASSURANCE-INTAKE-AND-HISTORIC:D"],
+      "E": ["ASSURANCE-INTAKE-AND-HISTORIC:I", "ASSURANCE-LEVELS-AND-SCOPE:E"],
+      "F": ["ASSURANCE-LEVELS-AND-SCOPE:E"],
+      "G": ["ASSURANCE-LEVELS-AND-SCOPE:E"],
+      "H": ["ASSURANCE-READINESS-DECISIONS:A", "ASSURANCE-LEVELS-AND-SCOPE:C"],
+      "I": ["ASSURANCE-READINESS-DECISIONS:G"],
+      "J": ["ASSURANCE-LEVELS-AND-SCOPE:D"],
+      "K": ["ASSURANCE-INTAKE-AND-HISTORIC:B"],
+      "L": ["ASSURANCE-READINESS-DECISIONS:C"],
+      "M": ["ASSURANCE-READINESS-DECISIONS:C"],
+      "N": ["ASSURANCE-READINESS-DECISIONS:F"],
+      "O": ["ASSURANCE-READINESS-DECISIONS:D"],
+      "P": ["ASSURANCE-INTAKE-AND-HISTORIC:G"],
+      "Q": ["ASSURANCE-INTAKE-AND-HISTORIC:E"],
+      "R": ["ASSURANCE-INTAKE-AND-HISTORIC:F"],
+      "S": ["ASSURANCE-INTAKE-AND-HISTORIC:F"]
+    },
+    "approved_combinations": {
+      "planning_and_no_plan_entrypoints": ["ASSURANCE-INTAKE-AND-HISTORIC:H", "ASSURANCE-INTAKE-AND-HISTORIC:A"],
+      "material_expansion_and_relaxation": ["ASSURANCE-INTAKE-AND-HISTORIC:I", "ASSURANCE-INTAKE-AND-HISTORIC:J"],
+      "contradictory_external_evidence_and_stopping": ["ASSURANCE-LEVELS-AND-SCOPE:D"],
+      "excluded_and_combined_evidence_levels": ["ASSURANCE-LEVELS-AND-SCOPE:C", "ASSURANCE-LEVELS-AND-SCOPE:E", "ASSURANCE-LEVELS-AND-SCOPE:I"],
+      "prior_release_deferral_and_new_integration_exception": ["ASSURANCE-READINESS-DECISIONS:A", "ASSURANCE-READINESS-DECISIONS:I"],
+      "failed_release_evidence_exposes_first_party_defect": ["ASSURANCE-READINESS-DECISIONS:H"],
+      "record_continuity_and_amendment": ["ASSURANCE-INTAKE-AND-HISTORIC:L", "ASSURANCE-INTAKE-AND-HISTORIC:M"]
     }
   },
   "cleanup_amendment_contract": {

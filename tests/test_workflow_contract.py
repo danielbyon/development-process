@@ -35,6 +35,25 @@ class WorkflowContractTests(unittest.TestCase):
         return "\n".join(lines[target_index + 1:end_index]).casefold()
 
     @staticmethod
+    def _markdown_heading_block(markdown: str, title: str) -> str:
+        lines = markdown.splitlines()
+        target_heading = f"## {title}"
+        try:
+            target_index = lines.index(target_heading)
+        except ValueError:
+            raise AssertionError(f"Markdown heading not found: {title}")
+        end_index = next(
+            (
+                index
+                for index in range(target_index + 1, len(lines))
+                if lines[index].startswith("## ")
+                and not lines[index].startswith("### ")
+            ),
+            len(lines),
+        )
+        return "\n".join(lines[target_index:end_index])
+
+    @staticmethod
     def _latest_scenario_evaluation_status(section: str) -> str | None:
         statuses = re.findall(
             r"(?im)^\*\*issue #47 .*evaluation:\*\*\s*(pass|revise|blocked|fail)\s*$",
@@ -337,18 +356,27 @@ class WorkflowContractTests(unittest.TestCase):
         fixture = json.loads(
             (ROOT / "tests" / "fixtures" / "workflow_contract.json").read_text()
         )
-        contract = fixture["issue_51_assurance_contract"]
+        contract = fixture["owner_approved_assurance_workflow_contract"]
         policy = (ROOT / "docs" / "PROCESS.md").read_text()
         scope = self._markdown_section(
             policy,
             contract["scope_heading"],
             contract["scope_end_heading"],
         )
+        adoption = self._markdown_section(
+            policy, "13. Adoption and vocabulary", "14. Governance and initial bootstrap"
+        )
         assurance_sections = "\n".join(
             (
                 scope,
                 self._markdown_section(
+                    policy, "4. Worktrees and Delegation v3", "5. Validation and coverage"
+                ),
+                self._markdown_section(
                     policy, "5. Validation and coverage", "6. Independent review"
+                ),
+                self._markdown_section(
+                    policy, "6. Independent review", "7. CI and integration context"
                 ),
                 self._markdown_section(
                     policy, "8. Merge readiness", "9. Exceptions and qualification"
@@ -356,12 +384,18 @@ class WorkflowContractTests(unittest.TestCase):
                 self._markdown_section(
                     policy, "9. Exceptions and qualification", "10. PR and review feedback"
                 ),
+                adoption,
             )
         )
         positions = [
             scope.index(phase.casefold()) for phase in contract["workflow_phases"]
         ]
         self.assertEqual(positions, sorted(positions))
+        self.assertEqual(adoption.count("- **next task:**"), 1)
+
+        for forbidden in contract["policy_forbidden"]:
+            with self.subTest(forbidden=forbidden):
+                self.assertNotIn(forbidden.casefold(), policy.casefold())
 
         for required in contract["policy_required"]:
             with self.subTest(required=required):
@@ -373,23 +407,55 @@ class WorkflowContractTests(unittest.TestCase):
                 with self.subTest(skill=skill_name, required=required):
                     self.assertIn(required.casefold(), skill)
 
+        glossary = (ROOT / "GLOSSARY.md").read_text().casefold()
+        self.assertIn("qualification obligation", glossary)
+
         self.assertEqual(
             set(contract["acceptance_scenarios"]),
             set("ABCDEFGHIJKLMNOPQRS"),
+        )
+        self.assertEqual(
+            set(contract["approved_combinations"]),
+            {
+                "planning_and_no_plan_entrypoints",
+                "material_expansion_and_relaxation",
+                "contradictory_external_evidence_and_stopping",
+                "excluded_and_combined_evidence_levels",
+                "prior_release_deferral_and_new_integration_exception",
+                "failed_release_evidence_exposes_first_party_defect",
+                "record_continuity_and_amendment",
+            },
         )
         registered_scenarios = {
             scenario_id
             for scenario_contract in contract["scenario_contracts"]
             for scenario_id in scenario_contract["required"]
         }
-        for criterion, scenario_ids in contract["acceptance_scenarios"].items():
-            with self.subTest(criterion=criterion):
-                self.assertTrue(set(scenario_ids) <= registered_scenarios)
+        for mapping_name in ("acceptance_scenarios", "approved_combinations"):
+            for criterion, scenario_ids in contract[mapping_name].items():
+                with self.subTest(mapping=mapping_name, criterion=criterion):
+                    self.assertTrue(set(scenario_ids) <= registered_scenarios)
+
         for scenario_contract in contract["scenario_contracts"]:
             scenario_text = (ROOT / scenario_contract["path"]).read_text()
-            for scenario_id in scenario_contract["required"]:
-                with self.subTest(path=scenario_contract["path"], scenario=scenario_id):
-                    self.assertIn(scenario_id, scenario_text)
+            for scenario_reference in scenario_contract["required"]:
+                scenario_id, case_id = scenario_reference.rsplit(":", 1)
+                group = self._markdown_heading_block(scenario_text, scenario_id)
+                case_ids_match = re.search(
+                    r"(?im)^\*\*case ids:\*\*\s*(.+)$", group
+                )
+                observed_cases = re.findall(r"(?m)^\|\s*([A-Z])\s*\|", group)
+                with self.subTest(
+                    path=scenario_contract["path"],
+                    scenario=scenario_id,
+                    case=case_id,
+                ):
+                    self.assertIsNotNone(case_ids_match)
+                    if case_ids_match is not None:
+                        self.assertIn(
+                            case_id, re.findall(r"\b[A-Z]\b", case_ids_match[1])
+                        )
+                    self.assertIn(case_id, observed_cases)
 
     def test_cleanup_amendment_contract_covers_policy_and_skills(self) -> None:
         fixture = json.loads(

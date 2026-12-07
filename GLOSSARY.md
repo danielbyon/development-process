@@ -18,3 +18,4 @@
 16. **Qualification level:** The evidence mechanism used to answer an obligation: L1 source and contract inspection, L2 controlled automated verification, L3 supported integration verification, or L4 empirical, physical, or perceptual measurement.
 17. **Gate classification:** Whether evidence is integration-required, release-required, exploratory, or excluded.
 18. **Qualification result:** The observed evidence status for an obligation, recorded separately from its level and gate classification.
+19. **Qualification obligation:** A behavior or property for which the approved assurance contract specifies required evidence.
