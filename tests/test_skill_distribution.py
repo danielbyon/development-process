@@ -70,7 +70,17 @@ def git(cwd: Path, *args: str) -> str:
 def source_checkout(parent: Path) -> tuple[Path, str]:
     """Create a disposable committed source tree based on the approved policy."""
     checkout = parent / "source"
-    git(ROOT, "clone", "--quiet", "--shared", str(ROOT), str(checkout))
+    # Disable background maintenance while Git creates this disposable clone.
+    git(
+        ROOT,
+        "clone",
+        "--quiet",
+        "--shared",
+        "-c",
+        "maintenance.auto=false",
+        str(ROOT),
+        str(checkout),
+    )
     git(checkout, "checkout", "--quiet", "--detach", POLICY_REVISION)
 
     # Keep legacy sources independent of the current release templates.
@@ -101,6 +111,23 @@ class SkillDistributionTests(unittest.TestCase):
             set(validate_distribution(self.source_root)),
             set(SKILL_NAMES),
         )
+
+    def test_source_checkout_does_not_spawn_detached_maintenance(self) -> None:
+        trace_root = self.temp_root / "trace"
+        trace_root.mkdir()
+        trace_path = trace_root / "git-trace.json"
+        with patch.dict("os.environ", {"GIT_TRACE2_EVENT": str(trace_path)}):
+            source_checkout(trace_root)
+
+        events = [json.loads(line) for line in trace_path.read_text().splitlines()]
+        maintenance = [
+            event
+            for event in events
+            if event.get("event") == "child_start"
+            and event.get("argv", [])[:2] == ["git", "maintenance"]
+            and "--detach" in event.get("argv", [])
+        ]
+        self.assertEqual(maintenance, [])
 
     def test_schema1_transform_version_must_be_integer_one(self) -> None:
         manifest_path = self.source_root / "skills" / "distribution.json"
