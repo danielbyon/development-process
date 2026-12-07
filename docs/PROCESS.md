@@ -42,7 +42,7 @@ Use this six-part human-facing format, with detail proportionate to risk, cost, 
 1. **Objective:** the outcome the ticket is meant to deliver.
 2. **In-scope threats and failure modes:** first-party behavior and credible ways it could fail.
 3. **Trusted assumptions and exclusions:** documented guarantees relied on, supported configurations, and risks outside the approved boundary.
-4. **Qualification strategy:** a table of each obligation, its qualification level or levels, and its gate classification.
+4. **Qualification strategy:** a table of each obligation, its qualification level or levels, and its gate classification. For evidence classified as excluded, use an em dash (—) in the level column.
 5. **Completion and stopping conditions:** what evidence completes the work and when investigation or qualification stops.
 6. **Residual risk:** material risk that remains and why it is accepted or tracked.
 
