@@ -874,6 +874,7 @@ class WorkflowContractTests(unittest.TestCase):
                     check=check,
                     capture_output=True,
                     text=True,
+                    env={**os.environ, "LC_ALL": "C"},
                 )
 
             def commit(message: str) -> None:
