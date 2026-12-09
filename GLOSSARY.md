@@ -19,3 +19,11 @@
 17. **Gate classification:** Whether evidence is integration-required, release-required, exploratory, or excluded.
 18. **Qualification result:** The observed evidence status for an obligation, recorded separately from its level and gate classification.
 19. **Qualification obligation:** A behavior or property for which the approved assurance contract specifies required evidence.
+20. **Role:** A responsibility assigned to a task in its existing handoff or record. A role does not imply a particular harness, model, provider, session, or tool.
+21. **Owner:** The person who retains material decisions, assurance approval, substantive exceptions, and merge authorization.
+22. **Orchestrator:** The role that coordinates the task, approves technical plans, directly inspects source and tests, adjudicates review, and determines technical readiness. It may implement directly when the task record authorizes it.
+23. **Implementor:** The role that prepares technical plans, carries out authorized work, validates changes, coordinates independent review, and prepares draft pull requests.
+24. **Independent Reviewer:** A separate, non-authoring execution that inspects the candidate and its corrections. Review independence comes from authorship separation, not from using a different model or harness.
+25. **Harness:** The agent environment and its tools. A harness may provide capabilities, but does not assign a role or grant authority.
+26. **Capability:** An authorized operation and the evidence mechanism needed to establish its result. An equivalent capability is usable only when it meets the same obligation.
+27. **Execution Provenance:** Evidence of which task role and execution performed an action. Preserve it when work transfers to an authorized successor.

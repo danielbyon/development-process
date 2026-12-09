@@ -17,13 +17,14 @@ Issues define accepted scope. Task or delegation records identify execution and 
 
 ## Work ownership
 
-- ChatGPT investigates requirements, prepares and approves Codex plans, inspects final source, adjudicates review, and decides technical readiness.
-- Codex implements in an isolated worktree, runs validation, obtains independent review, and publishes draft pull requests.
-- The repository owner decides material product, scope, architecture, and security trade-offs and authorizes merges.
+- The Owner keeps material decisions, assurance approval, substantive exceptions, and merge authorization.
+- The Orchestrator investigates requirements, coordinates technical planning, approves plans, inspects final source, adjudicates review, and decides technical readiness. It may implement directly when the task record authorizes it.
+- The Implementor plans and carries out authorized work in an isolated worktree, validates the change, coordinates independent review, and prepares draft pull requests.
+- The Independent Reviewer inspects the candidate and each correction in a separate, non-authoring execution. The same harness or model may be used in separate executions.
 
-Every change receives a full review from a separate, non-authoring execution. ChatGPT must be able to inspect the final source directly. Confirmed in-scope or candidate-introduced P0/P1 defects cannot be waived.
+Task records assign roles and authorized operations; terminal access, Skill activation, or tool availability does not confer authority. Every change receives independent review and direct Orchestrator inspection of the final source and tests. Confirmed in-scope or candidate-introduced P0/P1 defects cannot be waived.
 
-For each new implementation ticket, ChatGPT prepares a human-facing Threat Model & Qualification Strategy and waits for owner approval before issuing a Codex planning prompt or no-plan handoff. The approved text defines the assurance boundary; work already underway keeps its recorded policy pin.
+For each new implementation ticket, the Orchestrator prepares a human-facing Threat Model & Qualification Strategy and waits for Owner approval before assigning technical planning or issuing a no-plan handoff. The approved text defines the assurance boundary; work already underway keeps its recorded policy pin.
 
 ## Skill distribution
 
