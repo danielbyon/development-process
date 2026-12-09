@@ -28,7 +28,7 @@ At preflight and again before publication, the controller reads the authenticate
 
 The policy revision is derived separately from the last first-parent commit that changed `docs/PROCESS.md`. The controller verifies that the policy bytes at that revision match the source tree. The package verifier checks the same relationship while rebuilding the release.
 
-The merge process owns independent review, direct ChatGPT source/test inspection, required CI and explicit owner merge authorization. The release controller trusts the authenticated merge into `main` and does not fetch review receipts, reconstruct historical PR chronology, admit a prospective baseline or require a separate promotion PR. The old receipt formats remain only where needed to verify already signed historical releases.
+The merge process requires separate independent review, direct Orchestrator source/test inspection, required CI and explicit Owner merge authorization. The release controller trusts the authenticated merge into `main` and does not fetch review receipts, reconstruct historical PR chronology, admit a prospective baseline or require a separate promotion PR. The old receipt formats remain only where needed to verify already signed historical releases.
 
 ## 4. Qualification and assets
 

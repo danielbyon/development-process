@@ -363,6 +363,9 @@ class WorkflowContractTests(unittest.TestCase):
             contract["scope_heading"],
             contract["scope_end_heading"],
         )
+        roles = self._markdown_section(
+            policy, "1. Roles and authority", "2. Scope, planning, risk"
+        )
         adoption = self._markdown_section(
             policy, "13. Adoption and vocabulary", "14. Governance and initial bootstrap"
         )
@@ -401,6 +404,11 @@ class WorkflowContractTests(unittest.TestCase):
             with self.subTest(required=required):
                 self.assertIn(required.casefold(), assurance_sections)
 
+        role_contract = contract["role_required"]
+        for required in role_contract:
+            with self.subTest(role_requirement=required):
+                self.assertIn(required.casefold(), roles)
+
         for skill_name, required_terms in contract["skill_required"].items():
             skill = (ROOT / "skills" / skill_name / "SKILL.md").read_text().casefold()
             for required in required_terms:
@@ -409,6 +417,9 @@ class WorkflowContractTests(unittest.TestCase):
 
         glossary = (ROOT / "GLOSSARY.md").read_text().casefold()
         self.assertIn("qualification obligation", glossary)
+        for term in contract["glossary_terms"]:
+            with self.subTest(glossary_term=term):
+                self.assertIn(term.casefold(), glossary)
 
         self.assertEqual(
             set(contract["acceptance_scenarios"]),
@@ -1045,7 +1056,8 @@ class ReleaseWorkflowContractTests(unittest.TestCase):
         process = (ROOT / "docs/PROCESS.md").read_text()
         review_and_ci = process.split("## 6. Independent review", 1)[1].split("## 9.", 1)[0]
         self.assertIn("independent review", review_and_ci.lower())
-        self.assertIn("chatgpt inspection", review_and_ci.lower())
+        self.assertIn("orchestrator", review_and_ci.lower())
+        self.assertIn("inspect the source directly", review_and_ci.lower())
         self.assertIn("required ci", review_and_ci.lower())
         self.assertIn("owner explicitly authorizes merging", review_and_ci.lower())
 

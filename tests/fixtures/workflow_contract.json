@@ -3,7 +3,7 @@
     {
       "skill": "development-orchestrator",
       "contract": [
-        "Codex Plan-mode prompt",
+        "read-only technical plan",
         "execution/bootstrap handoff",
         "read-only",
         "ordinary admission uses the active Skill identity and exact policy file",
@@ -152,20 +152,20 @@
     {
       "skill": "development-orchestrator",
       "heading": "`next task`",
-      "end_heading": "`codex plan`",
+      "end_heading": "Technical plan",
       "required": [
         "Apply the existing standalone active-work gate before selecting any backlog issue",
         "When the gate directs continuation of existing work",
         "state clearly that no new issue starts",
         "Only when the gate permits selection",
         "with the evidence needed to establish eligibility",
-        "this branch's standalone task contract and Plan-mode or no-plan response rules",
+        "this branch's standalone task contract and technical-plan or no-plan response rules",
         "Do not apply the post-closeout report's `Complete`, `Partial`, or `Unavailable` coverage labels",
         "return a ranked discovery report",
-        "one read-only Plan-mode prompt only",
-        "The reply must consist solely of that prompt",
-        "Use verified task-contract facts inside it as needed",
-        "do not return a separate task contract, issue-ranking report, framing, explanation, or execution/bootstrap handoff",
+        "one read-only planning assignment only after the Owner approves the assurance contract",
+        "Return only the single read-only planning assignment",
+        "Use only verified task-contract facts needed to make the assignment concrete",
+        "do not return a separate task contract, issue-ranking report, framing, explanation, or execution handoff",
         "branch and worktree as *proposed*",
         "exactly one designated bootstrap owner",
         "no-plan path"
@@ -177,11 +177,11 @@
     },
     {
       "skill": "development-orchestrator",
-      "heading": "`codex plan`",
+      "heading": "Technical plan",
       "end_heading": "Authority and MCP boundaries",
       "required": [
         "`APPROVE`, return exactly one directly pasteable execution/bootstrap handoff",
-        "`REVISE`, return only a directly pasteable plan-correction prompt"
+        "`REVISE`, return only a directly usable plan-correction instruction"
       ],
       "forbidden": []
     },
@@ -192,12 +192,12 @@
       "required": [
         "original implementor from task or delegation provenance",
         "commit author or merge actor alone does not establish implementor",
-        "for an eligible Codex-implemented task, automatically include a task-specific, pasteable Codex cleanup prompt in the merge response",
-        "An otherwise eligible task with a pending fast-forward still receives the automatic prompt",
-        "If a known or unverified primary-checkout safety blocker prevents cleanup eligibility, report the blocker and withhold the prompt until eligibility is verified",
+        "When another execution must act, automatically include a task-specific, pasteable cleanup handoff in the merge response",
+        "An otherwise eligible task with a pending fast-forward still receives the handoff when a successor must perform that step",
+        "If a known or unverified primary-checkout safety blocker prevents cleanup eligibility, report the blocker and withhold the handoff until eligibility is verified",
         "Do not wait for a separate cleanup request",
-        "For a ChatGPT-implemented task, ChatGPT performs applicable cleanup through supported, verified operations",
-        "Do not generate a Codex cleanup prompt solely because the PR merged",
+        "For direct Orchestrator implementation, the Orchestrator performs applicable cleanup through supported, verified operations",
+        "Do not generate a cleanup handoff solely because the PR merged",
         "Name the verified repository, worktree root, branch, and PR/merge identity",
         "affirmative task evidence that implementation happened through GitHub",
         "genuinely trivial documentation or metadata edit",
@@ -246,7 +246,7 @@
         "unmet prerequisites",
         "unresolved material owner decisions",
         "active implementation",
-        "ordinary Codex plan may remain pending and does not block eligibility",
+        "ordinary technical plan may remain pending and does not block eligibility",
         "missing overlap evidence does not exclude an otherwise eligible issue"
       ],
       "forbidden": []
@@ -254,7 +254,7 @@
     {
       "skill": "development-orchestrator",
       "heading": "Post-closeout issue discovery",
-      "end_heading": "`codex plan`",
+      "end_heading": "Technical plan",
       "required": [
         "report-only",
         "ends the invocation after one report",
@@ -387,7 +387,7 @@
         "Preserve the task's initial pin and source, policy, and builder identities during continuation",
         "Codex's explicit local-file and compatibility checks for `delegation-executor`",
         "Independent review",
-        "ChatGPT source/test inspection",
+        "direct Orchestrator source/test inspection",
         "required CI",
         "owner merge authorization",
         "release controller trusts code after it enters authenticated",
@@ -545,14 +545,14 @@
       "read-only requirements investigation",
       "human-facing Threat Model & Qualification Strategy",
       "owner approves or amends the assurance contract",
-      "Codex implementation-planning prompt",
-      "ChatGPT approves the technical plan",
+      "Implementor prepares a technical plan",
+      "Orchestrator approves the technical plan",
       "authorized worktree bootstrap and implementation",
       "independent review and readiness assessment",
       "owner authorizes merging"
     ],
     "policy_required": [
-      "before a Codex planning prompt or no-plan execution handoff",
+      "before a technical plan or no-plan execution handoff",
       "exact approved text",
       "applicable policy revision",
       "explicit approval reference",
@@ -567,7 +567,7 @@
       "why they apply, their cost, and the evidence they require",
       "limited to creating or verifying the dedicated worktree and branch and recording the required bootstrap identity and MCP enrollment disposition",
       "before assurance approval or technical planning",
-      "routine technical choices stay with ChatGPT and Codex",
+      "routine technical choices stay with the Orchestrator and Implementor",
       "material additions and relaxations",
       "dropping a supported platform",
       "lowering a qualification threshold",
@@ -627,8 +627,35 @@
     ],
     "policy_forbidden": [
       "default sequence: plan first, bootstrap second",
-      "when a Codex plan is required, return only the read-only Plan-mode handoff",
+      "native Plan mode is mandatory for read-only planning",
       "return the execution/bootstrap handoff directly after accepted scope and source state are verified"
+    ],
+    "role_required": [
+      "Roles are task-scoped and assigned in the existing task handoff or record.",
+      "Roles are independent of the agent harness, model, provider, session, and tools.",
+      "Do not infer a role from terminal access, user-facing interaction, Skill activation, or tool availability.",
+      "The Owner retains material decisions, assurance approval, substantive exceptions, and merge authorization.",
+      "The Orchestrator coordinates the task, approves technical plans, directly inspects source and tests, adjudicates review, and determines technical readiness.",
+      "The Implementor plans, executes only authorized operations, validates the change, and coordinates independent review.",
+      "The Independent Reviewer is a separate, non-authoring execution that inspects the candidate and every correction.",
+      "The same harness or model may participate in authoring and review in separate executions",
+      "Role assignment or transfer does not expand authority, reset approvals, or erase authorship and execution provenance.",
+      "A routine role transfer within authorized scope does not require redundant Owner approval.",
+      "The Orchestrator may implement directly when the task record authorizes it.",
+      "An Implementor cannot approve its own delegated technical plan or assume Orchestrator authority.",
+      "Owner merge authorization alone does not assign the Implementor the Orchestrator role.",
+      "A reviewer who authors a correction is not an Independent Reviewer of that correction.",
+      "Use an authorized equivalent capability when it provides the required evidence; otherwise block affected work."
+    ],
+    "glossary_terms": [
+      "Role",
+      "Owner",
+      "Orchestrator",
+      "Implementor",
+      "Independent Reviewer",
+      "Harness",
+      "Capability",
+      "Execution Provenance"
     ],
     "skill_required": {
       "development-orchestrator": [
@@ -653,7 +680,7 @@
         "BLOCKED"
       ],
       "delegation-executor": [
-        "approved before a Codex planning prompt",
+      "approved before the technical plan",
         "explicit owner-approval reference",
         "material decisions",
         "alternatives considered",
@@ -910,7 +937,7 @@
       {
         "skill": "development-orchestrator",
         "heading": "Post-closeout issue discovery",
-        "end_heading": "`codex plan`",
+        "end_heading": "Technical plan",
         "required": [
           "When local cleanup is the closeout disposition, verify that the exact worktree path and integrated task branch are absent",
           "Follow the recorded enrollment disposition for post-cleanup verification",

@@ -35,12 +35,14 @@ class PrimaryMainFastForwardTests(unittest.TestCase):
 
         review_directives = [line.lower() for line in review.splitlines() if command in line]
         self.assertEqual(len(review_directives), 2)
-        codex_directive = next(line for line in review_directives if "prompt must include" in line)
-        self.assertIn("eligible fast-forward", codex_directive)
-        self.assertIn("no additional approval", codex_directive)
-        chatgpt_directive = next(line for line in review_directives if "chatgpt-implemented task" in line)
-        self.assertIn("run `" + command + "`", chatgpt_directive)
-        self.assertIn("without another approval", chatgpt_directive)
+        handoff_directive = next(line for line in review_directives if "handoff must include" in line)
+        self.assertIn("eligible fast-forward", handoff_directive)
+        self.assertIn("no additional approval", handoff_directive)
+        direct_implementation = next(
+            line for line in review_directives if "direct orchestrator implementation" in line
+        )
+        self.assertIn("run `" + command + "`", direct_implementation)
+        self.assertIn("without another approval", direct_implementation)
 
         executor_directives = [line.lower() for line in executor.splitlines() if command in line]
         self.assertEqual(len(executor_directives), 1)
@@ -127,7 +129,7 @@ class PrimaryMainFastForwardTests(unittest.TestCase):
         self.assertIn("§11", review)
         self.assertIn(command, review)
         self.assertIn("no additional approval", review)
-        self.assertIn("chatgpt-implemented task", review)
+        self.assertIn("direct orchestrator implementation", review)
         self.assertIn("§11", executor)
         self.assertIn(command, executor)
         self.assertIn("without a second owner approval", executor)
