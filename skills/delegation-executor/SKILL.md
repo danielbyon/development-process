@@ -72,7 +72,7 @@ For approved tasks that require Xcode MCP, complete the canonical workflow in do
 - Record the verified registry path, repo ID and root, disk action, offline result, active result, and pending owner action. Keep credentials out of evidence. Distinguish a verified absence from an unverified state.
 - MCP server lifecycle is owner-only. Never start, stop, restart, reload, kill, reconnect, replace, or otherwise manage the server, including indirectly through scripts, process managers, tunnel wrappers, cleanup commands, or tools.
 - If a verified configuration change requires owner reconnection, report `MCP RESTART REQUIRED — OWNER ACTION`, the exact configuration path, changed entries, static validation result, and pending recognition checks. Do not claim activation until the owner confirms reconnection; then verify recognized configuration read-only.
-- Prefer native, worktree-bound Delegation v3 materialization after plan approval and identity checks whenever registration of the actual task root and the required administration capabilities are verified. Use manual Codex execution by default, including when native V3 materialization is used; a queued runner is not required. Materialize only the approved outcome, PAC/TAC, scope, constraints, exclusions, and policy pin; do not add acceptance criteria.
+- Prefer native, worktree-bound Delegation v3 materialization after plan approval and identity checks whenever registration of the actual task root and the required administration capabilities are verified. Use manual execution by default, including when native V3 materialization is used; a queued runner is not required. Materialize only the approved outcome, PAC/TAC, scope, constraints, exclusions, and policy pin; do not add acceptance criteria.
 - When native root registration, required administration capabilities, or required lineage is unavailable, use a truthful, cross-referenced manual task contract. Preserve the real source identity, issue, outcome, PAC/TAC, scope, constraints, exclusions, policy pin, results, and review evidence. Never fabricate task IDs, child lineage, attestations, registration, or success.
 
 ## Qualification scope and stopping
@@ -83,7 +83,7 @@ Prefer controlled clocks, synchronization, inputs, and fault injection. Before n
 
 For a failed or unavailable check, identify whether the evidence shows a first-party defect, a routine fixture or tooling issue, or an external limitation. Fix first-party defects and routine issues, use equivalent evidence when it answers the same obligation, and report unavailable evidence as unverified. A limitation is not a pass. Substantial new infrastructure or investigation needs owner approval. Preserve actual failures and unverified results, rerun only for a relevant correction, changed condition, or specific hypothesis, and continue unaffected safe work.
 
-Stop when the approved evidence is sufficient, a decisive failure occurs, an agreed retry, sample, availability, or investigation boundary is reached, or a material contract amendment is needed. A material change requires a targeted owner decision before affected work proceeds, including when the task has no Codex plan.
+Stop when the approved evidence is sufficient, a decisive failure occurs, an agreed retry, sample, availability, or investigation boundary is reached, or a material contract amendment is needed. A material change requires a targeted owner decision before affected work proceeds, including when the task has no approved plan.
 
 ## Implement and validate
 

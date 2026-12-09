@@ -1069,7 +1069,7 @@
           "test_skill_releases.py",
           "test_github_releases.py"
         ],
-        "independent_review": "Independent, separate, non-authoring review execution, including correction deltas"
+        "independent_review": "Independent local Cubic or a separate non-authoring Codex review, including correction deltas"
       }
     },
     "bootstrap": {
