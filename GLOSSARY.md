@@ -3,15 +3,15 @@
 1. **Source revision:** Commit containing the selected policy and Skill inputs.
 2. **Policy revision:** Commit identifying the canonical policy contents at the selected source; distinct from distribution approval.
 3. **Builder revision:** Trusted protected-main workflow and tooling commit fixed at dispatch.
-4. **Release pin:** Immutable Pacific CalVer identity embedded in an activated Skill; publication of a newer release does not change it.
-5. **Historical task pin:** Existing recorded SHA or CalVer retained during continuation.
+4. **Release pin:** Immutable release identity embedded in an activated Skill. Native Skills use a committed SemVer and a canonical policy link at the same release tag; historical SHA and CalVer pins retain their recorded meaning. Publication of a newer release does not change an existing pin.
+5. **Historical task pin:** Existing recorded SHA, CalVer, or SemVer retained during continuation, together with task-specific source, policy, and builder identities where recorded.
 6. **Baseline admission:** Evidence-backed acceptance of a bounded historical trust anchor; a candidate baseline has not passed admission.
 7. **Integration frontier:** Main-history position through which source changes must have verified integration evidence.
 8. **Readiness record:** Index into inspectable review, inspection, CI and authorization records.
 9. **Compatibility evidence:** Inspected evidence relating an installed Skill payload to selected policy/source and validation.
 10. **Activation:** Owner-controlled installation and environment adoption, separate from release publication.
 11. **Patch-forward release:** New immutable version correcting or superseding an earlier release while preserving history.
-12. **Activated policy identity:** The Skill's recorded release CalVer and source, policy, and builder revisions that bind a new task to the exact policy version active at task start.
+12. **Activated policy identity:** The active Skill's committed release SemVer and same-tag canonical policy link that bind a new task to its governing policy. Historical SHA/CalVer identities and task-specific source, policy, and builder identities remain authoritative where recorded.
 13. **Assurance contract:** The owner-approved Threat Model & Qualification Strategy that defines a ticket's objective, threat boundary, assumptions, evidence obligations, stopping conditions, and residual risk.
 14. **Threat model:** The first-party failures and external conditions the owner has agreed the ticket will address or trust.
 15. **Qualification strategy:** The evidence plan for each obligation, including its qualification level and whether it is required for integration, release, or neither.

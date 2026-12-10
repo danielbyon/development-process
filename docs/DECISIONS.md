@@ -232,3 +232,9 @@ The sole maintainer approved a simpler release trust boundary: once an authentic
    - **Historical adoption.** Historical tasks use the existing immutable-release and explicit owner-activation workflow. Record adoption in existing task-bound cleanup evidence. Apply the amendment only to cleanup provisions superseded by this decision; the original task pin, provenance, and unrelated obligations remain unchanged.
    - **Issue #51.** Keep its branch untouched until the amendment completes immutable publication and qualification, the owner explicitly activates and adopts it for historical cleanup, and the owner separately authorizes deletion of the exact branch tip. Reuse valid prior synchronization, MCP reconciliation, and worktree-removal evidence rather than repeating those checks.
    - **Supersession.** This decision changes only the branch-deletion rule in the cleanup process. It does not permit history rewriting, synthetic merges, manual metadata removal, force removal of a worktree, or changes to other cleanup obligations.
+
+## Native distribution supersession (Issue #56)
+
+The active distribution mechanism is the portable package at `plugins/development-process/`, version `1.0.0`, with committed Skill SemVer identity and policy links pinned to `v1.0.0`. Production catalogs track `main` and later pin only qualified plugin tags. Final-tag L3 qualification precedes a separate reviewed catalog promotion; the current catalogs remain empty. Native update qualification is `NOT RUN — DEFERRED` under the existing #59 obligation. See [native release operations](skill-releases.md).
+
+This decision supersedes earlier generated CalVer/ZIP pipeline operations, including their custom resolver and release-artifact checks. Earlier entries and ADR-0001 remain historical records. Preserve historical task pins, release evidence, fixtures, review records, and scenario evaluations. Issue #55's task-scoped authority remains unchanged.

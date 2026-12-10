@@ -1,0 +1,33 @@
+{
+  "policy_contract": {
+    "heading": "12. Distribution/pinning",
+    "required": [
+      "For a new task, use the identity embedded in the Skill active when the task begins",
+      "For an already approved task, the identity in its approved handoff governs continuation",
+      "Different installed Skill versions alone do not block the task or change its policy identity",
+      "Preserve the task's initial pin and source, policy, and builder identities during continuation",
+      "Stop policy-dependent work when the governing reference is missing, malformed, or unresolved",
+      "refer the conflict to the owner for adjudication",
+      "Release SemVer",
+      "v1.0.0",
+      "NOT RUN — DEFERRED",
+      "final-tag",
+      "L3",
+      "#59",
+      "Independent review",
+      "direct Orchestrator source/test inspection",
+      "required CI",
+      "Owner merge authorization",
+      "Publication never installs or activates them"
+    ]
+  },
+  "superseded_phase_contracts": [
+    "--installed-path",
+    "A successful owner-triggered workflow on reviewed and CI-approved merged `main`, followed by immutable publication, qualifies a release",
+    "Keep `verify-release` for explicit audits and diagnostics",
+    "LOCAL_INSTALLATION_MISMATCH",
+    "LOCAL_INSTALLATION_UNAVAILABLE",
+    "check the local Codex installation",
+    "explicit audits and diagnostics"
+  ]
+}

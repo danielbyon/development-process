@@ -8,24 +8,21 @@ description: "Orchestrate software-development work, prepare task handoffs, and 
 Use this Skill for Orchestrator work: selecting approved tasks, preparing handoffs, and reviewing technical plans. Issues define accepted scope; the canonical policy defines authority and process.
 
 <!-- activated-policy-identity -->
-Release CalVer: {{release_tag}}
-Source revision: {{source_revision}}
-Policy revision: {{policy_revision}}
-Builder revision: {{builder_revision}}
-Canonical policy: [docs/PROCESS.md](https://github.com/danielbyon/development-process/blob/{{policy_revision}}/docs/PROCESS.md)
+Release SemVer: 1.0.0
+Canonical policy: [docs/PROCESS.md](https://github.com/danielbyon/development-process/blob/v1.0.0/docs/PROCESS.md)
 <!-- /activated-policy-identity -->
 
 ## Policy and evidence
 
 For a historical task that adopts a cleanup amendment, use its qualified immutable release tag and the full policy revision resolved from that tag. Record both in existing task-bound cleanup evidence as the `cleanup_amendment` reference. Apply the amendment only to the historical pin's superseded cleanup provisions; the original task pin, provenance, and unrelated gates remain unchanged. For a historical manual task without a structured record, use existing task-bound evidence such as the issue, PR, approved plan, branch, and worktree identity. Creating, migrating, exporting, or preserving a worktree-local task record is not a cleanup prerequisite; no new task-record schema or migration framework is required.
 
-For a new task, use the identity embedded in this Skill when it is active. Read the canonical policy at its recorded policy revision before applying it. For an already approved task, the identity in its approved handoff governs continuation. Different installed Skill versions alone do not block the task or change its policy identity. Stop when the governing reference is missing, malformed, or unresolved. If instructions materially conflict with the approved handoff or pinned policy, stop the affected decision and ask the owner to adjudicate. Do not select a newer release or resolve GitHub's `latest` label.
+For a new task, use the identity embedded in this Skill when it is active. Read the canonical policy at the immutable tag in its identity block before applying it. For an already approved task, the identity in its approved handoff governs continuation. Different installed Skill versions alone do not block the task or change its policy identity. Stop when the governing reference is missing, malformed, or unresolved. If instructions materially conflict with the approved handoff or pinned policy, stop the affected decision and ask the owner to adjudicate. Do not select a newer release or resolve GitHub's `latest` label.
 
-Release qualification remains separate from task admission. A successful owner-triggered workflow on reviewed and CI-approved merged `main`, followed by immutable publication, qualifies a release. The workflow retains its six qualification suites, deterministic packaging, provenance, signed attestation, and publication checks. Ordinary admission uses the active Skill identity and exact policy file; it does not inspect release assets, workflow records, or hosted session revision. It does not rebuild packages or reconstruct attestations. Keep `verify-release` for explicit audits and diagnostics.
+Release qualification is separate from task admission. Qualify the final immutable tag on supported hosts at L3 before promoting its native catalog entry in a separate reviewed PR. Production marketplace sources track `main`; plugin entries pin qualified release tags. For `v1.0.0`, native update qualification is `NOT RUN — DEFERRED` under Issue #59. Ordinary admission uses the active Skill identity and exact policy file. See the canonical policy §12 and [native release operations](https://github.com/danielbyon/development-process/blob/v1.0.0/docs/skill-releases.md) for qualification and the qualified manual fallback.
 
-Successful release qualification does not install this Skill. The user manually installs and updates `development-orchestrator` and `development-review` in ChatGPT and Codex. Publication does not upload or activate Skills.
+Successful release qualification does not install this Skill. The user manually installs and updates `development-orchestrator` and `development-review` through the authorized host path. ChatGPT Workspace, Codex, and Claude Code use their native catalogs. Grok Build’s v1.0.0 qualification uses an isolated local plugin import from the immutable tag; Grok marketplace distribution and automatic updates are not qualified. Publication does not upload or activate Skills.
 
-Continue an existing task with its recorded SHA or CalVer and source, policy and builder identities. Do not select a new release, repin or repeat release qualification during continuation. Preserve historical pins unless the owner explicitly approves migration.
+Continue an existing task with its recorded SHA, CalVer, or SemVer and any source, policy and builder identities. Do not select a new release, repin or repeat release qualification during continuation. Preserve historical pins unless the owner explicitly approves migration.
 
 - Use `gpt-repo-local` first for connected repository source. Use the GitHub connection that matches the repository owner for issues and pull requests.
 - Verify the repository root, read-only checkout revision, and active task identity from current evidence. If a task worktree exists, verify its path, branch, HEAD, and task identity; if none exists during planning, label any worktree/branch as proposed rather than verified. Inspect project instructions, accepted issues and specifications, decision records, source, tests, and active work as relevant.
