@@ -6,12 +6,12 @@
         "read-only technical plan",
         "execution/bootstrap handoff",
         "read-only",
-        "ordinary admission uses the active Skill identity and exact policy file",
+        "for a new task, use the identity embedded in the active skill and read the canonical policy at its recorded immutable release tag",
         "A successful owner-triggered workflow on reviewed and CI-approved merged `main`, followed by immutable publication, qualifies a release",
         "Keep `verify-release` for explicit audits and diagnostics",
         "explicit audits and diagnostics",
-        "user manually installs and updates",
-        "publication does not upload or activate"
+        "users manage released Skills through documented host controls",
+        "publication does not install or activate"
       ]
     },
     {
@@ -24,10 +24,10 @@
         "--installed-path",
         "LOCAL_INSTALLATION_UNAVAILABLE",
         "LOCAL_INSTALLATION_MISMATCH",
-        "ordinary admission uses the active Skill identity and exact policy file",
+        "for a new task, use the identity embedded in the active skill and read the canonical policy at its recorded immutable release tag",
         "A successful owner-triggered workflow on reviewed and CI-approved merged `main`, followed by immutable publication, qualifies a release",
         "check the local Codex installation",
-        "user manually installs and updates",
+        "users manage released Skills through documented host controls",
         "publication does not install or activate"
       ]
     },
@@ -37,12 +37,12 @@
         "Inspect final source",
         "tested commit",
         "owner must explicitly authorize a merge",
-        "ordinary admission uses the active Skill identity and exact policy file",
+        "for a new task, use the identity embedded in the active skill and read the canonical policy at its recorded immutable release tag",
         "A successful owner-triggered workflow on reviewed and CI-approved merged `main`, followed by immutable publication, qualifies a release",
         "Keep `verify-release` for explicit audits and diagnostics",
         "explicit audits and diagnostics",
-        "user manually installs and updates",
-        "publication does not upload or activate"
+        "users manage released Skills through documented host controls",
+        "publication does not install or activate"
       ]
     }
   ],
@@ -378,7 +378,7 @@
       "required": [
         "For a new task, use the identity embedded in the Skill active when the task begins",
         "For an already approved task, the identity in its approved handoff governs continuation",
-        "Different installed Skill versions alone do not block the task or change its policy identity",
+        "For an already approved task, the identity in its approved handoff governs continuation, even when another Skill version is installed",
         "Each distributed Skill records its release CalVer and source, policy, and builder revisions",
         "release qualification remains the successful owner-triggered Skill workflow run",
         "`verify-release` remains available for explicit release audits",
@@ -394,7 +394,7 @@
         "six qualification suites",
         "all eight assets",
         "Temporary staging preserves unrelated Skills",
-        "The user manually installs and updates released Skills",
+        "Users manage released Skills through documented host controls",
         "Publication never installs or activates them"
       ],
       "forbidden": [

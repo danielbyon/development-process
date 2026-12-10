@@ -32,7 +32,9 @@ The canonical package is [plugins/development-process/](plugins/development-proc
 
 Production marketplace sources track `main`. The OpenAI/Codex catalog at `.agents/plugins/marketplace.json` and Claude catalog at `.claude-plugin/marketplace.json` share the stable identity `danielbyon-development-process`. Both remain empty until final-tag L3 host compatibility qualification. The v1.0.0 Grok Build qualification route uses an isolated local plugin import from the immutable tag; it does not qualify Grok marketplace distribution or automatic updates. After `v1.0.0` is published, isolated evaluators use temporary catalog revisions whose plugin sources pin that exact tag; the [pre-promotion procedure](docs/skill-releases.md#3a-pre-promotion-final-tag-qualification) specifies each host selector and access scope. Without an isolated ChatGPT Workspace, Workspace L3 remains `NOT RUN` and its promotion gate stays outstanding. Remove the temporary catalogs after all applicable final-tag L3 passes, then promote the tag in a separate reviewed catalog PR. Implementation merge does not publish, install, or activate anything.
 
-Automatic update qualification for `v1.0.0` is `NOT RUN — DEFERRED` under the existing [Issue #59](https://github.com/danielbyon/development-process/issues/59). That issue is blocked until `v1.0.0` is published, its supported install paths are qualified and promoted, and a next genuine immutable release exists. Installation and invocation may be qualified, but automatic updates are not verified or claimed. Before advancing ordinary automatic production distribution, require bounded L3 tag-to-tag update evidence on each applicable supported path; cache reload, development reload, and manual replacement do not count. If a path fails or is unavailable, retain its previous qualified production ref, withhold automatic update promotion for that path, and use only a separately qualified supported manual fallback with accurate claims. See [native release operations](docs/skill-releases.md#4-native-update-qualification) for the required identities, selectors, observations, and limitations.
+A Skill's embedded release SemVer and policy URL identify the declared release and policy; they do not establish the installation source. Ordinary released task admission requires either the host's documented, qualified native source pinned to an immutable tag or an Owner-authorized, host-qualified manual tagged fallback that selects that tag. Use the host's management surface to establish the selected source and trust its native installation guarantee. Isolated development loading supports candidate checks only; it does not qualify ordinary admission or final-tag compatibility. See [operator procedures](docs/skill-releases.md#5-operator-installation-and-migration).
+
+Native update qualification for `v1.0.0` remains `NOT RUN — DEFERRED` under the existing [Issue #59](https://github.com/danielbyon/development-process/issues/59). Keep #59 open. The deferral covers only native update qualification; do not claim automatic updates. Before enabling automatic distribution for the next genuine immutable release, run the required L3 tag-to-tag checks on each supported path. If a path fails, retain the prior qualified release or use a documented, qualified manual fallback. Limit fallback claims to what its qualification established.
 
 New tasks use the active Skill identity. Existing tasks retain their approved handoff and recorded SHA, CalVer, or SemVer, including any source, policy, and builder identities. Historical pins include `aa8dc7784641dd5416befdebc246ed081bfd7ade`, `93a86127a3721d6044f4a8e993a764731fbda4e5`, `142422527de28b8e20dea1158d2f54d020dcdcd5`, `9da7c0b9113da4c0aab172860bdc5d5c77cccf0d`, `6fea1f50e0745c189685849f560f10a946e04091`, and `e2afa055d1126763c69f0e0392d25b86bab98014`. None is an implicit new-task default. Publishing or installing another version does not migrate active tasks.
 
@@ -47,11 +49,19 @@ python3 -m pip install -r requirements-ci.txt
 python3 -m unittest discover -s tests -v
 ```
 
-The retained suites check the portable package and catalog references, Skill workflow contracts, and primary-main fast-forward safety. CI preserves `Validate committed PR integration diff` and verifies the GitHub synthetic merge commit's exact parents and nonempty committed diff. These are implementation checks; they do not establish live installation, host compatibility, or native update behavior.
+The retained suites validate the portable manifest against the versioned Agent Plugins schema, check native catalog metadata and referenced package identities, enforce Skill workflow contracts, and verify primary-main fast-forward safety. CI preserves `Validate committed PR integration diff` and verifies the GitHub synthetic merge commit's exact parents and nonempty committed diff. These implementation checks do not establish live installation, host compatibility, or native update behavior.
 
 ## Adoption
 
 Apply policy prospectively. Existing repositories adopt it on their next task and add CI for relevant local suites when needed. New tasks use the identity in the active Skill; existing tasks retain their recorded pins. Do not rewrite historical task records.
+
+The Owner controls migration from standalone Skills to the qualified unified plugin:
+
+1. Install the qualified unified plugin through the selected host's documented source.
+2. Verify that `development-orchestrator`, `development-review`, and `delegation-executor` are discoverable.
+3. Remove or disable the corresponding standalone Skills.
+
+The plugin does not edit global instructions, host settings, or Skill installations automatically.
 
 ## Follow-up slices
 
