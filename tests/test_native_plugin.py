@@ -189,7 +189,7 @@ class NativePluginTests(unittest.TestCase):
             'claude --plugin-dir',
             'temporary candidate catalog',
             'ordinary released task admission',
-            'every supported production path',
+            'Repeat live checks only for the affected integration',
         ):
             with self.subTest(requirement=requirement):
                 self.assertIn(requirement.casefold(), guide.casefold())
@@ -232,17 +232,49 @@ class NativePluginTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'owner'):
             validate_catalog_metadata(invalid_claude, 'claude')
 
-    def test_native_update_observation_is_authorized_and_isolated(self):
+    def test_host_evidence_reuse_keeps_release_identity_and_targeted_checks(self):
+        documents = {
+            'policy': (ROOT / 'docs/PROCESS.md').read_text(),
+            'release guide': (ROOT / 'docs/skill-releases.md').read_text(),
+            **{name: (ROOT / PACKAGE / 'skills' / name / 'SKILL.md').read_text()
+               for name in SKILLS},
+        }
+        for name, document in documents.items():
+            with self.subTest(document=name):
+                self.assertIn('applicable automated checks', document)
+                self.assertIn('published tag and catalog', document)
+                self.assertIn('intended tested revision', document)
+                self.assertIn('Repeat live checks only for the affected integration', document)
+                self.assertIn('concrete evidence', document)
+                self.assertIn('NOT RUN — NONBLOCKING OBSERVATION', document)
+                self.assertNotIn(
+                    'Qualify the final immutable tag on every supported production path at L3',
+                    document)
+        guide = documents['release guide']
+        for trigger in ('Package location, manifest format, discovery metadata',
+                        'New supported host or installation path',
+                        'Observed installation/update failure or documented breaking host change'):
+            with self.subTest(trigger=trigger):
+                self.assertIn(trigger, guide)
+        self.assertIn('package path, and host mechanism does not invalidate that evidence by itself', guide)
+        self.assertIn('If a required affected check fails or cannot run, leave that path', guide)
+
+    def test_native_update_is_nonblocking_and_preserves_actual_observation(self):
         guide = (ROOT / 'docs' / 'skill-releases.md').read_text()
+        section = guide.split('## 4. Native update observation', 1)[1].split('## 5.', 1)[0]
         for requirement in (
-            'separate Owner authorization',
-            'isolated evaluator profile or workspace',
-            'temporary qualification catalog revision',
-            'unavailable to ordinary consumers',
-            'retain the prior production ref',
+            'during normal authorized use',
+            'NOT RUN — NONBLOCKING OBSERVATION',
+            'does not block ordinary releases',
+            'Distinguish automatic updating, explicit refresh, and manual replacement',
+            'A concrete failure is evidence',
+            'Do not mark an unperformed update PASS',
+            'Owner merge, publication, installation, and activation boundaries remain unchanged',
         ):
             with self.subTest(requirement=requirement):
-                self.assertIn(requirement, guide)
+                self.assertIn(requirement, section)
+        self.assertNotIn('Before enabling ordinary automatic distribution', guide)
+        self.assertNotIn('require bounded L3 tag-to-tag update qualification', guide)
 
     def test_production_catalogs_match_the_qualified_initial_scope(self):
         for index, path in enumerate(CATALOGS):
