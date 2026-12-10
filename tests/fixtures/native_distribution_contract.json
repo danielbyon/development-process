@@ -35,6 +35,9 @@
     "LOCAL_INSTALLATION_MISMATCH",
     "LOCAL_INSTALLATION_UNAVAILABLE",
     "check the local Codex installation",
-    "explicit audits and diagnostics"
+    "explicit audits and diagnostics",
+    "ordinary admission uses the active Skill identity and exact policy file",
+    "user manually installs and updates",
+    "publication does not upload or activate"
   ]
 }

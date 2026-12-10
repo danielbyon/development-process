@@ -6,12 +6,12 @@
         "read-only technical plan",
         "execution/bootstrap handoff",
         "read-only",
-        "for a new task, use the identity embedded in the active skill and read the canonical policy at its recorded immutable release tag",
+        "ordinary admission uses the active Skill identity and exact policy file",
         "A successful owner-triggered workflow on reviewed and CI-approved merged `main`, followed by immutable publication, qualifies a release",
         "Keep `verify-release` for explicit audits and diagnostics",
         "explicit audits and diagnostics",
-        "users manage released Skills through documented host controls",
-        "publication does not install or activate"
+        "user manually installs and updates",
+        "publication does not upload or activate"
       ]
     },
     {
@@ -24,10 +24,10 @@
         "--installed-path",
         "LOCAL_INSTALLATION_UNAVAILABLE",
         "LOCAL_INSTALLATION_MISMATCH",
-        "for a new task, use the identity embedded in the active skill and read the canonical policy at its recorded immutable release tag",
+        "ordinary admission uses the active Skill identity and exact policy file",
         "A successful owner-triggered workflow on reviewed and CI-approved merged `main`, followed by immutable publication, qualifies a release",
         "check the local Codex installation",
-        "users manage released Skills through documented host controls",
+        "user manually installs and updates",
         "publication does not install or activate"
       ]
     },
@@ -37,12 +37,12 @@
         "Inspect final source",
         "tested commit",
         "owner must explicitly authorize a merge",
-        "for a new task, use the identity embedded in the active skill and read the canonical policy at its recorded immutable release tag",
+        "ordinary admission uses the active Skill identity and exact policy file",
         "A successful owner-triggered workflow on reviewed and CI-approved merged `main`, followed by immutable publication, qualifies a release",
         "Keep `verify-release` for explicit audits and diagnostics",
         "explicit audits and diagnostics",
-        "users manage released Skills through documented host controls",
-        "publication does not install or activate"
+        "user manually installs and updates",
+        "publication does not upload or activate"
       ]
     }
   ],
@@ -378,7 +378,7 @@
       "required": [
         "For a new task, use the identity embedded in the Skill active when the task begins",
         "For an already approved task, the identity in its approved handoff governs continuation",
-        "For an already approved task, the identity in its approved handoff governs continuation, even when another Skill version is installed",
+        "Different installed Skill versions alone do not block the task or change its policy identity",
         "Each distributed Skill records its release CalVer and source, policy, and builder revisions",
         "release qualification remains the successful owner-triggered Skill workflow run",
         "`verify-release` remains available for explicit release audits",
@@ -394,7 +394,7 @@
         "six qualification suites",
         "all eight assets",
         "Temporary staging preserves unrelated Skills",
-        "Users manage released Skills through documented host controls",
+        "The user manually installs and updates released Skills",
         "Publication never installs or activates them"
       ],
       "forbidden": [
@@ -793,10 +793,10 @@
         "explicit owner adoption",
         "publication alone does not authorize amended cleanup",
         "qualified but not adopted",
-        "qualified immutable CalVer release tag and the full policy revision resolved from that tag",
+        "qualified immutable release tag under the applicable CalVer or SemVer mechanism. Resolve the full policy revision from that tag",
         "record both in existing task-bound cleanup evidence as the `cleanup_amendment` reference",
-        "keep the original task pin, source, policy, builder, plan, implementation, review, validation, merge, and unrelated release requirements unchanged",
-        "preserve their provenance"
+        "preserve the original task identity and provenance, including its pin, source, policy, builder, plan, implementation, review, validation, merge, and unrelated release requirements",
+        "preserve the original task identity and provenance"
       ]
     },
     "skill_contracts": [
