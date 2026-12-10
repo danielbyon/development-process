@@ -8,7 +8,7 @@
 6. **Baseline admission:** Evidence-backed acceptance of a bounded historical trust anchor; a candidate baseline has not passed admission.
 7. **Integration frontier:** Main-history position through which source changes must have verified integration evidence.
 8. **Readiness record:** Index into inspectable review, inspection, CI and authorization records.
-9. **Compatibility evidence:** Host-bound observations that a documented installation path loads the expected Skills and resolves the governing policy. This evidence does not require cache inspection or payload verification.
+9. **Compatibility evidence:** Host-bound observations that a documented installation path loads the expected Skills and resolves the governing policy. Reuse these observations across releases while the relevant integration contract remains unchanged and no concrete evidence contradicts them. Ordinary text changes or version bumps do not require another host observation. This evidence does not require cache inspection or payload verification.
 10. **Activation:** Owner-controlled installation and environment adoption, separate from release publication.
 11. **Patch-forward release:** New immutable version correcting or superseding an earlier release while preserving history.
 12. **Activated policy identity:** The active Skill's committed release SemVer and same-tag canonical policy link identify its governing policy. Establish the qualified installation source separately. Historical SHA/CalVer identities and task-specific source, policy, and builder identities remain authoritative where recorded.
@@ -27,6 +27,6 @@
 25. **Harness:** The agent environment and its tools. A harness may provide capabilities, but does not assign a role or grant authority.
 26. **Capability:** An authorized operation and the evidence mechanism needed to establish its result. An equivalent capability is usable only when it meets the same obligation.
 27. **Execution Provenance:** Evidence of which task role and execution performed an action. Preserve it when work transfers to an authorized successor.
-28. **Qualified installation source:** A documented native host source pinned to an exact immutable tag that passed compatibility qualification, or an Owner-authorized manual source selecting that tag whose host path passed the same qualification. Trust the host's native installation guarantee.
+28. **Qualified installation source:** A documented native host source, or an Owner-authorized manual tagged source, whose host compatibility evidence remains applicable and whose exact immutable release tag passed the required source and identity checks. Host evidence may carry forward across releases; the published tag and catalog must still select the intended reviewed and tested revision. Trust the host's native installation guarantee.
 29. **Development loading:** An isolated load of a candidate through a documented host mechanism for bounded pre-publication checks. It does not establish ordinary released task admission or final-tag compatibility.
 30. **Manual tagged fallback:** An Owner-authorized, host-qualified installation path that selects an exact immutable tag. It covers only the installation and invocation evidence established for that host; it does not qualify automatic updates.
