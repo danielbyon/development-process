@@ -5,15 +5,16 @@ import os
 import re
 import subprocess
 import tempfile
-from unittest.mock import patch
 import unittest
 from pathlib import Path
 
 import yaml
 
-from test_skill_distribution import (
+from contract_support import (
     HISTORICAL_POLICY_REVISIONS,
     ROOT,
+    SKILLS_ROOT,
+    current_path,
 )
 
 
@@ -71,104 +72,6 @@ class WorkflowContractTests(unittest.TestCase):
 
         self.assertEqual(self._latest_scenario_evaluation_status(history), "REVISE")
 
-    def test_ci_packages_from_the_exact_pr_source_commit(self) -> None:
-        workflow = yaml.safe_load(
-            (ROOT / ".github" / "workflows" / "ci.yml").read_text()
-        )
-        steps = workflow["jobs"]["committed-pr-diff"]["steps"]
-        source_checkout = next(
-            step
-            for step in steps
-            if step.get("name") == "Check out the exact PR source for package provenance"
-        )
-        package_source = source_checkout["with"]
-        self.assertEqual(
-            package_source["ref"],
-            "${{ github.event.pull_request.head.sha }}",
-        )
-        package_step = next(
-            step
-            for step in steps
-            if step.get("name") == "Build and verify packages against the PR source commit"
-        )
-        self.assertIn(
-            f'source_root="$GITHUB_WORKSPACE/{package_source["path"]}"',
-            package_step["run"],
-        )
-        self.assertEqual(package_step["env"]["EXPECTED_SOURCE_SHA"], package_source["ref"])
-        self.assertEqual(package_step["env"]["EXPECTED_BUILDER_SHA"], "${{ github.sha }}")
-        command = package_step["run"]
-        self.assertIn('log --first-parent -1 --format=%H "$EXPECTED_SOURCE_SHA" -- docs/PROCESS.md', command)
-        self.assertIn('fetch --no-tags "$GITHUB_WORKSPACE" "$EXPECTED_BUILDER_SHA"', command)
-        self.assertIn('package_dir="$candidate_root/packages"', command)
-        self.assertNotIn('mkdir "$package_dir"', command)
-        for operation in ("release-package", "release-verify"):
-            self.assertIn(f"python3 scripts/skill_distribution.py {operation}", command)
-        self.assertEqual(command.count('--context "$CANDIDATE_CONTEXT"'), 2)
-        self.assertNotIn("git push", command)
-        self.assertNotIn("gh release", command)
-        subprocess.run(["bash", "-n"], input=command, text=True, check=True)
-
-    def test_trusted_main_git_integration_runs_in_pull_request_ci(self) -> None:
-        workflow = yaml.safe_load((ROOT / ".github" / "workflows" / "ci.yml").read_text())
-        steps = workflow["jobs"]["committed-pr-diff"]["steps"]
-        integration = next(
-            (step for step in steps if step.get("name") == "Run trusted-main release integration tests"),
-            None,
-        )
-        self.assertIsNotNone(integration)
-        self.assertEqual(integration["env"], {"PYTHONSAFEPATH": "1"})
-        self.assertEqual(
-            integration["run"],
-            "python3 -m unittest discover -s tests -p trusted_main_integration_tests.py -v",
-        )
-
-    def test_ci_candidate_context_is_unpublished_and_binds_distinct_revisions(self) -> None:
-        workflow = yaml.safe_load((ROOT / ".github/workflows/ci.yml").read_text())
-        step = next(s for s in workflow["jobs"]["committed-pr-diff"]["steps"]
-                    if s.get("name") == "Build and verify packages against the PR source commit")
-        generator = step["run"].split("python3 - <<'CONTEXT'\n", 1)[1].split("\nCONTEXT", 1)[0]
-        with tempfile.TemporaryDirectory(prefix="candidate-context-") as temporary:
-            context_path = Path(temporary) / "context.json"
-            source_root = Path(temporary) / "source"
-            (source_root / "skills").mkdir(parents=True)
-            manifest_path = source_root / "skills" / "distribution.json"
-            environment = {
-                "CANDIDATE_CONTEXT": str(context_path),
-                "PACKAGE_SOURCE_ROOT": str(source_root),
-                "EXPECTED_SOURCE_SHA": "a" * 40,
-                "POLICY_REVISION": "b" * 40,
-                "EXPECTED_BUILDER_SHA": "c" * 40,
-            }
-            with patch.dict(os.environ, environment):
-                for transform_version in (1, 2):
-                    manifest_path.write_text(json.dumps({
-                        "schema_version": 2,
-                        "transform_version": transform_version,
-                    }))
-                    exec(compile(generator, "<CI candidate context>", "exec"), {})
-                    self.assertEqual(json.loads(context_path.read_text()), {
-                        "release_version": "2000.01.01",
-                        "source_revision": "a" * 40,
-                        "policy_revision": "b" * 40,
-                        "builder_revision": "c" * 40,
-                        "transform_version": transform_version,
-                        "qualification_only": True,
-                    })
-
-    def test_ci_retains_required_check_and_mandatory_suites(self) -> None:
-        workflow = yaml.safe_load((ROOT / ".github/workflows/ci.yml").read_text())
-        job = workflow["jobs"]["committed-pr-diff"]
-        self.assertEqual(job["name"], "Validate committed PR integration diff")
-        for suite in (
-            "test_workflow_contract.py", "test_skill_distribution.py",
-            "test_distribution_smoke.py", "test_primary_main_fast_forward.py",
-            "test_skill_releases.py", "test_github_releases.py",
-        ):
-            step = next(s for s in job["steps"] if suite in s.get("run", ""))
-            self.assertNotIn("if", step)
-            self.assertNotIn("continue-on-error", step)
-
     def test_shipped_skills_satisfy_workflow_contract_fixture(self) -> None:
         fixture = json.loads(
             (ROOT / "tests" / "fixtures" / "workflow_contract.json").read_text()
@@ -179,14 +82,18 @@ class WorkflowContractTests(unittest.TestCase):
             "failure": "fail_closed",
             "continuation": "preserve_existing_pin",
         })
-        manifest = json.loads((ROOT / "skills" / "distribution.json").read_text())
-        self.assertEqual(manifest["schema_version"], 2)
         for phase in fixture["phases"]:
             skill = (
-                ROOT / "skills" / phase["skill"] / "SKILL.md"
+                SKILLS_ROOT / phase["skill"] / "SKILL.md"
             ).read_text().casefold()
+            # The fixture is historical evidence. Only its retired distribution
+            # mechanism clauses are superseded; the workflow contracts still apply.
+            retired_distribution_contracts = json.loads(
+                (ROOT / "tests/fixtures/native_distribution_contract.json").read_text()
+            )["superseded_phase_contracts"]
             for required_contract in phase["contract"]:
-                self.assertIn(required_contract.casefold(), skill)
+                if required_contract not in retired_distribution_contracts:
+                    self.assertIn(required_contract.casefold(), skill)
 
         in_flight_pins = {
             scenario["existing_pin"]
@@ -211,7 +118,7 @@ class WorkflowContractTests(unittest.TestCase):
                 self.fail(f"Unknown policy scenario: {scenario['kind']}")
 
     def test_development_review_activation_metadata_covers_closeout_triggers(self) -> None:
-        skill_path = ROOT / "skills" / "development-review" / "SKILL.md"
+        skill_path = SKILLS_ROOT / "development-review" / "SKILL.md"
         skill_markdown = skill_path.read_text()
         _, separator, frontmatter_and_body = skill_markdown.partition("---")
         self.assertEqual(separator, "---")
@@ -249,8 +156,7 @@ class WorkflowContractTests(unittest.TestCase):
 
         agent_metadata = yaml.safe_load(
             (
-                ROOT
-                / "skills"
+                SKILLS_ROOT
                 / "development-review"
                 / "agents"
                 / "openai.yaml"
@@ -266,7 +172,7 @@ class WorkflowContractTests(unittest.TestCase):
         )
         for contract in fixture["workflow_contracts"]:
             skill = (
-                ROOT / "skills" / contract["skill"] / "SKILL.md"
+                SKILLS_ROOT / contract["skill"] / "SKILL.md"
             ).read_text()
             section = self._markdown_section(
                 skill,
@@ -327,7 +233,7 @@ class WorkflowContractTests(unittest.TestCase):
         )
         for contract in fixture["mcp_registry_contracts"]:
             section = self._markdown_section(
-                (ROOT / contract["path"]).read_text(),
+                current_path(contract["path"]).read_text(),
                 contract["heading"],
                 contract["end_heading"],
             )
@@ -347,7 +253,12 @@ class WorkflowContractTests(unittest.TestCase):
                 contract["end_heading"],
             )
             with self.subTest(heading=contract["heading"]):
-                for required in contract["required"]:
+                required_contract = contract["required"]
+                if contract["heading"] == "12. Distribution/pinning":
+                    required_contract = json.loads(
+                        (ROOT / "tests/fixtures/native_distribution_contract.json").read_text()
+                    )["policy_contract"]["required"]
+                for required in required_contract:
                     self.assertIn(required.casefold(), section)
                 for forbidden in contract["forbidden"]:
                     self.assertNotIn(forbidden.casefold(), section)
@@ -410,7 +321,7 @@ class WorkflowContractTests(unittest.TestCase):
                 self.assertIn(required.casefold(), roles)
 
         for skill_name, required_terms in contract["skill_required"].items():
-            skill = (ROOT / "skills" / skill_name / "SKILL.md").read_text().casefold()
+            skill = (SKILLS_ROOT / skill_name / "SKILL.md").read_text().casefold()
             for required in required_terms:
                 with self.subTest(skill=skill_name, required=required):
                     self.assertIn(required.casefold(), skill)
@@ -512,7 +423,7 @@ class WorkflowContractTests(unittest.TestCase):
 
         for skill_contract in contract["skill_contracts"]:
             skill = (
-                ROOT / "skills" / skill_contract["skill"] / "SKILL.md"
+                SKILLS_ROOT / skill_contract["skill"] / "SKILL.md"
             ).read_text()
             section = self._markdown_section(
                 skill,
@@ -571,7 +482,7 @@ class WorkflowContractTests(unittest.TestCase):
         for contract in fixture["cleanup_amendment_contract"][
             "task_worktree_cleanup_scenario_contracts"
         ]:
-            scenarios = (ROOT / contract["path"]).read_text().casefold()
+            scenarios = current_path(contract["path"]).read_text().casefold()
             sections = {}
             for section in scenarios.split("\n## "):
                 heading, _, body = section.partition("\n")
@@ -596,7 +507,7 @@ class WorkflowContractTests(unittest.TestCase):
                         )
 
         for contract in cleanup_contract["correction_scenario_contracts"]:
-            scenarios = (ROOT / contract["path"]).read_text().casefold()
+            scenarios = current_path(contract["path"]).read_text().casefold()
             sections = {}
             for section in scenarios.split("\n## "):
                 heading, _, body = section.partition("\n")
@@ -706,7 +617,7 @@ class WorkflowContractTests(unittest.TestCase):
         )
 
         for contract in fixture["scenario_contracts"]:
-            scenarios = (ROOT / contract["path"]).read_text().casefold()
+            scenarios = current_path(contract["path"]).read_text().casefold()
             for required in contract["required"]:
                 with self.subTest(path=contract["path"], required=required):
                     self.assertIn(required.casefold(), scenarios)
@@ -787,7 +698,7 @@ class WorkflowContractTests(unittest.TestCase):
 
         for contract in contracts:
             with self.subTest(path=contract["path"]):
-                markdown = (ROOT / contract["path"]).read_text().casefold()
+                markdown = current_path(contract["path"]).read_text().casefold()
                 sections = {}
                 for item in markdown.split("\n## "):
                     heading, _, body = item.partition("\n")
@@ -841,7 +752,7 @@ class WorkflowContractTests(unittest.TestCase):
                 self.assertIn(required.casefold(), decisions)
 
         for skill_contract in contract["skill_contracts"]:
-            skill = (ROOT / skill_contract["path"]).read_text().casefold()
+            skill = current_path(skill_contract["path"]).read_text().casefold()
             for required in skill_contract["required"]:
                 with self.subTest(path=skill_contract["path"], required=required):
                     self.assertIn(required.casefold(), skill)
@@ -957,101 +868,6 @@ class WorkflowContractTests(unittest.TestCase):
                 unrelated_tag_tip,
             )
 
-class ReleaseWorkflowContractTests(unittest.TestCase):
-    @classmethod
-    def setUpClass(cls) -> None:
-        cls.workflow = yaml.safe_load(
-            (ROOT / ".github/workflows/skill-release.yml").read_text()
-        )
-
-    def test_only_owner_manual_main_dispatch_can_enter_preflight(self) -> None:
-        triggers = self.workflow.get("on", self.workflow.get(True))
-        self.assertEqual(set(triggers), {"workflow_dispatch"})
-        self.assertEqual(set(triggers["workflow_dispatch"]["inputs"]),
-                         {"supersedes", "correction_reason"})
-        guard = self.workflow["jobs"]["preflight"]["if"]
-        for predicate in (
-            "github.repository == 'danielbyon/development-process'",
-            "github.actor == 'danielbyon'",
-            "github.triggering_actor == 'danielbyon'",
-            "github.ref == 'refs/heads/main'",
-        ):
-            self.assertIn(predicate, guard)
-        self.assertFalse(self.workflow["concurrency"]["cancel-in-progress"])
-
-    def test_release_source_and_builder_are_the_dispatch_sha(self) -> None:
-        triggers = self.workflow.get("on", self.workflow.get(True))
-        self.assertEqual(set(triggers["workflow_dispatch"].get("inputs", {})),
-                         {"supersedes", "correction_reason"})
-        for job in self.workflow["jobs"].values():
-            checkout = next(s for s in job["steps"] if s.get("uses", "").startswith("actions/checkout@"))
-            self.assertEqual(checkout["with"]["ref"], "${{ github.sha }}")
-        preflight = next(s for s in self.workflow["jobs"]["preflight"]["steps"]
-                         if "skill_release.py preflight" in s.get("run", ""))
-        self.assertNotIn("--source-revision", preflight["run"])
-        self.assertNotIn("--builder-revision", preflight["run"])
-        self.assertNotIn("SOURCE_REVISION", preflight.get("env", {}))
-        self.assertNotIn("BUILDER_REVISION", preflight.get("env", {}))
-        self.assertNotIn("RELEASE_EVIDENCE_REFERENCE", preflight.get("env", {}))
-        encoded = json.dumps(self.workflow)
-        self.assertNotIn("RELEASE_WORKFLOW_WRITE_AUTHORIZED", encoded)
-        self.assertNotIn("RELEASE_WORKFLOW_WRITE_TOKEN", encoded)
-
-    def test_credentials_are_isolated_from_qualification(self) -> None:
-        self.assertEqual(self.workflow["permissions"], {"contents": "read"})
-        jobs = self.workflow["jobs"]
-        self.assertEqual(jobs["publication"]["permissions"], {"contents": "write", "actions": "read", "attestations": "read"})
-        self.assertEqual(jobs["preflight"]["permissions"], {"contents": "read", "actions": "read"})
-        self.assertEqual(jobs["publication"]["needs"], ["preflight", "qualification", "attestation"])
-        self.assertNotIn("secrets.", json.dumps(jobs["qualification"]))
-        self.assertNotIn("write", json.dumps(jobs["qualification"]))
-        for job in jobs.values():
-            checkout = next(s for s in job["steps"] if s.get("uses", "").startswith("actions/checkout@"))
-            self.assertEqual(checkout["with"]["ref"], "${{ github.sha }}")
-            self.assertFalse(checkout["with"]["persist-credentials"])
-        steps = jobs["publication"]["steps"]
-        rebuild = next(i for i, s in enumerate(steps) if "verify-bundle" in s.get("run", ""))
-        publish = next(i for i, s in enumerate(steps) if "skill_release.py publish" in s.get("run", ""))
-        self.assertLess(rebuild, publish)
-        self.assertNotIn("env", steps[rebuild])
-        self.assertIn("RELEASE_ADMIN_READ_TOKEN", steps[publish]["env"])
-
-    def test_attestation_is_isolated_and_signs_only_verified_manifest(self) -> None:
-        job = self.workflow["jobs"]["attestation"]
-        self.assertEqual(job["needs"], ["preflight", "qualification"])
-        self.assertEqual(job["permissions"], {"contents": "read", "id-token": "write", "attestations": "write"})
-        self.assertNotIn("secrets.", json.dumps(job))
-        steps = job["steps"]
-        verify = next(i for i, step in enumerate(steps) if "verify-bundle" in step.get("run", ""))
-        sign = next(i for i, step in enumerate(steps) if step.get("uses", "").startswith("actions/attest@"))
-        self.assertLess(verify, sign)
-        self.assertIn("--for-attestation", steps[verify]["run"])
-        self.assertEqual(steps[sign]["uses"], "actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6")
-        self.assertEqual(steps[sign]["with"], {"subject-path": "${{ runner.temp }}/release-bundle/release-manifest.json", "push-to-registry": False, "create-storage-record": False})
-        self.assertNotIn("continue-on-error", json.dumps(job))
-
-    def test_immutable_release_read_uses_admin_credential_without_workflow_write(self) -> None:
-        jobs = self.workflow["jobs"]
-        for job_name, operation in (("preflight", "preflight"), ("publication", "publish")):
-            step = next(s for s in jobs[job_name]["steps"]
-                        if f"skill_release.py {operation}" in s.get("run", ""))
-            self.assertEqual(step["env"]["RELEASE_ADMIN_READ_TOKEN"],
-                             "${{ secrets.RELEASE_ADMIN_READ_TOKEN }}")
-        encoded = json.dumps(self.workflow)
-        self.assertNotIn("RELEASE_WORKFLOW_WRITE_AUTHORIZED", encoded)
-        self.assertNotIn("RELEASE_WORKFLOW_WRITE_TOKEN", encoded)
-        self.assertNotIn("evidence_reference", encoded)
-
-    def test_attempt_bound_artifacts_and_original_run_lookup(self) -> None:
-        for job in self.workflow["jobs"].values():
-            for step in job["steps"]:
-                if "artifact@" in step.get("uses", ""):
-                    self.assertIn("github.run_attempt", step["with"]["name"])
-        preflight = next(s for s in self.workflow["jobs"]["preflight"]["steps"] if "preflight" in s.get("run", ""))
-        self.assertIn('--run-id "$GITHUB_RUN_ID"', preflight["run"])
-        self.assertIn('--run-attempt "$GITHUB_RUN_ATTEMPT"', preflight["run"])
-        self.assertNotIn("date ", preflight["run"])
-
     def test_review_and_merge_authorization_remain_premerge_requirements(self) -> None:
         process = (ROOT / "docs/PROCESS.md").read_text()
         review_and_ci = process.split("## 6. Independent review", 1)[1].split("## 9.", 1)[0]
@@ -1060,36 +876,6 @@ class ReleaseWorkflowContractTests(unittest.TestCase):
         self.assertIn("inspect the source directly", review_and_ci.lower())
         self.assertIn("required ci", review_and_ci.lower())
         self.assertIn("owner explicitly authorizes merging", review_and_ci.lower())
-
-    def test_release_docs_use_trusted_main_without_receipt_or_baseline_gates(self) -> None:
-        guide = (ROOT / "docs/skill-releases.md").read_text().casefold()
-        policy = (ROOT / "docs/PROCESS.md").read_text().casefold()
-        decisions = (ROOT / "docs/DECISIONS.md").read_text().casefold()
-        adr = (ROOT / "docs/adr/0001-immutable-skill-releases.md").read_text().casefold()
-        for required in (
-            "github.sha", "source and builder", "authenticated `main` ref", "ancestor",
-            "policy revision", "all six required test suites",
-            "eight assets", "immutable-release capability endpoint",
-        ):
-            with self.subTest(required=required):
-                self.assertIn(required, guide)
-        self.assertIn("does not reconstruct pr review receipts", policy)
-        self.assertIn("no baseline-admission step", policy)
-        self.assertIn("release evidence chronology and prospective baseline — superseded", decisions)
-        self.assertIn("current owner decision (2026-11-17)", decisions)
-        self.assertIn("superseded by the owner-approved issue #32 decision", adr)
-        for obsolete in ("capture-execution", "prepare-index", "admit-baseline"):
-            with self.subTest(obsolete=obsolete):
-                self.assertNotIn(obsolete, guide)
-
-    def test_optional_tag_hardening_allows_creation(self) -> None:
-        ruleset = json.loads((ROOT / ".github/rulesets/calver-tags.json").read_text())
-        self.assertEqual(ruleset["target"], "tag")
-        self.assertEqual(ruleset["bypass_actors"], [])
-        self.assertEqual({r["type"] for r in ruleset["rules"]}, {"update", "deletion"})
-        self.assertEqual(len(ruleset["conditions"]["ref_name"]["include"]), 2)
-
-
 
 
 if __name__ == "__main__":

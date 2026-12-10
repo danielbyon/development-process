@@ -793,10 +793,10 @@
         "explicit owner adoption",
         "publication alone does not authorize amended cleanup",
         "qualified but not adopted",
-        "qualified immutable CalVer release tag and the full policy revision resolved from that tag",
+        "qualified immutable release tag under the applicable CalVer or SemVer mechanism. Resolve the full policy revision from that tag",
         "record both in existing task-bound cleanup evidence as the `cleanup_amendment` reference",
-        "keep the original task pin, source, policy, builder, plan, implementation, review, validation, merge, and unrelated release requirements unchanged",
-        "preserve their provenance"
+        "preserve the original task identity and provenance, including its pin, source, policy, builder, plan, implementation, review, validation, merge, and unrelated release requirements",
+        "preserve the original task identity and provenance"
       ]
     },
     "skill_contracts": [

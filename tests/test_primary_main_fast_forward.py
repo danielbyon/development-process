@@ -8,7 +8,7 @@ import unittest
 from pathlib import Path
 
 
-ROOT = Path(__file__).resolve().parents[1]
+from contract_support import ROOT, SKILLS_ROOT
 SAFE_MERGE = [
     "merge",
     "--ff-only",
@@ -24,8 +24,8 @@ class PrimaryMainFastForwardTests(unittest.TestCase):
     def test_protected_command_is_required_in_normative_directives(self) -> None:
         command = "git merge --ff-only --no-overwrite-ignore --no-autostash origin/main"
         process = (ROOT / "docs" / "PROCESS.md").read_text()
-        review = (ROOT / "skills" / "development-review" / "SKILL.md").read_text()
-        executor = (ROOT / "skills" / "delegation-executor" / "SKILL.md").read_text()
+        review = (SKILLS_ROOT / "development-review" / "SKILL.md").read_text()
+        executor = (SKILLS_ROOT / "delegation-executor" / "SKILL.md").read_text()
 
         process_directives = [line.lower() for line in process.splitlines() if command in line]
         self.assertEqual(len(process_directives), 1)
@@ -75,7 +75,7 @@ class PrimaryMainFastForwardTests(unittest.TestCase):
                 self.assertIn(fragment.lower(), process)
 
     def test_review_closeout_waits_for_verified_primary_sync(self) -> None:
-        review = (ROOT / "skills" / "development-review" / "SKILL.md").read_text().lower()
+        review = (SKILLS_ROOT / "development-review" / "SKILL.md").read_text().lower()
         closeout_section = review.split("## close out an authorized change", 1)[1].split("\n## ", 1)[0]
         closeout_step = next(line for line in closeout_section.splitlines() if line.startswith("3."))
         required_fragments = (
@@ -122,8 +122,8 @@ class PrimaryMainFastForwardTests(unittest.TestCase):
                 self.assertRegex(line, r'^<a id="[^"]+"></a>$')
 
     def test_skills_defer_safety_details_and_retain_actor_requirements(self) -> None:
-        review = (ROOT / "skills" / "development-review" / "SKILL.md").read_text().lower()
-        executor = (ROOT / "skills" / "delegation-executor" / "SKILL.md").read_text().lower()
+        review = (SKILLS_ROOT / "development-review" / "SKILL.md").read_text().lower()
+        executor = (SKILLS_ROOT / "delegation-executor" / "SKILL.md").read_text().lower()
         command = "git merge --ff-only --no-overwrite-ignore --no-autostash origin/main"
 
         self.assertIn("§11", review)

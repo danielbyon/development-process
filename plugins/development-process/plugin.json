@@ -1,0 +1,11 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "development-process",
+  "version": "1.0.0",
+  "description": "Owner-approved development policy workflows for orchestration, review, and delegated implementation.",
+  "author": {
+    "name": "danielbyon",
+    "url": "https://github.com/danielbyon"
+  },
+  "repository": "https://github.com/danielbyon/development-process"
+}

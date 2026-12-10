@@ -1,0 +1,381 @@
+"""Check the committed portable package and catalog references without installing it."""
+from __future__ import annotations
+
+import json
+from pathlib import Path
+import re
+import runpy
+import subprocess
+import tempfile
+import unittest
+
+from jsonschema.exceptions import ValidationError
+from jsonschema.validators import validator_for
+import yaml
+
+ROOT = Path(__file__).resolve().parents[1]
+PACKAGE = Path('plugins/development-process')
+SKILLS = ('development-orchestrator', 'development-review', 'delegation-executor')
+CATALOGS = ('.agents/plugins/marketplace.json', '.claude-plugin/marketplace.json')
+REPOSITORY = 'https://github.com/danielbyon/development-process.git'
+PLUGIN_SCHEMA_PATH = Path('tests/fixtures/agent-plugin-schema-1.0.0.json')
+MARKETPLACE_NAME = 'danielbyon-development-process'
+
+
+def git(root: Path, *args: str) -> str:
+    return subprocess.run(['git', *args], cwd=root, check=True, capture_output=True,
+                          text=True).stdout.strip()
+
+
+def validate_catalog(catalog: dict, repository: Path) -> None:
+    """Inspect the pinned package in a local Git object database, never the worktree."""
+    for entry in catalog['plugins']:
+        source = entry['source']
+        if source['source'] != 'git-subdir' or source['url'] != REPOSITORY:
+            raise ValueError('Expected the canonical Git subdirectory source')
+        ref = source['ref']
+        if not re.fullmatch(r'v\d+\.\d+\.\d+', ref):
+            raise ValueError('Plugin source must pin a release tag')
+        path = source['path'].removeprefix('./')
+        if path != PACKAGE.as_posix():
+            raise ValueError('Expected the canonical package path')
+        revision = git(repository, 'rev-parse', '--verify', f'refs/tags/{ref}^{{commit}}')
+        manifest = json.loads(git(repository, 'show', f'{revision}:{path}/plugin.json'))
+        if entry['name'] != manifest['name'] or ref != 'v' + manifest['version']:
+            raise ValueError('Catalog name/tag disagrees with referenced package')
+        if 'version' in entry and entry['version'] != manifest['version']:
+            raise ValueError('Catalog version disagrees with referenced package')
+        for name in SKILLS:
+            skill = git(repository, 'show', f'{revision}:{path}/skills/{name}/SKILL.md')
+            if f'Release SemVer: {manifest["version"]}' not in skill:
+                raise ValueError('Referenced Skill version disagrees with manifest')
+            policy = f'https://github.com/danielbyon/development-process/blob/{ref}/docs/PROCESS.md'
+            if policy not in skill:
+                raise ValueError('Referenced Skill policy disagrees with tag')
+
+
+def validate_catalog_metadata(catalog: dict, surface: str) -> None:
+    """Check the native catalog fields required by each host's format."""
+    if catalog.get('name') != MARKETPLACE_NAME or not isinstance(catalog.get('plugins'), list):
+        raise ValueError('Expected the stable marketplace name and a plugin list')
+    if surface == 'codex':
+        if catalog.get('interface', {}).get('displayName') != 'Development Process':
+            raise ValueError('Codex marketplace display name is missing or incorrect')
+    elif surface == 'claude':
+        if catalog.get('owner', {}).get('name') != 'danielbyon':
+            raise ValueError('Claude marketplace owner is missing or incorrect')
+    else:
+        raise ValueError(f'Unsupported catalog surface: {surface}')
+
+    for entry in catalog['plugins']:
+        if not isinstance(entry, dict) or not isinstance(entry.get('name'), str) or not entry['name']:
+            raise ValueError('Catalog plugin entry needs a name')
+        if not isinstance(entry.get('source'), dict):
+            raise ValueError('Catalog plugin entry needs a source object')
+        if surface == 'codex':
+            policy = entry.get('policy')
+            if not isinstance(policy, dict) or not all(
+                isinstance(policy.get(field), str) and policy[field]
+                for field in ('installation', 'authentication')
+            ):
+                raise ValueError('Codex plugin entry needs installation and authentication policy')
+            if not isinstance(entry.get('category'), str) or not entry['category']:
+                raise ValueError('Codex plugin entry needs a category')
+
+
+class NativePluginTests(unittest.TestCase):
+    def test_portable_package_contains_only_manifest_skills_and_presentation_metadata(self):
+        package = ROOT / PACKAGE
+        self.assertTrue((package / 'plugin.json').is_file(), 'Portable manifest is missing')
+        manifest = json.loads((package / 'plugin.json').read_text())
+        self.assertEqual(manifest['name'], 'development-process')
+        self.assertEqual(manifest['version'], '1.0.0')
+        schema = json.loads((ROOT / PLUGIN_SCHEMA_PATH).read_text())
+        self.assertEqual(manifest['$schema'], schema['$id'])
+        validator = validator_for(schema)
+        validator.check_schema(schema)
+        manifest_validator = validator(schema)
+        manifest_validator.validate(manifest)
+        invalid_manifest = dict(manifest, unexpected='not allowed by the standard schema')
+        with self.assertRaises(ValidationError):
+            manifest_validator.validate(invalid_manifest)
+        expected = {'plugin.json'} | {
+            f'skills/{name}/{file}' for name in SKILLS
+            for file in ('SKILL.md', 'agents/openai.yaml')
+        }
+        self.assertEqual({p.relative_to(package).as_posix() for p in package.rglob('*') if p.is_file()}, expected)
+        self.assertFalse(any(p.is_symlink() for p in package.rglob('*')))
+
+    def test_skill_identity_matches_manifest_and_preserves_stable_ids(self):
+        package = ROOT / PACKAGE
+        self.assertTrue(package.is_dir(), 'Canonical plugin package is missing')
+        for name in SKILLS:
+            with self.subTest(skill=name):
+                paths = [ROOT / path for path in git(
+                    ROOT, 'ls-files', '--cached', '--others', '--exclude-standard',
+                    f'*/{name}/SKILL.md',
+                ).splitlines() if (ROOT / path).is_file()]
+                self.assertEqual(paths, [package / 'skills' / name / 'SKILL.md'])
+                skill = paths[0].read_text()
+                valid, message = runpy.run_path(str(ROOT / 'scripts/vendor/quick_validate.py'))['validate_skill'](paths[0].parent)
+                self.assertTrue(valid, message)
+                frontmatter = yaml.safe_load(skill.split('---', 2)[1])
+                self.assertEqual(frontmatter['name'], name)
+                self.assertEqual(skill.count('Release SemVer: 1.0.0'), 1)
+                self.assertIn('https://github.com/danielbyon/development-process/blob/v1.0.0/docs/PROCESS.md', skill)
+                self.assertNotRegex(skill, r'\{\{(?:release_tag|source_revision|policy_revision|builder_revision)\}\}')
+                self.assertNotRegex(skill, r'(?m)^(?:Source|Policy|Builder) revision:')
+                metadata = yaml.safe_load((paths[0].parent / 'agents/openai.yaml').read_text())
+                self.assertTrue(metadata['interface']['short_description'])
+
+    def test_orchestrator_skills_name_all_supported_installation_hosts(self):
+        for name in ('development-orchestrator', 'development-review'):
+            skill = (ROOT / PACKAGE / 'skills' / name / 'SKILL.md').read_text()
+            paragraph = next(p for p in skill.split('\n\n')
+                             if p.startswith('Successful release qualification does not install'))
+            with self.subTest(skill=name):
+                for host in ('ChatGPT Workspace', 'Codex', 'Claude Code', 'Grok Build'):
+                    self.assertIn(host, paragraph)
+
+    def test_release_guide_qualifies_grok_from_the_immutable_tag(self):
+        guide = (ROOT / 'docs' / 'skill-releases.md').read_text()
+        self.assertIn(
+            'grok plugin install "$QUALIFICATION_CHECKOUT/plugins/development-process" --trust',
+            guide,
+        )
+        self.assertIn('grok inspect --json', guide)
+        self.assertIn(
+            'it does not qualify Grok marketplace distribution or automatic updates.',
+            guide,
+        )
+
+    def test_released_task_admission_requires_a_qualified_source(self):
+        policy = (ROOT / 'docs' / 'PROCESS.md').read_text()
+        requirements = (
+            'do not establish a qualified installation source',
+            'ordinary released task admission requires',
+            'owner-authorized, host-qualified manual tagged fallback',
+            'if the qualified source cannot be established, stop',
+            'do not inspect caches or package files',
+            'per-task attestations',
+            'isolated development and qualification loading',
+            'final-tag compatibility',
+        )
+        for name in SKILLS:
+            skill = (ROOT / PACKAGE / 'skills' / name / 'SKILL.md').read_text()
+            for requirement in requirements:
+                with self.subTest(skill=name, requirement=requirement):
+                    self.assertIn(requirement, skill.casefold())
+        for requirement in requirements:
+            with self.subTest(document='policy', requirement=requirement):
+                self.assertIn(requirement, policy.casefold())
+
+    def test_manual_publication_and_prepublication_boundaries_are_documented(self):
+        guide = (ROOT / 'docs' / 'skill-releases.md').read_text()
+        for requirement in (
+            'exact integrated commit',
+            'separate Owner authorization',
+            'immutable releases are enabled',
+            'gh release verify <tag>',
+            'native release attestation',
+            'no custom release assets',
+            'Pre-publication candidate loading',
+            'claude --plugin-dir',
+            'temporary candidate catalog',
+            'ordinary released task admission',
+            'every supported production path',
+        ):
+            with self.subTest(requirement=requirement):
+                self.assertIn(requirement.casefold(), guide.casefold())
+
+    def test_native_catalog_metadata_has_positive_and_negative_contracts(self):
+        source = {
+            'source': 'git-subdir',
+            'url': REPOSITORY,
+            'path': './plugins/development-process',
+            'ref': 'v1.0.0',
+        }
+        codex = {
+            'name': MARKETPLACE_NAME,
+            'interface': {'displayName': 'Development Process'},
+            'plugins': [{
+                'name': 'development-process',
+                'source': source,
+                'policy': {'installation': 'AVAILABLE', 'authentication': 'ON_INSTALL'},
+                'category': 'Developer Tools',
+            }],
+        }
+        validate_catalog_metadata(codex, 'codex')
+        invalid_codex = json.loads(json.dumps(codex))
+        invalid_codex['plugins'][0].pop('category')
+        with self.assertRaisesRegex(ValueError, 'category'):
+            validate_catalog_metadata(invalid_codex, 'codex')
+        invalid_codex = json.loads(json.dumps(codex))
+        invalid_codex['interface']['displayName'] = 'Other Plugin'
+        with self.assertRaisesRegex(ValueError, 'display name'):
+            validate_catalog_metadata(invalid_codex, 'codex')
+
+        claude = {
+            'name': MARKETPLACE_NAME,
+            'owner': {'name': 'danielbyon'},
+            'plugins': [{'name': 'development-process', 'source': source}],
+        }
+        validate_catalog_metadata(claude, 'claude')
+        invalid_claude = json.loads(json.dumps(claude))
+        invalid_claude['owner']['name'] = 'other-owner'
+        with self.assertRaisesRegex(ValueError, 'owner'):
+            validate_catalog_metadata(invalid_claude, 'claude')
+
+    def test_native_update_observation_is_authorized_and_isolated(self):
+        guide = (ROOT / 'docs' / 'skill-releases.md').read_text()
+        for requirement in (
+            'separate Owner authorization',
+            'isolated evaluator profile or workspace',
+            'temporary qualification catalog revision',
+            'unavailable to ordinary consumers',
+            'retain the prior production ref',
+        ):
+            with self.subTest(requirement=requirement):
+                self.assertIn(requirement, guide)
+
+    def test_catalogs_have_stable_identity_and_no_unqualified_production_entries(self):
+        for index, path in enumerate(CATALOGS):
+            with self.subTest(catalog=path):
+                self.assertTrue((ROOT / path).is_file(), 'Native catalog is missing')
+                catalog = json.loads((ROOT / path).read_text())
+                self.assertEqual(catalog['name'], 'danielbyon-development-process')
+                self.assertEqual(catalog['plugins'], [])
+                validate_catalog_metadata(catalog, 'codex' if index == 0 else 'claude')
+                validate_catalog(catalog, ROOT)
+        if all((ROOT / path).is_file() for path in CATALOGS):
+            self.assertEqual(json.loads((ROOT / CATALOGS[0]).read_text())['interface']['displayName'], 'Development Process')
+            self.assertEqual(json.loads((ROOT / CATALOGS[1]).read_text())['owner']['name'], 'danielbyon')
+
+    def test_catalog_validation_supports_promotion_and_newer_development(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            git(root, 'init', '-q')
+            git(root, 'config', 'user.name', 'Plugin contract test')
+            git(root, 'config', 'user.email', 'plugin-test@example.invalid')
+            package = root / PACKAGE
+            package.mkdir(parents=True)
+            manifest = package / 'plugin.json'
+            manifest.write_text(json.dumps({'name': 'development-process', 'version': '1.0.0'}))
+            for name in SKILLS:
+                skill = package / 'skills' / name / 'SKILL.md'
+                skill.parent.mkdir(parents=True)
+                skill.write_text('Release SemVer: 1.0.0\nCanonical policy: https://github.com/danielbyon/development-process/blob/v1.0.0/docs/PROCESS.md\n')
+            git(root, 'add', '.')
+            git(root, 'commit', '-qm', 'Release package fixture')
+            git(root, 'tag', 'v1.0.0')
+            def write_version(version: str) -> None:
+                current_version = json.loads(manifest.read_text())['version']
+                manifest.write_text(json.dumps({'name': 'development-process', 'version': version}))
+                for name in SKILLS:
+                    skill = package / 'skills' / name / 'SKILL.md'
+                    content = skill.read_text()
+                    content = content.replace(
+                        f'Release SemVer: {current_version}', f'Release SemVer: {version}')
+                    content = content.replace(
+                        f'blob/v{current_version}/docs/PROCESS.md',
+                        f'blob/v{version}/docs/PROCESS.md')
+                    skill.write_text(content)
+
+            write_version('2.0.0')
+            git(root, 'add', '.')
+            git(root, 'commit', '-qm', 'Newer release fixture')
+            git(root, 'tag', 'v2.0.0')
+            write_version('3.0.0')
+            git(root, 'add', '.')
+            git(root, 'commit', '-qm', 'Newer development fixture')
+
+            def entry_for(ref: str, version: str) -> dict:
+                return {'name': 'development-process', 'version': version, 'source': {
+                    'source': 'git-subdir', 'url': REPOSITORY,
+                    'path': './plugins/development-process', 'ref': ref}}
+
+            for ref, version in (('v1.0.0', '1.0.0'), ('v2.0.0', '2.0.0')):
+                with self.subTest(ref=ref):
+                    validate_catalog({'plugins': [entry_for(ref, version)]}, root)
+
+            invalid_entries = (
+                (entry_for('v1.0.0', '3.0.0'), 'version disagrees'),
+                ({**entry_for('v1.0.0', '1.0.0'), 'name': 'other-plugin'}, 'name/tag disagrees'),
+                ({**entry_for('v1.0.0', '1.0.0'), 'source': {
+                    **entry_for('v1.0.0', '1.0.0')['source'], 'url': 'https://example.invalid/repo.git'}},
+                 'canonical Git subdirectory source'),
+                ({**entry_for('v1.0.0', '1.0.0'), 'source': {
+                    **entry_for('v1.0.0', '1.0.0')['source'], 'path': './other'}},
+                 'canonical package path'),
+                (entry_for('main', '3.0.0'), 'release tag'),
+            )
+            for entry, expected_error in invalid_entries:
+                with self.subTest(entry=entry):
+                    with self.assertRaisesRegex(ValueError, expected_error):
+                        validate_catalog({'plugins': [entry]}, root)
+            with self.assertRaises(subprocess.CalledProcessError):
+                validate_catalog({'plugins': [entry_for('v9.0.0', '9.0.0')]}, root)
+
+    def test_ci_preserves_integration_diff_guard_and_runs_retained_suites(self):
+        workflow = yaml.safe_load((ROOT / '.github/workflows/ci.yml').read_text())
+        job = workflow['jobs']['committed-pr-diff']
+        self.assertEqual(job['name'], 'Validate committed PR integration diff')
+        for suite in ('test_native_plugin.py', 'test_workflow_contract.py', 'test_primary_main_fast_forward.py'):
+            steps = [s for s in job['steps'] if suite in s.get('run', '')]
+            self.assertEqual(len(steps), 1, f'Missing mandatory suite {suite}')
+            self.assertNotIn('if', steps[0])
+            self.assertNotIn('continue-on-error', steps[0])
+        guard = next(s['run'] for s in job['steps'] if s.get('name') == 'Verify revision and check committed diff')
+        self.assertIn('git diff --check HEAD^1 HEAD', guard)
+        self.assertIn('git rev-parse HEAD^1', guard)
+        self.assertIn('git rev-parse HEAD^2', guard)
+        subprocess.run(['bash', '-n'], input=guard, text=True, check=True)
+
+    def test_ci_guard_accepts_only_the_recorded_nonempty_synthetic_merge(self):
+        workflow = yaml.safe_load((ROOT / '.github/workflows/ci.yml').read_text())
+        guard = next(s['run'] for s in workflow['jobs']['committed-pr-diff']['steps']
+                     if s.get('name') == 'Verify revision and check committed diff')
+        import os
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            git(root, 'init', '-q', '-b', 'main')
+            git(root, 'config', 'user.name', 'Integration contract test')
+            git(root, 'config', 'user.email', 'integration-test@example.invalid')
+            (root / 'base.txt').write_text('base\n')
+            git(root, 'add', '.')
+            git(root, '-c', 'commit.gpgsign=false', 'commit', '-qm', 'Base fixture')
+            base = git(root, 'rev-parse', 'HEAD')
+            git(root, 'checkout', '-qb', 'candidate')
+            (root / 'candidate.txt').write_text('candidate\n')
+            git(root, 'add', '.')
+            git(root, '-c', 'commit.gpgsign=false', 'commit', '-qm', 'Candidate fixture')
+            head = git(root, 'rev-parse', 'HEAD')
+            git(root, 'checkout', '-q', 'main')
+            git(root, '-c', 'commit.gpgsign=false', 'merge', '--no-ff', '-qm', 'Synthetic fixture', 'candidate')
+            integration = git(root, 'rev-parse', 'HEAD')
+            environment = dict(os.environ, EXPECTED_BASE_SHA=base,
+                               EXPECTED_HEAD_SHA=head, EXPECTED_TEST_SHA=integration)
+            def run(**overrides):
+                return subprocess.run(['bash', '-c', guard], cwd=root,
+                                      env=dict(environment, **overrides), capture_output=True, text=True)
+            accepted = run()
+            self.assertEqual(accepted.returncode, 0, accepted.stderr)
+            self.assertIn(integration, accepted.stdout)
+            for field, value in [('EXPECTED_TEST_SHA', head), ('EXPECTED_BASE_SHA', head),
+                                 ('EXPECTED_HEAD_SHA', base)]:
+                with self.subTest(mismatched_event_field=field):
+                    self.assertNotEqual(run(**{field: value}).returncode, 0)
+            git(root, 'checkout', '-q', '--detach', head)
+            self.assertNotEqual(run(EXPECTED_TEST_SHA=head).returncode, 0)
+            # A two-parent commit with the base tree is not an integration diff.
+            tree = git(root, 'rev-parse', base + '^{tree}')
+            empty = git(root, '-c', 'commit.gpgsign=false', 'commit-tree', tree,
+                        '-p', base, '-p', head, '-m', 'Empty integration fixture')
+            git(root, 'checkout', '-q', '--detach', empty)
+            rejected = run(EXPECTED_TEST_SHA=empty)
+            self.assertNotEqual(rejected.returncode, 0)
+            self.assertIn('integration diff is empty', rejected.stdout)
+
+
+if __name__ == '__main__':
+    unittest.main()
