@@ -128,7 +128,12 @@ class NativePluginTests(unittest.TestCase):
                 metadata = yaml.safe_load((paths[0].parent / 'agents/openai.yaml').read_text())
                 self.assertTrue(metadata['interface']['short_description'])
 
-    def test_orchestrator_skills_name_all_supported_installation_hosts(self):
+    def test_skill_host_references_do_not_expand_qualified_support_scope(self):
+        guide = (ROOT / 'docs' / 'skill-releases.md').read_text()
+        self.assertIn('Final-tag qualification passed for the initial `v1.0.0` support scope, ChatGPT Workspace and Codex', guide)
+        self.assertIn('on each host in the approved scope that has a documented isolated loading path', guide)
+        self.assertIn('Claude Code and Grok Build are `NOT RUN — DEFERRED` under Issue #61', guide)
+        self.assertIn('these references do not qualify those hosts', guide)
         for name in ('development-orchestrator', 'development-review'):
             skill = (ROOT / PACKAGE / 'skills' / name / 'SKILL.md').read_text()
             paragraph = next(p for p in skill.split('\n\n')
@@ -137,17 +142,18 @@ class NativePluginTests(unittest.TestCase):
                 for host in ('ChatGPT Workspace', 'Codex', 'Claude Code', 'Grok Build'):
                     self.assertIn(host, paragraph)
 
-    def test_release_guide_qualifies_grok_from_the_immutable_tag(self):
+    def test_release_guide_keeps_grok_local_import_limited_and_deferred(self):
         guide = (ROOT / 'docs' / 'skill-releases.md').read_text()
-        self.assertIn(
-            'grok plugin install "$QUALIFICATION_CHECKOUT/plugins/development-process" --trust',
-            guide,
-        )
-        self.assertIn('grok inspect --json', guide)
-        self.assertIn(
-            'it does not qualify Grok marketplace distribution or automatic updates.',
-            guide,
-        )
+        self.assertIn('Grok Build is outside the initial `v1.0.0` support scope', guide)
+        self.assertIn('remains `NOT RUN — DEFERRED` under Issue #61', guide)
+        self.assertIn('grok plugin install <tag-checkout>/plugins/development-process --trust', guide)
+        self.assertIn('does not qualify Grok marketplace distribution or automatic updates', guide)
+
+    def test_chatgpt_marketplace_import_uses_the_repository_root(self):
+        guide = (ROOT / 'docs' / 'skill-releases.md').read_text()
+        self.assertIn('leave **Path** empty', guide)
+        self.assertIn('ChatGPT resolves the repository-root marketplace manifest at `.agents/plugins/marketplace.json`', guide)
+        self.assertIn('an empty **Path**', guide)
 
     def test_released_task_admission_requires_a_qualified_source(self):
         policy = (ROOT / 'docs' / 'PROCESS.md').read_text()
@@ -238,15 +244,31 @@ class NativePluginTests(unittest.TestCase):
             with self.subTest(requirement=requirement):
                 self.assertIn(requirement, guide)
 
-    def test_catalogs_have_stable_identity_and_no_unqualified_production_entries(self):
+    def test_production_catalogs_match_the_qualified_initial_scope(self):
         for index, path in enumerate(CATALOGS):
             with self.subTest(catalog=path):
                 self.assertTrue((ROOT / path).is_file(), 'Native catalog is missing')
                 catalog = json.loads((ROOT / path).read_text())
                 self.assertEqual(catalog['name'], 'danielbyon-development-process')
-                self.assertEqual(catalog['plugins'], [])
                 validate_catalog_metadata(catalog, 'codex' if index == 0 else 'claude')
                 validate_catalog(catalog, ROOT)
+                if index == 0:
+                    self.assertEqual(catalog['plugins'], [{
+                        'name': 'development-process',
+                        'source': {
+                            'source': 'git-subdir',
+                            'url': REPOSITORY,
+                            'path': './plugins/development-process',
+                            'ref': 'v1.0.0',
+                        },
+                        'policy': {
+                            'installation': 'AVAILABLE',
+                            'authentication': 'ON_INSTALL',
+                        },
+                        'category': 'Developer Tools',
+                    }])
+                else:
+                    self.assertEqual(catalog['plugins'], [])
         if all((ROOT / path).is_file() for path in CATALOGS):
             self.assertEqual(json.loads((ROOT / CATALOGS[0]).read_text())['interface']['displayName'], 'Development Process')
             self.assertEqual(json.loads((ROOT / CATALOGS[1]).read_text())['owner']['name'], 'danielbyon')

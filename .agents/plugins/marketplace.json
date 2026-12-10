@@ -3,5 +3,20 @@
   "interface": {
     "displayName": "Development Process"
   },
-  "plugins": []
+  "plugins": [
+    {
+      "name": "development-process",
+      "source": {
+        "source": "git-subdir",
+        "url": "https://github.com/danielbyon/development-process.git",
+        "path": "./plugins/development-process",
+        "ref": "v1.0.0"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Developer Tools"
+    }
+  ]
 }
