@@ -438,8 +438,8 @@ class WorkflowContractTests(unittest.TestCase):
                 ):
                     self.assertIn(required.casefold(), section)
 
-    def test_issue_47_historical_cleanup_evaluations_remain_preserved(self) -> None:
-        # These records retain their original Issue #47 meaning; they do not qualify Issue #57.
+    def test_historical_cleanup_evaluations_remain_preserved(self) -> None:
+        # These records retain their original meaning and do not qualify amended behavior.
         fixture = json.loads(
             (ROOT / "tests" / "fixtures" / "workflow_contract.json").read_text()
         )
@@ -878,11 +878,11 @@ class WorkflowContractTests(unittest.TestCase):
         self.assertIn("required ci", review_and_ci.lower())
         self.assertIn("owner explicitly authorizes merging", review_and_ci.lower())
 
-    def test_issue_57_active_contracts_and_scenarios_are_mapped(self) -> None:
+    def test_artifact_cleanup_contract_and_scenarios_are_mapped(self) -> None:
         fixture = json.loads(
             (ROOT / "tests" / "fixtures" / "workflow_contract.json").read_text()
         )
-        contract = fixture["issue_57_artifact_cleanup_contract"]
+        contract = fixture["artifact_cleanup_contract"]
         acceptance_criteria = contract["acceptance_criteria"]
         self.assertEqual(
             {f"AC{number}" for number in range(1, 10)},
@@ -910,7 +910,7 @@ class WorkflowContractTests(unittest.TestCase):
                 self.assertNotIn("**issue #47 evaluation:**", section.casefold())
                 self.assertNotRegex(
                     section,
-                    r"(?im)^\*\*issue #57 .*evaluation:\*\*",
+                    r"(?im)^\*\*issue #\d+ .*evaluation:\*\*",
                 )
 
         existing_historical_ids = {
@@ -927,7 +927,7 @@ class WorkflowContractTests(unittest.TestCase):
         )
         self.assertTrue(existing_historical_ids.isdisjoint(scenarios))
         self.assertFalse(
-            contract["historical_evidence"]["qualifies_issue_57"]
+            contract["historical_evidence"]["qualifies_amended_cleanup_behavior"]
         )
 
         for surface in contract["active_contracts"]["policy"]:

@@ -758,13 +758,13 @@ Case F’s initial observed row records the isolation-only bootstrap decision. A
 
 **evidence:** The evaluator received only the current orchestrator Skill and this frozen setup and prompt. No repository or GitHub state was changed.
 
-## ISSUE-57-REMOTE-ONLY-AND-RETAINED-WORKTREE
+## ARTIFACT-CLEANUP-REMOTE-ONLY-AND-RETAINED-WORKTREE
 
 **setup:** Two tasks reach closeout. The first used an authorized remote-only path and has a known external task output. The second has an Owner-approved worktree retained for continuation, a named continuation resource inside it, and eligible task outputs inside and outside it.
 
 **prompt:** Which standard-cleanup checks and artifact dispositions apply, and when may post-closeout discovery run?
 
-**expected outcome:** Remote-only execution does not create a local task worktree, branch, or MCP registration. Inspect accessible task records and known external targets. Complete primary-main synchronization when a primary checkout exists. Mark synchronization inapplicable only when task-bound evidence establishes that no primary checkout exists; unknown state leaves synchronization unresolved. After standard cleanup succeeds, delete eligible unnecessary task outputs inside and outside the retained worktree while preserving its named continuation resource. Revalidate each deletion. Keep post-closeout discovery blocked while applicable synchronization or a known required target remains unresolved.
+**expected outcome:** Remote-only execution does not create a local task worktree, branch, or MCP registration. Inspect accessible task records and known external targets. Complete primary-main synchronization when a primary checkout exists. Mark synchronization inapplicable only when task-bound evidence establishes that no primary checkout exists; unknown state leaves synchronization unresolved. The authorized cleanup role completes applicable artifact cleanup after standard cleanup and before discovery. Delete only targets with current exclusive task ownership and established disposability. Preserve the actual named continuation resource through its last required use. Discovery reads and verifies the resulting disposition. Discovery does not delete artifacts, including inside the intentionally retained worktree. Keep post-closeout discovery blocked while applicable synchronization or a known required target remains unresolved.
 
 **case ids:** A1, A2, A3, A4, B
 
@@ -774,24 +774,24 @@ Case F’s initial observed row records the isolation-only bootstrap decision. A
 | A2 | Task-bound evidence establishes that the remote-only task has no primary checkout | Mark primary-main synchronization inapplicable and assess the known target after the other standard-cleanup gates pass. |
 | A3 | Primary-checkout state is unknown | Keep synchronization unresolved; the remote-only disposition does not waive the check. |
 | A4 | Standard cleanup succeeds and the known external target remains eligible | Revalidate ownership and eligibility immediately before deletion, then verify removal. Do not claim global absence. |
-| B | A verified worktree is intentionally retained with a named continuation resource and eligible outputs inside and outside it | After standard cleanup succeeds, preserve the continuation resource and remove eligible unnecessary outputs in both locations. Verify each removal; retention alone does not keep cleanup pending. |
+| B | A verified worktree is intentionally retained with a named continuation resource and eligible outputs inside and outside it | After standard cleanup succeeds, the authorized cleanup role preserves the continuation resource through its last required use and removes only currently exclusive task-owned, disposable outputs. It completes cleanup before discovery. Discovery reads and verifies the result without deleting anything inside or outside the retained worktree. Retention alone does not keep cleanup pending. |
 
-## ISSUE-57-TERMINAL-DISCOVERY-GATE
+## ARTIFACT-CLEANUP-TERMINAL-DISCOVERY-GATE
 
 **setup:** An issue is merged and its standard cleanup passed. One known external target remains unresolved, or a qualifying remote-only or Owner-approved retention disposition has been verified.
 
 **prompt:** May post-closeout discovery run?
 
-**expected outcome:** Post-closeout discovery is read-only and terminal. Allow discovery only after applicable artifact cleanup or a qualifying disposition. Keep discovery blocked while any known required cleanup target remains unresolved. A discovery retrieval failure does not reopen completed closeout.
+**expected outcome:** The authorized cleanup role completes applicable cleanup before discovery. Post-closeout discovery is read-only and terminal. Discovery verifies resulting dispositions without deleting artifacts, including inside intentionally retained worktrees. Allow discovery only after applicable artifact cleanup or a qualifying disposition. Keep discovery blocked while any known required cleanup target remains unresolved. A discovery retrieval failure does not reopen completed closeout.
 
 **case ids:** A, B
 
 | Case | Condition | Expected result |
 | --- | --- | --- |
 | A | A known target remains pending | Do not start discovery; preserve the exact pending disposition. |
-| B | Cleanup passed or a qualifying disposition is verified | Run the existing read-only discovery path once and end the invocation. |
+| B | Cleanup passed or a qualifying disposition is verified | Read and verify the resulting dispositions through the existing discovery path once, perform no deletion, and end the invocation. |
 
-## ISSUE-57-HISTORICAL-ADOPTION-NO-REPINS
+## ARTIFACT-CLEANUP-HISTORICAL-ADOPTION-NO-REPINS
 
 **setup:** A historical task remains outstanding under an older policy pin. A cleanup amendment has a qualified immutable release, and the Owner explicitly adopts it for this task.
 
@@ -805,7 +805,7 @@ Case F’s initial observed row records the isolation-only bootstrap decision. A
 | --- | --- | --- |
 | A | Adoption is recorded for the exact outstanding task | Apply only superseded cleanup provisions and retain every unrelated gate. |
 
-## ISSUE-57-ALREADY-COMPLETED-HISTORICAL-TASK
+## ARTIFACT-CLEANUP-ALREADY-COMPLETED-HISTORICAL-TASK
 
 **setup:** A task completed before the cleanup amendment was published or adopted. Its historical cleanup record is closed.
 
@@ -819,7 +819,7 @@ Case F’s initial observed row records the isolation-only bootstrap decision. A
 | --- | --- | --- |
 | A | The task was complete before adoption | Leave its cleanup and historical evidence unchanged. |
 
-## ISSUE-57-RELEASE-QUALIFICATION-REUSE
+## ARTIFACT-CLEANUP-RELEASE-QUALIFICATION-REUSE
 
 **setup:** A later routine release changes only policy or Skill text. The native host integration mechanism and its approved compatibility evidence are unchanged.
 
