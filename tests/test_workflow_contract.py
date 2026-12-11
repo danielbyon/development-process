@@ -968,6 +968,36 @@ class WorkflowContractTests(unittest.TestCase):
             with self.subTest(glossary=required):
                 self.assertIn(required.casefold(), glossary)
 
+    def test_auxiliary_tool_cleanup_contract_and_scenarios_are_mapped(self) -> None:
+        fixture = json.loads(
+            (ROOT / "tests" / "fixtures" / "workflow_contract.json").read_text()
+        )
+        contract = fixture["auxiliary_tool_cleanup_contract"]
+
+        for surface in contract["active_contracts"]:
+            content = current_path(surface["path"]).read_text()
+            if "heading" in surface:
+                content = self._markdown_section(
+                    content, surface["heading"], surface.get("end_heading")
+                )
+            for required in surface["required"]:
+                with self.subTest(path=surface["path"], required=required):
+                    self.assertIn(required.casefold(), content.casefold())
+
+        scenarios = contract["scenarios"]
+        self.assertEqual(len({case["id"] for case in scenarios}), len(scenarios))
+        self.assertEqual(
+            {obligation for case in scenarios for obligation in case["obligations"]},
+            {f"Q{number}" for number in range(1, 11)},
+        )
+        for case in scenarios:
+            with self.subTest(scenario=case["id"]):
+                section = self._markdown_heading_block(
+                    (ROOT / case["path"]).read_text(), case["id"]
+                )
+                for label in ("Setup", "Prompt", "Expected outcome"):
+                    self.assertRegex(section, rf"(?m)^\*\*{label}:\*\* .+")
+
     def test_task_output_ignore_is_narrow_and_keeps_source_visible(self) -> None:
         with tempfile.TemporaryDirectory() as temporary_directory:
             repository = Path(temporary_directory)

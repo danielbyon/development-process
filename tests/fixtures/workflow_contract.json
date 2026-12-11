@@ -79,7 +79,7 @@
         "After any owner handoff, verify again which registry file the running instance uses",
         "Immediately before deletion, recheck the exact disk entry and active listing",
         "confirm offline validation applies to the current file",
-        "Server lifecycle actions remain owner-only"
+        "GPT Repo MCP lifecycle actions remain Owner-only"
       ]
     },
     {
@@ -123,7 +123,7 @@
         "After any owner handoff, verify again which registry file the running instance uses",
         "immediately before deletion, recheck its exact entry and active absence",
         "confirm offline validation applies to the current file",
-        "owner-only lifecycle"
+        "Owner-only GPT Repo MCP lifecycle"
       ]
     },
     {
@@ -144,7 +144,7 @@
         "After any owner handoff, verify again which registry file the running instance uses",
         "immediately before deletion, recheck its exact entry and active absence",
         "confirm offline validation applies to the current file",
-        "owner-only lifecycle"
+        "Owner-only GPT Repo MCP lifecycle"
       ]
     }
   ],
@@ -2041,6 +2041,200 @@
           "apply the approved Issue #59 compatibility-evidence reuse rule to subsequent release qualification without repinning this task",
           "repeat host checks only when the relevant native integration contract changes or contrary evidence appears",
           "verify the final tag, package, and catalog identities at release qualification"
+        ]
+      }
+    ]
+  },
+  "auxiliary_tool_cleanup_contract": {
+    "active_contracts": [
+      {
+        "path": "docs/PROCESS.md",
+        "heading": "4. Worktrees and Delegation v3",
+        "end_heading": "5. Validation and coverage",
+        "required": [
+          "MCP server lifecycle is Owner-only",
+          "sole agent exception",
+          "all other MCP servers outside the exception"
+        ]
+      },
+      {
+        "path": "docs/PROCESS.md",
+        "heading": "11. Merge/closeout/cleanup",
+        "end_heading": "12. Distribution/pinning",
+        "required": [
+          "Scoped auxiliary-tool termination",
+          "exact-PID SIGTERM",
+          "shared-process exception",
+          "termination authority only",
+          "separate artifact cleanup only after standard cleanup succeeds",
+          "Discovery never terminates processes"
+        ]
+      },
+      {
+        "path": "skills/delegation-executor/SKILL.md",
+        "heading": "MCP registration and delegation",
+        "end_heading": "Qualification scope and stopping",
+        "required": [
+          "MCP server lifecycle is Owner-only",
+          "sole exception",
+          "all other MCP services outside its scope"
+        ]
+      },
+      {
+        "path": "skills/delegation-executor/SKILL.md",
+        "heading": "Safe closeout",
+        "required": [
+          "scoped auxiliary-tool termination",
+          "governing policy or adopted cleanup amendment",
+          "no deletion, registry, primary maintenance"
+        ]
+      },
+      {
+        "path": "skills/development-orchestrator/SKILL.md",
+        "heading": "Authority and MCP boundaries",
+        "required": [
+          "MCP server lifecycle is Owner-only",
+          "sole exception",
+          "all other MCP services outside the exception remain protected"
+        ]
+      },
+      {
+        "path": "skills/development-orchestrator/SKILL.md",
+        "heading": "Post-closeout issue discovery",
+        "end_heading": "Technical plan",
+        "required": [
+          "Discovery never terminates processes"
+        ]
+      },
+      {
+        "path": "skills/development-review/SKILL.md",
+        "heading": "Close out an authorized change",
+        "end_heading": "Post-closeout issue discovery",
+        "required": [
+          "pasteable cleanup handoff",
+          "scoped auxiliary-tool termination",
+          "during direct cleanup",
+          "MCP lifecycle management remains Owner-only",
+          "other MCP services outside the exception"
+        ]
+      },
+      {
+        "path": "skills/development-review/SKILL.md",
+        "heading": "Post-closeout issue discovery",
+        "end_heading": "Response format",
+        "required": [
+          "Discovery never terminates processes"
+        ]
+      },
+      {
+        "path": "docs/DECISIONS.md",
+        "heading": "Issue #65: scoped auxiliary-tool termination during cleanup",
+        "required": [
+          "supersedes only conflicting auxiliary termination wording prospectively",
+          "one-time Issue #57 maintenance authorization"
+        ]
+      },
+      {
+        "path": "GLOSSARY.md",
+        "required": [
+          "Exclusively scoped auxiliary tool",
+          "deletion eligibility"
+        ]
+      }
+    ],
+    "scenarios": [
+      {
+        "id": "AUXILIARY-CLEANUP-MACOS-GRACEFUL",
+        "path": "skills/delegation-executor/tests/scenarios.md",
+        "obligations": [
+          "Q1",
+          "Q3",
+          "Q4",
+          "Q7",
+          "Q8",
+          "Q9"
+        ]
+      },
+      {
+        "id": "AUXILIARY-CLEANUP-BOUNDED-ESCALATION",
+        "path": "skills/delegation-executor/tests/scenarios.md",
+        "obligations": [
+          "Q2",
+          "Q3",
+          "Q7",
+          "Q9"
+        ]
+      },
+      {
+        "id": "AUXILIARY-CLEANUP-PROCESS-IDENTITY-DRIFT",
+        "path": "skills/delegation-executor/tests/scenarios.md",
+        "obligations": [
+          "Q2",
+          "Q4",
+          "Q9"
+        ]
+      },
+      {
+        "id": "AUXILIARY-CLEANUP-SCOPE-AND-OPEN-HANDLES",
+        "path": "skills/delegation-executor/tests/scenarios.md",
+        "obligations": [
+          "Q2",
+          "Q6",
+          "Q8"
+        ]
+      },
+      {
+        "id": "AUXILIARY-CLEANUP-RESPAWN-AND-OUTCOMES",
+        "path": "skills/delegation-executor/tests/scenarios.md",
+        "obligations": [
+          "Q7",
+          "Q8",
+          "Q9"
+        ]
+      },
+      {
+        "id": "AUXILIARY-CLEANUP-DELEGATED-HANDOFF",
+        "path": "skills/development-review/tests/scenarios.md",
+        "obligations": [
+          "Q1",
+          "Q3",
+          "Q7",
+          "Q8"
+        ]
+      },
+      {
+        "id": "AUXILIARY-CLEANUP-DIRECT-ORCHESTRATOR",
+        "path": "skills/development-review/tests/scenarios.md",
+        "obligations": [
+          "Q1",
+          "Q3",
+          "Q8",
+          "Q9"
+        ]
+      },
+      {
+        "id": "AUXILIARY-CLEANUP-PROTECTED-SERVICES",
+        "path": "skills/development-review/tests/scenarios.md",
+        "obligations": [
+          "Q5",
+          "Q8"
+        ]
+      },
+      {
+        "id": "AUXILIARY-CLEANUP-STANDARD-ARTIFACT-DISCOVERY",
+        "path": "skills/development-orchestrator/tests/scenarios.md",
+        "obligations": [
+          "Q7",
+          "Q8",
+          "Q9"
+        ]
+      },
+      {
+        "id": "AUXILIARY-CLEANUP-HISTORICAL-AUTHORITY",
+        "path": "skills/development-orchestrator/tests/scenarios.md",
+        "obligations": [
+          "Q8",
+          "Q10"
         ]
       }
     ]
