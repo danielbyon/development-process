@@ -438,7 +438,8 @@ class WorkflowContractTests(unittest.TestCase):
                 ):
                     self.assertIn(required.casefold(), section)
 
-    def test_task_worktree_cleanup_scenarios_have_fresh_independent_evaluations(self) -> None:
+    def test_historical_cleanup_evaluations_remain_preserved(self) -> None:
+        # These records retain their original meaning and do not qualify amended behavior.
         fixture = json.loads(
             (ROOT / "tests" / "fixtures" / "workflow_contract.json").read_text()
         )
@@ -876,6 +877,135 @@ class WorkflowContractTests(unittest.TestCase):
         self.assertIn("inspect the source directly", review_and_ci.lower())
         self.assertIn("required ci", review_and_ci.lower())
         self.assertIn("owner explicitly authorizes merging", review_and_ci.lower())
+
+    def test_artifact_cleanup_contract_and_scenarios_are_mapped(self) -> None:
+        fixture = json.loads(
+            (ROOT / "tests" / "fixtures" / "workflow_contract.json").read_text()
+        )
+        contract = fixture["artifact_cleanup_contract"]
+        acceptance_criteria = contract["acceptance_criteria"]
+        self.assertEqual(
+            {f"AC{number}" for number in range(1, 10)},
+            set(acceptance_criteria),
+        )
+
+        scenarios = {scenario["id"]: scenario for scenario in contract["scenarios"]}
+        self.assertEqual(len(scenarios), len(contract["scenarios"]))
+        for criterion, details in acceptance_criteria.items():
+            with self.subTest(criterion=criterion):
+                self.assertTrue(details["scenario_ids"])
+                self.assertTrue(set(details["scenario_ids"]) <= set(scenarios))
+
+        for scenario_id, scenario in scenarios.items():
+            with self.subTest(scenario=scenario_id):
+                self.assertTrue(
+                    set(scenario["acceptance_criteria"])
+                    <= set(acceptance_criteria)
+                )
+                section = self._markdown_heading_block(
+                    (ROOT / scenario["path"]).read_text(), scenario_id
+                )
+                for required in scenario["required"]:
+                    self.assertIn(required.casefold(), section.casefold())
+                self.assertNotIn("**issue #47 evaluation:**", section.casefold())
+                self.assertNotRegex(
+                    section,
+                    r"(?im)^\*\*issue #\d+ .*evaluation:\*\*",
+                )
+
+        existing_historical_ids = {
+            scenario_id
+            for scenario_contract in fixture["cleanup_amendment_contract"][
+                "task_worktree_cleanup_scenario_contracts"
+            ]
+            for scenario_id in scenario_contract["scenario_ids"]
+        }
+        self.assertTrue(existing_historical_ids)
+        self.assertEqual(
+            contract["historical_evidence"]["source"],
+            "cleanup_amendment_contract.task_worktree_cleanup_scenario_contracts",
+        )
+        self.assertTrue(existing_historical_ids.isdisjoint(scenarios))
+        self.assertFalse(
+            contract["historical_evidence"]["qualifies_amended_cleanup_behavior"]
+        )
+
+        for surface in contract["active_contracts"]["policy"]:
+            content = (ROOT / surface["path"]).read_text()
+            section = self._markdown_section(
+                content, surface["heading"], surface.get("end_heading")
+            )
+            for required in surface["required"]:
+                with self.subTest(path=surface["path"], required=required):
+                    self.assertIn(required.casefold(), section.casefold())
+
+        for surface in contract["active_contracts"]["skills"]:
+            content = (SKILLS_ROOT / surface["skill"] / "SKILL.md").read_text()
+            for section_contract in surface["sections"]:
+                section = self._markdown_section(
+                    content,
+                    section_contract["heading"],
+                    section_contract.get("end_heading"),
+                )
+                for required in section_contract["required"]:
+                    with self.subTest(
+                        skill=surface["skill"],
+                        heading=section_contract["heading"],
+                        required=required,
+                    ):
+                        self.assertIn(required.casefold(), section.casefold())
+
+        decision = self._markdown_section(
+            (ROOT / "docs/DECISIONS.md").read_text(),
+            contract["active_contracts"]["decision"]["heading"],
+            contract["active_contracts"]["decision"].get("end_heading"),
+        )
+        for required in contract["active_contracts"]["decision"]["required"]:
+            self.assertIn(required.casefold(), decision.casefold())
+
+        glossary = (ROOT / "GLOSSARY.md").read_text().casefold()
+        for required in contract["active_contracts"]["glossary_required"]:
+            with self.subTest(glossary=required):
+                self.assertIn(required.casefold(), glossary)
+
+    def test_task_output_ignore_is_narrow_and_keeps_source_visible(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            repository = Path(temporary_directory)
+            (repository / ".gitignore").write_text((ROOT / ".gitignore").read_text())
+            subprocess.run(
+                ["git", "init", "--quiet", str(repository)],
+                check=True,
+                capture_output=True,
+                text=True,
+            )
+            index_file = repository / ".tokensave" / "index.sqlite"
+            index_file.parent.mkdir()
+            index_file.write_text("temporary index\n")
+            source_file = repository / "src" / "new_source.py"
+            source_file.parent.mkdir()
+            source_file.write_text("print('visible')\n")
+
+            environment = {
+                **os.environ,
+                "GIT_CONFIG_NOSYSTEM": "1",
+                "GIT_CONFIG_GLOBAL": os.devnull,
+            }
+            status = subprocess.run(
+                [
+                    "git",
+                    "-C",
+                    str(repository),
+                    "status",
+                    "--short",
+                    "--untracked-files=all",
+                ],
+                check=True,
+                capture_output=True,
+                text=True,
+                env=environment,
+            ).stdout
+            self.assertIn("?? src/new_source.py", status)
+            self.assertNotIn(".tokensave", status)
 
 
 if __name__ == "__main__":
