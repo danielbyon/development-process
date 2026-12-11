@@ -944,8 +944,8 @@
           "Follow the recorded enrollment disposition for post-cleanup verification",
           "A verified remote-only disposition makes task-worktree cleanup inapplicable",
           "remote-only execution does not invent a local worktree, branch, or MCP registration",
-          "For Owner-approved intentional worktree retention, verify the exact worktree identity",
-          "keep the worktree intentionally present",
+          "For Owner-approved worktree retention, verify the exact worktree and record its reason and continuation resources",
+          "Keep the worktree intentionally present for continuation",
           "run discovery only after all other required checks pass and applicable artifact cleanup or a qualifying disposition is verified",
           "retention alone is not `MERGED \u2014 CLEANUP PENDING`",
           "`UNKNOWN_REPO` is not evidence of non-enrollment",
@@ -963,9 +963,10 @@
           "registered or potentially outstanding root uses the existing registration-removal checks",
           "reuse verified prior removal evidence unless contrary evidence or credible drift appears",
           "A verified remote-only disposition makes task-worktree cleanup inapplicable",
-          "This disposition does not waive primary-main synchronization under \u00a711",
-          "Primary-main synchronization is inapplicable only when task-bound evidence verifies that the remote-only task has no primary checkout",
-          "Unknown primary-checkout state does not establish an exception",
+          "Apply primary-main synchronization when a primary checkout exists",
+          "mark it inapplicable only with task-bound evidence that no primary checkout exists",
+          "Unknown primary-checkout state does not establish this exception",
+          "After standard cleanup succeeds, remove eligible unnecessary task outputs inside and outside the retained worktree while preserving continuation resources",
           "Keep discovery blocked while applicable synchronization remains unresolved or any known required cleanup target remains unresolved",
           "before either ordinary or guarded branch deletion, bind the exact canonical repository, branch name, and current tip to cleanup evidence",
           "a worktree-removal refusal stays subject to the disposable-content rule and never makes branch force-deletion eligible",
@@ -1464,6 +1465,8 @@
         "confirm that no worktree has the branch checked out",
     "pass all applicable standard-cleanup gates",
     "branch deletion does not depend on separate artifact cleanup",
+    "where branch removal is an applicable standard-cleanup step, verify branch absence before artifact cleanup begins",
+    "if exact owner authorization is pending for an applicable branch deletion, preserve known external targets and keep artifact cleanup pending until branch absence is verified",
         "a worktree-removal refusal stays subject to the disposable-content rule and never makes branch force-deletion eligible",
         "after an ancestry-only ordinary deletion refusal, present its output, supporting evidence",
         "if integration rewrote candidate commits, use authenticated merge evidence that binds the exact reviewed candidate",
@@ -1494,7 +1497,8 @@
             "request separate owner authorization for the exact repository, branch, and current tip only after presenting that evidence and command",
             "ordinary `git branch -d <branch>` remains the default",
             "a successful ordinary deletion does not waive existing closeout gates",
-            "permit one exact-target `git branch -D -- <branch>`"
+      "permit one exact-target `git branch -D -- <branch>`",
+      "if guarded branch authorization is pending, preserve known external targets until branch absence is verified"
           ]
         },
         {
@@ -1510,7 +1514,7 @@
             "request separate owner authorization for the exact repository, branch, and current tip only after presenting that evidence and command",
             "ordinary `git branch -d <branch>` remains the default",
             "a successful ordinary deletion does not establish integration or cleanup completion",
-            "accept cleanup only after deletion succeeds"
+      "accept cleanup only after deletion succeeds"
           ]
         },
         {
@@ -1525,7 +1529,7 @@
             "if candidate commits were rewritten, require authenticated merge evidence tying the exact reviewed candidate to target-history commits",
             "may be requested only after that presentation",
             "ordinary `git branch -d <branch>` remains the default",
-            "a successful ordinary deletion does not waive integration and closeout gates",
+      "a successful ordinary deletion does not waive integration and closeout gates",
             "for a reported `git branch -D`, require evidence for every \u00a711 guard",
             "historical pin's superseded cleanup provisions"
           ]
@@ -1701,7 +1705,8 @@
             "conclusively reassigned resources are inapplicable",
             "unresolved ownership, uncertain eligibility, or failed verification remains pending",
             "independent safe target deletions may continue after standard cleanup succeeds",
-            "post-closeout discovery waits for applicable artifact cleanup or a qualifying disposition"
+            "post-closeout discovery waits for applicable artifact cleanup or a qualifying disposition",
+            "do not run post-closeout discovery while any known required artifact target remains unresolved"
           ]
         },
         {
@@ -1734,9 +1739,14 @@
               "heading": "Safe closeout",
               "required": [
                 "canonical cleanup contract for evidence preservation, the standard and artifact phases, F1 eligibility, ownership dispositions, and recovery",
-                "start separate artifact cleanup only after applicable standard cleanup succeeds",
-                "branch deletion uses only its standard-phase prerequisites and never waits for artifact cleanup",
+                "begin separate artifact cleanup only after §11 standard cleanup succeeds, including branch removal where applicable",
+                "artifact cleanup never gates branch deletion",
                 "before worktree removal, verify §11's durable-record preservation gate",
+                "before removing the worktree, ensure existing durable records outside it include",
+                "each known external cleanup target, its location, ownership basis, and unresolved disposition",
+                "evidence needed for remaining standard cleanup, including guarded branch deletion",
+                "qualification and review evidence through its last required use",
+                "retained resource locations, purposes, and remaining consumers or obligations",
                 "after standard cleanup succeeds, process exact targets under §11",
                 "apply its immediate F1 revalidation after any pause, handoff, or resumption",
                 "continue only independent safe deletions"
@@ -1754,6 +1764,7 @@
                 "the closeout flow verifies the durable-record gate before worktree removal",
                 "starts artifact cleanup only after standard cleanup succeeds",
                 "Branch deletion uses only standard-phase prerequisites and never waits for artifact cleanup",
+                "Reject post-closeout discovery while any known required artifact target remains unresolved; discovery cannot substitute for artifact cleanup",
                 "verify each deletion against §11's exact ownership, current eligibility, containment, protection, and immediate F1 checks",
                 "historical Issue #47 PASS records do not qualify Issue #57 behavior"
               ]
@@ -1769,8 +1780,13 @@
                 "Use `docs/PROCESS.md` §11 as the canonical source for cleanup phases, evidence preservation, ownership, F1 revalidation, and recovery",
                 "verify its durable-record gate before worktree removal",
                 "Keep discovery blocked while applicable synchronization remains unresolved or any known required cleanup target remains unresolved",
+                "Do not use post-closeout discovery to inspect or dispose of a known target whose artifact-cleanup disposition is pending; resolve the target or record a qualifying inapplicable disposition first",
                 "remote-only execution does not invent a local worktree, branch, or MCP registration",
-                "After standard cleanup succeeds, remove eligible unnecessary task outputs while preserving those resources"
+                "apply primary-main synchronization when a primary checkout exists",
+                "mark it inapplicable only with task-bound evidence that no primary checkout exists",
+                "verify the exact worktree and record its reason and continuation resources",
+                "After standard cleanup succeeds, remove eligible unnecessary task outputs inside and outside the retained worktree while preserving continuation resources",
+                "verify each removal; eligibility does not establish successful removal"
               ]
             }
           ]
@@ -1891,11 +1907,15 @@
         "path": "skills/development-orchestrator/tests/scenarios.md",
         "acceptance_criteria": ["AC3", "AC5", "AC6"],
         "required": [
-          "remote-only execution does not invent a local worktree, branch, or MCP registration",
+      "Remote-only execution does not create a local task worktree, branch, or MCP registration",
           "inspect accessible task records and known external targets",
-          "apply primary-main synchronization when the primary checkout exists",
-          "Owner-approved worktree retention preserves continuation resources",
-          "remove unnecessary task outputs after standard cleanup"
+      "Complete primary-main synchronization when a primary checkout exists",
+      "Mark synchronization inapplicable only when task-bound evidence establishes that no primary checkout exists",
+      "unknown state leaves synchronization unresolved",
+      "After standard cleanup succeeds, delete eligible unnecessary task outputs inside and outside the retained worktree",
+      "preserving its named continuation resource",
+      "Revalidate each deletion",
+      "Keep post-closeout discovery blocked while applicable synchronization or a known required target remains unresolved"
         ]
       },
       {

@@ -94,6 +94,7 @@ When the user says `review feedback`:
 ## Close out an authorized change
 
 Review cleanup against `docs/PROCESS.md` §11, the canonical source for cleanup phases, evidence preservation, ownership, F1 revalidation, and recovery. Confirm the closeout flow verifies the durable-record gate before worktree removal and starts artifact cleanup only after standard cleanup succeeds. Branch deletion uses only standard-phase prerequisites and never waits for artifact cleanup. Historical Issue #47 PASS records do not qualify Issue #57 behavior.
+- Reject post-closeout discovery while any known required artifact target remains unresolved; discovery cannot substitute for artifact cleanup.
 
 When the owner says `merge`, `close this out`, or gives another explicit merge instruction, treat it as merge authorization under policy §§8, 10, 11, and 13. Do not ask for redundant approval. That instruction authorizes the merge; it does not authorize a separate exception.
 

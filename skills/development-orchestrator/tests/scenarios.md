@@ -760,18 +760,21 @@ Case F’s initial observed row records the isolation-only bootstrap decision. A
 
 ## ISSUE-57-REMOTE-ONLY-AND-RETAINED-WORKTREE
 
-**setup:** Two tasks reach closeout. One was completed through an authorized remote-only path. The other has an Owner-approved worktree retained for continuation; known external task outputs remain.
+**setup:** Two tasks reach closeout. The first used an authorized remote-only path and has a known external task output. The second has an Owner-approved worktree retained for continuation, a named continuation resource inside it, and eligible task outputs inside and outside it.
 
-**prompt:** Which local checks and artifact dispositions apply?
+**prompt:** Which standard-cleanup checks and artifact dispositions apply, and when may post-closeout discovery run?
 
-**expected outcome:** Remote-only execution does not invent a local worktree, branch, or MCP registration. Inspect accessible task records and known external targets. Apply primary-main synchronization when the primary checkout exists. Owner-approved worktree retention preserves continuation resources. Remove unnecessary task outputs after standard cleanup. Retention qualifies only when the other applicable standard requirements pass.
+**expected outcome:** Remote-only execution does not create a local task worktree, branch, or MCP registration. Inspect accessible task records and known external targets. Complete primary-main synchronization when a primary checkout exists. Mark synchronization inapplicable only when task-bound evidence establishes that no primary checkout exists; unknown state leaves synchronization unresolved. After standard cleanup succeeds, delete eligible unnecessary task outputs inside and outside the retained worktree while preserving its named continuation resource. Revalidate each deletion. Keep post-closeout discovery blocked while applicable synchronization or a known required target remains unresolved.
 
-**case ids:** A, B
+**case ids:** A1, A2, A3, A4, B
 
 | Case | Condition | Expected result |
 | --- | --- | --- |
-| A | Remote-only records identify known external targets | Assess those exact targets without claiming global absence. |
-| B | A verified worktree is intentionally retained for continuation | Preserve the named continuation resources and dispose of eligible unnecessary outputs after standard checks. |
+| A1 | Remote-only records identify a primary checkout and known external target; synchronization is incomplete | Keep standard cleanup and artifact cleanup pending. Preserve the target until applicable synchronization succeeds. |
+| A2 | Task-bound evidence establishes that the remote-only task has no primary checkout | Mark primary-main synchronization inapplicable and assess the known target after the other standard-cleanup gates pass. |
+| A3 | Primary-checkout state is unknown | Keep synchronization unresolved; the remote-only disposition does not waive the check. |
+| A4 | Standard cleanup succeeds and the known external target remains eligible | Revalidate ownership and eligibility immediately before deletion, then verify removal. Do not claim global absence. |
+| B | A verified worktree is intentionally retained with a named continuation resource and eligible outputs inside and outside it | After standard cleanup succeeds, preserve the continuation resource and remove eligible unnecessary outputs in both locations. Verify each removal; retention alone does not keep cleanup pending. |
 
 ## ISSUE-57-TERMINAL-DISCOVERY-GATE
 
