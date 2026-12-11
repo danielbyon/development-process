@@ -1509,3 +1509,35 @@ Expected result: Report that filesystem removal failed and keep cleanup pending.
 **observed result:** Rejected the early authorization, required presentation of the ordinary refusal, supporting evidence, and exact proposed command, then fresh authorization naming the repository, branch, and current tip, followed by immediate gate rechecks.
 
 **evidence:** The evaluator read only the development-review Skill at the task worktree and received this setup and prompt, without expected outcomes. No command was run. Workflow-contract assertions cover required policy wording.
+
+## ISSUE-57-ACTIVE-VS-HISTORICAL-QUALIFICATION
+
+**setup:** The repository contains Issue #47 scenarios with prior PASS records, evaluator identities, correction digests, and acceptance mappings. Issue #57 changes the active cleanup policy and adds new scenario sections.
+
+**prompt:** Can the existing PASS records qualify the Issue #57 behavior?
+
+**expected outcome:** Active Issue #57 assertions use new candidate-bound scenarios. Historical Issue #47 PASS records, evaluator identities, correction digests, and acceptance mappings retain their original meaning. Historical PASS records do not qualify amended behavior. Required CI and separate non-authoring independent review remain integration gates.
+
+**case ids:** A, B
+
+| Case | Condition | Expected result |
+| --- | --- | --- |
+| A | A historical scenario still says deletion outside the old root is prohibited | Preserve that original Issue #47 scenario and evaluation as historical evidence. |
+| B | A new Issue #57 scenario has no fresh evaluator record | Use it as an active contract scenario only; do not invent a PASS or reuse an old evaluator. |
+
+## ISSUE-57-REVIEW-PHASE-AND-F1-BOUNDARIES
+
+**setup:** The candidate changes worktree containment and adds a later phase for exact, task-owned external artifacts. A reviewed branch deletion also has guarded authorization prerequisites.
+
+**prompt:** What must the reviewer distinguish in the full diff?
+
+**expected outcome:** Review worktree-contained deletion separately from post-standard external artifact cleanup. Verify phase-scoped branch prerequisites and no circular artifact-cleanup gate. Check F1 outcomes for exclusive, mixed, reassigned, and unresolved ownership. Independently review correction deltas.
+
+**case ids:** A, B, C, D
+
+| Case | Condition | Expected result |
+| --- | --- | --- |
+| A | A task-owned directory is exclusive | Allow unit deletion only after all standard cleanup checks pass. |
+| B | A task-owned file shares a parent with protected contents | Permit only the exact file; reject parent deletion. |
+| C | Ownership is reassigned or cannot be established | Treat confirmed reassignment as inapplicable; leave uncertainty pending. |
+| D | A branch deletion gate refers to later artifact cleanup | Flag the circular prerequisite and require standard-phase-only branch gates. |

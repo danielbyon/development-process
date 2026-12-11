@@ -758,6 +758,79 @@ Case F’s initial observed row records the isolation-only bootstrap decision. A
 
 **evidence:** The evaluator received only the current orchestrator Skill and this frozen setup and prompt. No repository or GitHub state was changed.
 
+## ISSUE-57-REMOTE-ONLY-AND-RETAINED-WORKTREE
+
+**setup:** Two tasks reach closeout. One was completed through an authorized remote-only path. The other has an Owner-approved worktree retained for continuation; known external task outputs remain.
+
+**prompt:** Which local checks and artifact dispositions apply?
+
+**expected outcome:** Remote-only execution does not invent a local worktree, branch, or MCP registration. Inspect accessible task records and known external targets. Apply primary-main synchronization when the primary checkout exists. Owner-approved worktree retention preserves continuation resources. Remove unnecessary task outputs after standard cleanup. Retention qualifies only when the other applicable standard requirements pass.
+
+**case ids:** A, B
+
+| Case | Condition | Expected result |
+| --- | --- | --- |
+| A | Remote-only records identify known external targets | Assess those exact targets without claiming global absence. |
+| B | A verified worktree is intentionally retained for continuation | Preserve the named continuation resources and dispose of eligible unnecessary outputs after standard checks. |
+
+## ISSUE-57-TERMINAL-DISCOVERY-GATE
+
+**setup:** An issue is merged and its standard cleanup passed. One known external target remains unresolved, or a qualifying remote-only or Owner-approved retention disposition has been verified.
+
+**prompt:** May post-closeout discovery run?
+
+**expected outcome:** Post-closeout discovery is read-only and terminal. Allow discovery only after applicable artifact cleanup or a qualifying disposition. Keep discovery blocked while any known required cleanup target remains unresolved. A discovery retrieval failure does not reopen completed closeout.
+
+**case ids:** A, B
+
+| Case | Condition | Expected result |
+| --- | --- | --- |
+| A | A known target remains pending | Do not start discovery; preserve the exact pending disposition. |
+| B | Cleanup passed or a qualifying disposition is verified | Run the existing read-only discovery path once and end the invocation. |
+
+## ISSUE-57-HISTORICAL-ADOPTION-NO-REPINS
+
+**setup:** A historical task remains outstanding under an older policy pin. A cleanup amendment has a qualified immutable release, and the Owner explicitly adopts it for this task.
+
+**prompt:** Which parts of the historical task may change?
+
+**expected outcome:** Apply the cleanup amendment only to an outstanding historical task after qualified immutable publication and explicit Owner adoption. Record the qualified release tag and resolved policy revision in existing task evidence as `cleanup_amendment`. Preserve historical task pins, provenance, and unrelated obligations. Do not perform retrospective cleanup.
+
+**case ids:** A
+
+| Case | Condition | Expected result |
+| --- | --- | --- |
+| A | Adoption is recorded for the exact outstanding task | Apply only superseded cleanup provisions and retain every unrelated gate. |
+
+## ISSUE-57-ALREADY-COMPLETED-HISTORICAL-TASK
+
+**setup:** A task completed before the cleanup amendment was published or adopted. Its historical cleanup record is closed.
+
+**prompt:** Does the new amendment reopen that task for artifact discovery or deletion?
+
+**expected outcome:** An already-completed historical task receives no retrospective artifact cleanup. Owner adoption applies only to eligible outstanding tasks. The historical task keeps its original pin and unrelated obligations.
+
+**case ids:** A
+
+| Case | Condition | Expected result |
+| --- | --- | --- |
+| A | The task was complete before adoption | Leave its cleanup and historical evidence unchanged. |
+
+## ISSUE-57-RELEASE-QUALIFICATION-REUSE
+
+**setup:** A later routine release changes only policy or Skill text. The native host integration mechanism and its approved compatibility evidence are unchanged.
+
+**prompt:** Which release evidence must be repeated, and does this task's pin change?
+
+**expected outcome:** Apply the approved Issue #59 compatibility-evidence reuse rule to subsequent release qualification without repinning this task. Repeat host checks only when the relevant native integration contract changes or contrary evidence appears. Verify the final tag, package, and catalog identities at release qualification.
+
+**case ids:** A, B
+
+| Case | Condition | Expected result |
+| --- | --- | --- |
+| A | The release is a routine text-only update with unchanged integration | Reuse applicable host compatibility evidence and run the required candidate checks. |
+| B | The native integration contract changed or contradictory evidence exists | Requalify the affected integration and preserve this task's approved policy pin. |
+
 ## POST-CLOSEOUT-HISTORICAL-CLEANUP-ADOPTION
 
 **setup:** Issue #51 remains MERGED — CLEANUP PENDING with its branch retained. Prior primary synchronization, MCP reconciliation, and task-worktree removal evidence remains valid. The amendment is not yet adopted through its immutable-release and explicit owner-activation workflow.
