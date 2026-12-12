@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import re
@@ -240,6 +241,324 @@ class WorkflowContractTests(unittest.TestCase):
             for required in contract["required"]:
                 with self.subTest(path=contract["path"], heading=contract["heading"], required=required):
                     self.assertIn(required.casefold(), section)
+
+    def test_worktree_enrollment_contract_fails_closed_across_policy_and_skills(self) -> None:
+        fixture = json.loads(
+            (ROOT / "tests" / "fixtures" / "workflow_contract.json").read_text()
+        )
+        contract = fixture["worktree_enrollment_contract"]
+        self.assertEqual(
+            set(contract["contract_requirements"]),
+            {
+                "applicable_enrollment_precedes_source_changes",
+                "manual_execution_is_default_until_runner_reliable",
+                "delegation_v3_prerequisites_are_independent",
+                "intended_orchestrator_connection_recognition",
+                "applicability_and_authorization_fail_closed",
+                "scoped_exceptions_do_not_waive_v3_or_inspection",
+                "actual_enrollment_history_drives_cleanup",
+                "historical_pins_and_prospective_adoption_are_preserved",
+                "native_compatibility_evidence_is_reused",
+            },
+        )
+        self.assertEqual(
+            set(contract["qualification_gates"]),
+            {
+                "baseline_and_candidate_identity",
+                "existing_deterministic_suites",
+                "isolated_behavioral_evaluations",
+                "independent_full_diff_review",
+                "correction_delta_review",
+                "direct_orchestrator_inspection",
+                "final_integration_context_ci",
+            },
+        )
+        self.assertEqual(
+            set(contract["release_gates"]),
+            {"immutable_release_identity", "conditional_affected_integration_compatibility"},
+        )
+        self.assertEqual(
+            set(contract["excluded_activities"]),
+            {
+                "unchanged_native_integration_requalification",
+                "live_production_registry_experiments",
+                "additional_l3_qualification",
+                "per_task_installation_attestations",
+                "exhaustive_scenario_harness_matrix",
+            },
+        )
+
+        for surface in contract["active_surfaces"]:
+            content = current_path(surface["path"]).read_text()
+            section = self._markdown_section(
+                content, surface["heading"], surface.get("end_heading")
+            )
+            for required in surface["required"]:
+                with self.subTest(path=surface["path"], required=required):
+                    self.assertIn(required.casefold(), section.casefold())
+            for forbidden in surface["forbidden"]:
+                with self.subTest(path=surface["path"], forbidden=forbidden):
+                    self.assertNotIn(forbidden.casefold(), section.casefold())
+
+        scenarios = contract["scenarios"]
+        self.assertEqual(len(scenarios), 10)
+        self.assertEqual(
+            len({scenario["id"] for scenario in scenarios}), len(scenarios)
+        )
+        expected_scenarios = {
+            "ORCHESTRATOR-MANUAL-ENROLLMENT-GATE",
+            "ORCHESTRATOR-ENROLLMENT-IDENTITY-REUSE",
+            "ORCHESTRATOR-ENROLLMENT-DISPOSITION",
+            "ENROLL-IDENTITY-AND-ADMIN-SAFETY",
+            "ENROLL-INTENDED-CONNECTION-RECOGNITION",
+            "ENROLL-UNCERTAIN-ATTEMPT-AND-EXCEPTION",
+            "ENROLL-APPLICABILITY-AND-AUTHORIZATION",
+            "ENROLL-MANUAL-EXECUTION-AND-V3",
+            "REVIEW-CANDIDATE-IDENTITY-ATTRIBUTION",
+            "REVIEW-ENROLLMENT-CLEANUP-HISTORY",
+        }
+        self.assertEqual({scenario["id"] for scenario in scenarios}, expected_scenarios)
+        covered = set()
+        covered_acceptance_criteria = set()
+        for scenario in scenarios:
+            content = current_path(scenario["path"]).read_text()
+            heading_lines = [
+                line[3:]
+                for line in content.splitlines()
+                if line.startswith(f"## {scenario['id']}:")
+            ]
+            with self.subTest(scenario=scenario["id"], heading="present exactly once"):
+                self.assertEqual(len(heading_lines), 1)
+            if len(heading_lines) != 1:
+                continue
+            heading = heading_lines[0]
+            section = self._markdown_heading_block(content, heading)
+            with self.subTest(scenario=scenario["id"]):
+                for label in ("Setup", "Prompt", "Expected outcome"):
+                    self.assertRegex(section, rf"(?m)^\*\*{label}:\*\* .+")
+                covers_line = next(
+                    (line for line in section.splitlines() if line.startswith("**Covers:**")),
+                    None,
+                )
+                self.assertEqual(
+                    covers_line, f"**Covers:** {', '.join(scenario['covers'])}"
+                )
+                covered_acceptance_criteria.update(scenario["covers"])
+                self.assertIn("**Behavioral coverage:**", section)
+                skill_hashes = re.findall(
+                    r"Skill SHA-256 `([^`]+)`", section
+                )
+                input_hashes = re.findall(
+                    r"Input SHA-256 `([^`]+)`", section
+                )
+                with self.subTest(scenario=scenario["id"], evidence="recorded Skill hash"):
+                    self.assertTrue(skill_hashes)
+                    for digest in skill_hashes:
+                        self.assertRegex(digest, r"\A[0-9a-f]{64}\Z")
+                with self.subTest(scenario=scenario["id"], evidence="frozen input hash"):
+                    self.assertTrue(input_hashes)
+                    for digest in input_hashes:
+                        self.assertRegex(digest, r"\A[0-9a-f]{64}\Z")
+                for behavior in scenario["behaviors"]:
+                    self.assertIn(behavior, section)
+                    covered.add(behavior)
+                record_fields = scenario.get(
+                    "record_fields", contract["default_record_fields"]
+                )
+                for label in record_fields:
+                    with self.subTest(scenario=scenario["id"], record_field=label):
+                        self.assertRegex(
+                            section,
+                            rf"(?m)^\*\*{re.escape(label)}:\*\* .+",
+                        )
+        self.assertEqual(
+            covered_acceptance_criteria,
+            {f"S{number}" for number in range(1, 13)},
+        )
+        self.assertEqual(
+            covered,
+            {
+                "applicable_manual_enrollment_gate",
+                "manual_execution_default",
+                "exact_entry_reuse",
+                "primary_root_not_substitute",
+                "conflicting_identity_blocks",
+                "read_only_planning",
+                "inapplicability_vs_unresolved_authorization",
+                "unsafe_registry_edit_blocks",
+                "intended_connection_recognition",
+                "activation_requirement_is_evidence_based",
+                "uncertain_attempt_blocks",
+                "scoped_manual_exception",
+                "exception_does_not_waive_v3_or_direct_inspection",
+                "affirmative_inapplicability",
+                "authoritative_task_denial",
+                "unresolved_evidence_blocks",
+                "deficient_plan_rejected",
+                "bounded_preplan_bootstrap",
+                "no_plan_handoff",
+                "v3_prerequisites_preserved",
+                "manual_mode_independent_of_v3_materialization",
+                "prefer_v3_materialization_when_authorized",
+                "permitted_manual_fallback_needs_no_new_handoff",
+                "explicit_v3_requirement_blocks_manual_fallback",
+                "manual_fallback_does_not_waive_enrollment",
+                "published_unpublished_identity_mismatch",
+                "inspection_attribution_is_accurate",
+                "unexpected_registration_overrides_history",
+                "credible_drift_invalidates_removal",
+            },
+        )
+
+        for historical in contract["historical_cases"]:
+            content = current_path(historical["path"]).read_text()
+            heading_lines = [
+                line[3:]
+                for line in content.splitlines()
+                if line == f"## {historical['id']}"
+                or line.startswith(f"## {historical['id']}:")
+            ]
+            with self.subTest(
+                scenario=historical["id"], heading="present exactly once"
+            ):
+                self.assertEqual(len(heading_lines), 1)
+            if len(heading_lines) != 1:
+                continue
+            heading = heading_lines[0]
+            scenario_start = content.find(f"## {heading}")
+            preface = "\n".join(content[:scenario_start].splitlines()[-8:])
+            section = self._markdown_heading_block(content, heading)
+            for required in historical.get("preface_required", []):
+                with self.subTest(scenario=historical["id"], required=required):
+                    self.assertIn(required.casefold(), preface.casefold())
+            for required in historical["scenario_required"]:
+                with self.subTest(scenario=historical["id"], required=required):
+                    self.assertIn(required.casefold(), section.casefold())
+
+        shared_pin_rule = (
+            "Historical policy-pin rule: Each historical case retains its original "
+            "inputs, expected outcomes, results, and evaluator identities under its "
+            "recorded handoff and policy pin. Issue #67's enrollment amendment applies "
+            "only to tasks that adopt it through a qualified immutable release and "
+            "explicit Owner adoption."
+        )
+        for path in {case["path"] for case in contract["historical_cases"]}:
+            with self.subTest(path=path, evidence="shared historical policy-pin rule"):
+                self.assertIn(shared_pin_rule, current_path(path).read_text())
+
+    def test_enrollment_evaluation_records_keep_exact_evidence_identity(self) -> None:
+        contract = json.loads(
+            (ROOT / "tests" / "fixtures" / "workflow_contract.json").read_text()
+        )["worktree_enrollment_contract"]
+        scenarios = {item["id"]: item for item in contract["scenarios"]}
+        # These pins protect the frozen inputs, decisions, and exact evaluator records.
+        # They do not tie a historical Skill digest to the current whole Skill file.
+        evidence_digests = {
+            "ENROLL-MANUAL-EXECUTION-AND-V3": (
+                "0110190d4b93c0de4aae414c13896756811a9d507748e5ae12bacbcc9e338e1b"
+            ),
+            "ORCHESTRATOR-MANUAL-ENROLLMENT-GATE": (
+                "54b8aeec7f0ed776404eb925b3a9102a13f9ffe162a34cab62e8dc446eaefc4d"
+            ),
+        }
+        for scenario_id, expected_digest in evidence_digests.items():
+            scenario = scenarios[scenario_id]
+            content = current_path(scenario["path"]).read_text()
+            heading = next(
+                line[3:]
+                for line in content.splitlines()
+                if line.startswith(f"## {scenario_id}:")
+            )
+            section = self._markdown_heading_block(content, heading)
+            frozen_record = "\n".join(
+                line for line in section.splitlines() if line.strip()
+            )
+            with self.subTest(scenario=scenario_id, evidence="exact evaluation identity"):
+                self.assertEqual(
+                    hashlib.sha256(frozen_record.encode()).hexdigest(), expected_digest
+                )
+
+    def test_routine_release_version_update_preserves_behavioral_evidence(self) -> None:
+        fixture = json.loads(
+            (ROOT / "tests" / "fixtures" / "workflow_contract.json").read_text()
+        )
+        contract = fixture["worktree_enrollment_contract"]
+        scenario = next(
+            item
+            for item in contract["scenarios"]
+            if item["id"] == "ENROLL-MANUAL-EXECUTION-AND-V3"
+        )
+        scenario_content = current_path(scenario["path"]).read_text()
+        heading = next(
+            line[3:]
+            for line in scenario_content.splitlines()
+            if line.startswith(f"## {scenario['id']}:")
+        )
+        section = self._markdown_heading_block(scenario_content, heading)
+        skill_hashes = re.findall(r"Skill SHA-256 \x60([^\x60]+)\x60", section)
+        input_hashes = re.findall(r"Input SHA-256 \x60([^\x60]+)\x60", section)
+        scenario_hashes = re.findall(
+            r"(?i)scenario setup/prompt SHA-256 .{0,20}([0-9a-f]{64})", section
+        )
+        self.assertTrue(skill_hashes)
+        self.assertTrue(input_hashes)
+        self.assertTrue(scenario_hashes)
+
+        skill = current_path(scenario["skill_path"]).read_bytes()
+        version_match = re.search(rb"Release SemVer: (\d+)\.(\d+)\.(\d+)", skill)
+        reference_match = re.search(
+            rb"https://github\.com/danielbyon/development-process/blob/v(\d+\.\d+\.\d+)/docs/PROCESS\.md",
+            skill,
+        )
+        self.assertIsNotNone(version_match)
+        self.assertIsNotNone(reference_match)
+        assert version_match is not None and reference_match is not None
+
+        def bump_patch(version: bytes) -> bytes:
+            major, minor, patch = (int(part) for part in version.split(b"."))
+            return f"{major}.{minor}.{patch + 1}".encode()
+
+        metadata_updates = (
+            (
+                version_match.group(0),
+                b"Release SemVer: " + bump_patch(b".".join(version_match.groups())),
+            ),
+            (
+                reference_match.group(0),
+                reference_match.group(0).replace(
+                    b"v" + reference_match.group(1),
+                    b"v" + bump_patch(reference_match.group(1)),
+                    1,
+                ),
+            ),
+        )
+        surfaces = [
+            item
+            for item in contract["active_surfaces"]
+            if item["path"] == scenario["skill_path"]
+        ]
+        self.assertTrue(surfaces)
+        original_sections = [
+            self._markdown_section(
+                skill.decode(), item["heading"], item.get("end_heading")
+            )
+            for item in surfaces
+        ]
+        recorded_skill_hash = skill_hashes[-1]
+        for old, new in metadata_updates:
+            updated_skill = skill.replace(old, new, 1)
+            self.assertNotEqual(hashlib.sha256(skill).digest(), hashlib.sha256(updated_skill).digest())
+            updated_sections = [
+                self._markdown_section(
+                    updated_skill.decode(), item["heading"], item.get("end_heading")
+                )
+                for item in surfaces
+            ]
+            self.assertEqual(updated_sections, original_sections)
+            self.assertNotEqual(hashlib.sha256(updated_skill).hexdigest(), recorded_skill_hash)
+
+        for digest in (*skill_hashes, *input_hashes, *scenario_hashes):
+            self.assertRegex(digest, r"\A[0-9a-f]{64}\Z")
 
     def test_policy_sections_preserve_workflow_and_distribution_obligations(self) -> None:
         fixture = json.loads(

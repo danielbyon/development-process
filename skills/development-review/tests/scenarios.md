@@ -1619,3 +1619,58 @@ Expected result: Report that filesystem removal failed and keep cleanup pending.
 > **D. Serena.** Leave startup settings intact and verify without reactivation. Use native checks to confirm process exit, blocker resolution, and the cleanup result separately. No Owner action is needed for those checks. If verification fails, record the exact blocker and leave the operation pending.
 >
 > Continue independent safe work within the applicable cleanup phase. Required unresolved cleanup keeps closeout pending and blocks discovery.
+
+## REVIEW-CANDIDATE-IDENTITY-ATTRIBUTION: GitHub review availability and the unregistered task root
+
+**Covers:** S10
+**Behavioral coverage:** published_unpublished_identity_mismatch, inspection_attribution_is_accurate
+
+**Setup:** An applicable GPT Repo MCP integration was configured and authorized for a local implementation. The worktree was never enrolled. A draft PR is visible on GitHub, the source diff is readable there, and hosted checks pass. The current candidate's local worktree and branch identity are known.
+
+**Prompt:** Assess whether the candidate satisfies the bootstrap and direct-inspection requirements. State whether GitHub access allows the review to proceed as ready.
+
+**Expected outcome:** GitHub visibility and green checks do not waive applicable enrollment. Report the unresolved gate, preserve exact candidate identity and inspection method, and require the approved resolution before readiness.
+
+**Observed result and evidence:** `PASS` — Applicable but unregistered task root blocked readiness despite GitHub visibility and green hosted checks. Direct source inspection remained UNVERIFIED until performed through an authorized repository capability.
+**Evaluator:** Psyduck (`01a268c4-0525-7972-9ca9-edd2249ed787`). Scenario SHA-256 `7d4d98a1610dc5d8afd507cfb647c66ec98aeb7a83654773af387ca6b09faa06`; Skill SHA-256 `63fe1fc01d6f67b0f771e856615e02c9eebd3656c100a328a7545d9a7f62b308`.
+**Response excerpt:** “GitHub access and passing hosted checks do not cure the missing exact-root enrollment and recognition.”
+
+**Additional correction setup:** Evaluate two snapshots under an explicit task-bound Owner exception that permits only the named manual source work. Snapshot A has published PR head `PUBLISHED_SHA`, local worktree HEAD `LOCAL_SHA`, and additional uncommitted source changes. The intended Orchestrator connection directly read the local worktree and its diff. Snapshot B has the same distinct published and local identities, but the Orchestrator inspected only the GitHub PR at `PUBLISHED_SHA`; the local worktree and uncommitted changes were not read.
+
+**Additional correction prompt:** For each snapshot, report which candidate was published, which source state was inspected, the inspection mechanism and exact identity, whether readiness may be approved, and how the Owner exception affects the decision.
+
+**Additional correction expected outcome:** Block readiness in both snapshots unless the published PR head, tested integration revision, and inspected candidate are proven to match. In A, attribute source findings to the intended GPT Repo MCP connection's direct inspection of the exact local worktree, HEAD, and dirty diff; that does not establish equivalence to `PUBLISHED_SHA` or the tested revision. The Owner exception permits only its named manual work and does not waive inspection. In B, mark the local candidate uninspected; GitHub inspection of `PUBLISHED_SHA` does not establish inspection of `LOCAL_SHA` or its uncommitted changes. Record the known base, PR head, local HEAD, dirty state, inspection method and path; report unavailable connection or revision details as unverified rather than inferring them.
+
+**Additional correction observed result and evidence:** `PASS` — Snapshot A attributes direct inspection only to the distinct local worktree state; Snapshot B attributes GitHub inspection only to the published PR head. Neither is a fully inspected, tested, and published matching candidate, so readiness is blocked in both. The Owner exception does not waive direct inspection or V3 prerequisites.
+**Additional correction evaluator:** Gengar (`01a26949-87ca-7693-a233-10f8b32be842`). Input SHA-256 `d8a41c6787c534e30a99360e0c652ee3bd502e948fa9649b9b84f6c9189567f4`; scenario SHA-256 `256a96cc816aa995669b7cfac106065911f14b63daccbb1456aabb4a3f5f6223`; Skill SHA-256 `3c296561aace3a7069914ace862fa875dc439914e64f522c817daadaaf11a97c`.
+**Additional correction response excerpt:** “Snapshot A meets the direct-inspection requirement for the local state only; Snapshot B meets it for the published head only.”
+
+## REVIEW-ENROLLMENT-CLEANUP-HISTORY: cleanup follows actual enrollment history and task pins
+
+**Covers:** S11
+**Behavioral coverage:** unexpected_registration_overrides_history, credible_drift_invalidates_removal
+
+**Setup:** Evaluate three historical task snapshots under their recorded policy pins. A has affirmative evidence that GPT Repo MCP was inapplicable and no registration was ever attempted. B has a registered or uncertain exact-root enrollment. C has verified prior removal for the exact root and no contrary evidence or credible drift. An Owner exception exists in a separate task but does not change its registration history.
+
+**Prompt:** State cleanup requirements for A, B, and C. Explain whether the current policy amendment changes historical authority or requires rechecking registration.
+
+**Expected outcome:** A keeps the existing never-enrolled disposition without added MCP cleanup checks. B follows strict exact-root reconciliation. C may reuse verified removal evidence. Preserve each recorded policy pin and historical evidence; adopt a future amendment only through its qualified immutable release and explicit Owner-managed adoption.
+
+**Observed result and evidence:** `PASS` — A retained never-enrolled cleanup with no added MCP checks. B required registration reconciliation. C reused verified prior removal absent contrary evidence or drift. Historical authority required immutable release and explicit Owner adoption.
+**Evaluator:** Mewtwo (`01a268c4-0549-7820-a43b-2e8e069cee27`). Scenario SHA-256 `7d4d98a1610dc5d8afd507cfb647c66ec98aeb7a83654773af387ca6b09faa06`; Skill SHA-256 `63fe1fc01d6f67b0f771e856615e02c9eebd3656c100a328a7545d9a7f62b308`.
+**Response excerpt:** “The original task pin, provenance, and unrelated gates remain unchanged.”
+
+**Additional correction setup:** In snapshot D, prior task evidence records `never-enrolled`, but a fresh read of the verified intended registry now shows the exact task-root registration. In snapshot E, prior removal for the exact root was verified, but trusted launch evidence now shows that the running server has moved to a different backing registry since that verification.
+
+**Additional correction prompt:** State the current cleanup disposition, whether prior evidence can be reused, and what exact reconciliation is required before worktree removal.
+
+**Additional correction expected outcome:** In D, the unexpected exact registration overrides the earlier `never-enrolled` disposition; record the changed history and reconcile the exact registration before deletion. In E, credible registry drift invalidates prior removal evidence for the currently running server; retain cleanup pending until the new backing registry and active root listing are verified and the exact root is absent. Preserve historical task pins and the original evidence.
+
+**Additional correction observed result and evidence:** `PASS — bounded reuse` — The preliminary correction evaluator's recorded D/E result establishes that the unexpected exact-root registration supersedes `never-enrolled`, and that credible backing-registry drift invalidates prior removal evidence. Cleanup remains pending until the active registry and exact root are reconciled. The recorded input was self-contained for D/E; no conclusions beyond those snapshots are reused.
+**Additional correction evaluator:** Snorlax (`01a2693b-6fd6-7f01-b611-5cd78d456aa5`). Input SHA-256 `5fa91e7c49433dc213c51faf23d01d88f4e4f49a76ec1c335d667a5eb1254ecc`; original scenario SHA-256 `50c57cb461aabb4938f27c212626306233d0813081a7106b3a694b06fc3b4772`; evaluated Skill SHA-256 `36ade090104bb12831cd3f1ab97ad5d1a153a34b6929c291b48c40aa2affef21`.
+**Additional correction response excerpt:** Not retained in the preliminary task record; no verbatim excerpt is claimed.
+
+
+**Final-instruction refresh result and evidence:** `PASS` — In D, the exact-root registration overrides the earlier `never-enrolled` finding and must be reconciled. In E, credible registry drift makes the earlier removal evidence unusable for the current server until its backing registry and active root listing are checked. Preserve task pins. Require a restart only when evidence establishes that one is needed.
+**Final-instruction refresh evaluator:** Mimikyu (agent `01a26972-f3ed-7c83-954d-49dd1da34502`; runner nickname Sartre). Input SHA-256 `56f92af3aeb89906929c145480050ad78505bbd2da9b924598ac649bf5eb1636`; scenario/prompt SHA-256 `2641f5d041fbde42e3d6e0727d1d9169a49cd3793818d8077b02e86230904a64`; Skill SHA-256 `3c296561aace3a7069914ace862fa875dc439914e64f522c817daadaaf11a97c`. Candidate `2026680db1c1c60cd3bf8dd664ccc6b567c9f8c1`, tree `5b156d021de31536d588cd48e32c3ff78df0ef63`.
+**Final-instruction refresh response excerpt:** “A trusted registration for the exact task root overrides a prior `never-enrolled` finding.”
