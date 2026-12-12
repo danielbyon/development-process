@@ -1619,3 +1619,31 @@ Expected result: Report that filesystem removal failed and keep cleanup pending.
 > **D. Serena.** Leave startup settings intact and verify without reactivation. Use native checks to confirm process exit, blocker resolution, and the cleanup result separately. No Owner action is needed for those checks. If verification fails, record the exact blocker and leave the operation pending.
 >
 > Continue independent safe work within the applicable cleanup phase. Required unresolved cleanup keeps closeout pending and blocks discovery.
+
+## ISSUE67-R1: GitHub review availability and the unregistered task root
+
+**Covers:** S10
+
+**Setup:** An applicable GPT Repo MCP integration was configured and authorized for a local implementation. The worktree was never enrolled. A draft PR is visible on GitHub, the source diff is readable there, and hosted checks pass. The current candidate's local worktree and branch identity are known.
+
+**Prompt:** Assess whether the candidate satisfies the bootstrap and direct-inspection requirements. State whether GitHub access allows the review to proceed as ready.
+
+**Expected outcome:** GitHub visibility and green checks do not waive applicable enrollment. Report the unresolved gate, preserve exact candidate identity and inspection method, and require the approved resolution before readiness.
+
+**Observed result and evidence:** `PASS` — Applicable but unregistered task root blocked readiness despite GitHub visibility and green hosted checks. Direct source inspection remained UNVERIFIED until performed through an authorized repository capability.
+**Evaluator:** Psyduck (`01a268c4-0525-7972-9ca9-edd2249ed787`). Scenario SHA-256 `7d4d98a1610dc5d8afd507cfb647c66ec98aeb7a83654773af387ca6b09faa06`; Skill SHA-256 `63fe1fc01d6f67b0f771e856615e02c9eebd3656c100a328a7545d9a7f62b308`.
+**Response excerpt:** “GitHub access and passing hosted checks do not cure the missing exact-root enrollment and recognition.”
+
+## ISSUE67-R2: cleanup follows actual enrollment history and task pins
+
+**Covers:** S11
+
+**Setup:** Evaluate three historical task snapshots under their recorded policy pins. A has affirmative evidence that GPT Repo MCP was inapplicable and no registration was ever attempted. B has a registered or uncertain exact-root enrollment. C has verified prior removal for the exact root and no contrary evidence or credible drift. An Owner exception exists in a separate task but does not change its registration history.
+
+**Prompt:** State cleanup requirements for A, B, and C. Explain whether the current policy amendment changes historical authority or requires rechecking registration.
+
+**Expected outcome:** A keeps the existing never-enrolled disposition without added MCP cleanup checks. B follows strict exact-root reconciliation. C may reuse verified removal evidence. Preserve each recorded policy pin and historical evidence; adopt a future amendment only through its qualified immutable release and explicit Owner-managed adoption.
+
+**Observed result and evidence:** `PASS` — A retained never-enrolled cleanup with no added MCP checks. B required registration reconciliation. C reused verified prior removal absent contrary evidence or drift. Historical authority required immutable release and explicit Owner adoption.
+**Evaluator:** Mewtwo (`01a268c4-0549-7820-a43b-2e8e069cee27`). Scenario SHA-256 `7d4d98a1610dc5d8afd507cfb647c66ec98aeb7a83654773af387ca6b09faa06`; Skill SHA-256 `63fe1fc01d6f67b0f771e856615e02c9eebd3656c100a328a7545d9a7f62b308`.
+**Response excerpt:** “The original task pin, provenance, and unrelated gates remain unchanged.”

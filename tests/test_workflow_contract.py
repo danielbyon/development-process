@@ -241,6 +241,94 @@ class WorkflowContractTests(unittest.TestCase):
                 with self.subTest(path=contract["path"], heading=contract["heading"], required=required):
                     self.assertIn(required.casefold(), section)
 
+    def test_issue_67_enrollment_contract_fails_closed_across_policy_and_skills(self) -> None:
+        fixture = json.loads(
+            (ROOT / "tests" / "fixtures" / "workflow_contract.json").read_text()
+        )
+        contract = fixture["mcp_enrollment_contract"]
+        self.assertEqual(
+            set(contract["acceptance_criteria"]),
+            {f"AC{number}" for number in range(1, 15)},
+        )
+        self.assertEqual(
+            set(contract["qualification_obligations"]),
+            {f"Q{number}" for number in range(1, 15)},
+        )
+        self.assertEqual(set(contract["release_obligations"]), {"Q15", "Q16"})
+        self.assertEqual(set(contract["exclusions"]), {"Q17", "Q18"})
+
+        for surface in contract["active_surfaces"]:
+            content = current_path(surface["path"]).read_text()
+            section = self._markdown_section(
+                content, surface["heading"], surface.get("end_heading")
+            )
+            for required in surface["required"]:
+                with self.subTest(path=surface["path"], required=required):
+                    self.assertIn(required.casefold(), section.casefold())
+            for forbidden in surface["forbidden"]:
+                with self.subTest(path=surface["path"], forbidden=forbidden):
+                    self.assertNotIn(forbidden.casefold(), section.casefold())
+
+        scenarios = contract["scenarios"]
+        self.assertEqual(len(scenarios), 10)
+        self.assertEqual(
+            len({scenario["id"] for scenario in scenarios}), len(scenarios)
+        )
+        covered = set()
+        for scenario in scenarios:
+            content = current_path(scenario["path"]).read_text()
+            heading_lines = [
+                line[3:]
+                for line in content.splitlines()
+                if line.startswith(f"## {scenario['id']}:")
+            ]
+            with self.subTest(scenario=scenario["id"], heading="present exactly once"):
+                self.assertEqual(len(heading_lines), 1)
+            if len(heading_lines) != 1:
+                continue
+            heading = heading_lines[0]
+            section = self._markdown_heading_block(content, heading)
+            with self.subTest(scenario=scenario["id"]):
+                for label in ("Setup", "Prompt", "Expected outcome"):
+                    self.assertRegex(section, rf"(?m)^\*\*{label}:\*\* .+")
+                self.assertIn("**Covers:**", section)
+                for obligation in scenario["covers"]:
+                    self.assertIn(obligation, section)
+                    covered.add(obligation)
+                record_fields = scenario.get(
+                    "record_fields", contract["default_record_fields"]
+                )
+                for label in record_fields:
+                    with self.subTest(scenario=scenario["id"], record_field=label):
+                        self.assertRegex(
+                            section,
+                            rf"(?m)^\*\*{re.escape(label)}:\*\* .+",
+                        )
+        self.assertEqual(covered, {f"S{number}" for number in range(1, 13)})
+
+        for historical in contract["historical_scenarios"]:
+            content = current_path(historical["path"]).read_text()
+            preface = content.partition(f"## {historical['id']}:")[0]
+            heading_lines = [
+                line[3:]
+                for line in content.splitlines()
+                if line.startswith(f"## {historical['id']}:")
+            ]
+            with self.subTest(
+                scenario=historical["id"], heading="present exactly once"
+            ):
+                self.assertEqual(len(heading_lines), 1)
+            if len(heading_lines) != 1:
+                continue
+            heading = heading_lines[0]
+            section = self._markdown_heading_block(content, heading)
+            for required in historical["preface_required"]:
+                with self.subTest(scenario=historical["id"], required=required):
+                    self.assertIn(required.casefold(), preface.casefold())
+            for required in historical["scenario_required"]:
+                with self.subTest(scenario=historical["id"], required=required):
+                    self.assertIn(required.casefold(), section.casefold())
+
     def test_policy_sections_preserve_workflow_and_distribution_obligations(self) -> None:
         fixture = json.loads(
             (ROOT / "tests" / "fixtures" / "workflow_contract.json").read_text()

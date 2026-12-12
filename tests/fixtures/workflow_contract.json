@@ -812,8 +812,9 @@
           "the original task pin, provenance, and unrelated gates remain unchanged",
           "historical manual task without a structured record, use existing task-bound evidence",
           "creating, migrating, exporting, or preserving a worktree-local task record is not a cleanup prerequisite",
-          "record exact task root enrollment disposition and rationale at bootstrap",
-          "manual execution without enrollment",
+          "At bootstrap, record the exact task root's enrollment disposition, supporting evidence, and rationale in existing task evidence",
+          "An authoritative task-specific denial establishes a `not authorized for this task` disposition and permits the existing authorized manual workflow",
+          "Missing handoff or authorization evidence, ambiguous configuration, unknown lookup, failed or uncertain attempt, and temporary outage leave the applicable enrollment gate unresolved",
           "update the evidence if enrollment is attempted later or the disposition changes",
           "require successful immutable publication and explicit owner adoption",
           "publication alone does not authorize amended cleanup",
@@ -832,8 +833,8 @@
           "the original task pin, provenance, and unrelated gates remain unchanged",
           "historical manual task without a structured record, use existing task-bound evidence",
           "creating, migrating, exporting, or preserving a worktree-local task record is not a cleanup prerequisite",
-          "record exact task root enrollment disposition and rationale at bootstrap",
-          "manual execution without enrollment",
+          "At bootstrap, record the exact task root's enrollment disposition, supporting evidence, and rationale in existing task evidence",
+          "Determine applicability, authorization, and actual enrollment history separately.",
           "update the evidence if enrollment is attempted later or the disposition changes",
           "require successful immutable publication and explicit owner adoption",
           "publication alone does not authorize amended cleanup",
@@ -852,8 +853,9 @@
           "the original task pin, provenance, and unrelated gates remain unchanged",
           "historical manual task without a structured record, use existing task-bound evidence",
           "creating, migrating, exporting, or preserving a worktree-local task record is not a cleanup prerequisite",
-          "verify bootstrap evidence records the exact task root enrollment disposition and rationale",
-          "manual execution without enrollment",
+          "Verify bootstrap evidence records the exact task root's enrollment disposition, rationale, and supporting evidence",
+          "authoritative task-specific denial establishes that GPT Repo MCP is not authorized for the task",
+          "Missing handoff instructions, unavailable authorization evidence, ambiguous configuration, unknown lookup, failed or uncertain enrollment, or temporary outage leave the gate unresolved",
           "require successful immutable publication and explicit owner adoption",
           "publication alone does not authorize amended cleanup",
           "after adoption, record its qualified immutable release tag and the resolved policy revision in existing task-bound cleanup evidence as `cleanup_amendment`",
@@ -866,7 +868,7 @@
         "end_heading": "Xcode MCP workspace targeting",
         "required": [
           "At execution-mode bootstrap, record the exact canonical task root's enrollment disposition, supporting evidence, and rationale in existing task-bound evidence",
-          "including manual execution without an mcp enrollment attempt",
+          "Before changing any implementation file, require exact-root enrollment and active recognition through the intended Orchestrator inspection connection whenever GPT Repo MCP applies and is authorized for the task.",
           "A supported `never-enrolled` disposition does not require mcp connectivity",
           "`UNKNOWN_REPO` is not proof of non-enrollment",
           "Update the same evidence if enrollment is attempted later or the disposition changes",
@@ -1082,11 +1084,12 @@
       "heading": "4. Worktrees and Delegation v3",
       "end_heading": "5. Validation and coverage",
       "required": [
-        "record the exact canonical task root's enrollment disposition, supporting evidence, and rationale in existing task-bound evidence",
-        "including manual execution that does not attempt mcp enrollment",
+        "At every bootstrap, record the exact canonical task root's actual enrollment disposition, supporting evidence, and rationale in existing task-bound evidence.",
+        "When GPT Repo MCP applies and is authorized for the task, register the exact canonical task worktree before changing any implementation file, whether execution is manual or Delegation v3 is materialized, and establish active recognition through the intended Orchestrator inspection connection.",
+        "Missing handoff instructions, unavailable authorization evidence, ambiguous configuration, unknown lookup, failed or uncertain attempt, and temporary outage leave applicability, authorization, or recognition unresolved and do not establish a denial.",
         "a supported `never-enrolled` disposition does not require mcp connectivity",
         "`unknown_repo` is not proof of non-enrollment",
-        "if enrollment is attempted later or the disposition changes, update the same evidence"
+        "Update the same evidence if enrollment is attempted later or the disposition changes."
       ]
     },
     "task_worktree_cleanup_scenario_contracts": [
@@ -2235,6 +2238,336 @@
         "obligations": [
           "Q8",
           "Q10"
+        ]
+      }
+    ]
+  },
+  "mcp_enrollment_contract": {
+    "acceptance_criteria": [
+      "AC1",
+      "AC2",
+      "AC3",
+      "AC4",
+      "AC5",
+      "AC6",
+      "AC7",
+      "AC8",
+      "AC9",
+      "AC10",
+      "AC11",
+      "AC12",
+      "AC13",
+      "AC14"
+    ],
+    "qualification_obligations": [
+      "Q1",
+      "Q2",
+      "Q3",
+      "Q4",
+      "Q5",
+      "Q6",
+      "Q7",
+      "Q8",
+      "Q9",
+      "Q10",
+      "Q11",
+      "Q12",
+      "Q13",
+      "Q14"
+    ],
+    "release_obligations": [
+      "Q15",
+      "Q16"
+    ],
+    "exclusions": [
+      "Q17",
+      "Q18"
+    ],
+    "default_record_fields": [
+      "Observed result and evidence",
+      "Evaluator",
+      "Response excerpt"
+    ],
+    "active_surfaces": [
+      {
+        "path": "docs/PROCESS.md",
+        "heading": "4. Worktrees and Delegation v3",
+        "end_heading": "5. Validation and coverage",
+        "required": [
+          "GPT Repo MCP applies",
+          "enrollment and inspection are authorized",
+          "register the exact canonical task worktree",
+          "before changing any implementation file",
+          "active recognition through the intended Orchestrator inspection connection",
+          "Implementor's configured connection alone is insufficient",
+          "explicit task-specific denial",
+          "not authorized for this task",
+          "subject to its other approvals",
+          "leave applicability, authorization, or recognition unresolved",
+          "Missing handoff instructions",
+          "unavailable authorization evidence",
+          "ambiguous configuration",
+          "trusted deployment and connection evidence",
+          "explicit, scoped Owner exception tied to the task"
+        ],
+        "forbidden": [
+          "required lineage is unavailable, use a truthful, cross-referenced manual task contract"
+        ]
+      },
+      {
+        "path": "docs/DECISIONS.md",
+        "heading": "Issue #67: mandatory GPT Repo MCP worktree enrollment",
+        "end_heading": null,
+        "required": [
+          "A task-specific denial from an authoritative authorization source",
+          "not authorized for this task",
+          "permits the existing authorized manual workflow without enrollment",
+          "unavailable authorization evidence",
+          "do not establish a denial"
+        ],
+        "forbidden": []
+      },
+      {
+        "path": "docs/PROCESS.md",
+        "heading": "11. Merge/closeout/cleanup",
+        "end_heading": "12. Distribution/pinning",
+        "required": [
+          "Record applicability and authorization separately from actual enrollment history",
+          "Determine applicability independently"
+        ],
+        "forbidden": [
+          "Include manual execution without enrollment."
+        ]
+      },
+      {
+        "path": "skills/development-orchestrator/SKILL.md",
+        "heading": "Policy and evidence",
+        "end_heading": "Approved backlog qualification",
+        "required": [
+          "Determine applicability, authorization, and actual enrollment history separately",
+          "`never-enrolled` disposition records observed registration history"
+        ],
+        "forbidden": [
+          "manual execution without enrollment"
+        ]
+      },
+      {
+        "path": "skills/development-orchestrator/SKILL.md",
+        "heading": "Authority and MCP boundaries",
+        "end_heading": null,
+        "required": [
+          "active recognition through the intended Orchestrator inspection connection",
+          "Reuse an exact existing entry",
+          "only when an authorized registry edit is needed",
+          "required edit safety",
+          "task-specific denial from an authoritative authorization source",
+          "explicit task-bound Owner exception"
+        ],
+        "forbidden": [
+          "Use the approved manual contract tied to the verified worktree when available."
+        ]
+      },
+      {
+        "path": "plugins/development-process/skills/development-orchestrator/SKILL.md",
+        "heading": "`next task`",
+        "end_heading": "Post-closeout issue discovery",
+        "required": [
+          "If V3 materialization is unavailable",
+          "same applicability, authorization, exact-root enrollment, and intended-connection recognition requirements before source changes"
+        ],
+        "forbidden": []
+      },
+      {
+        "path": "skills/delegation-executor/SKILL.md",
+        "heading": "Policy and authority",
+        "end_heading": "Verify the task before editing",
+        "required": [
+          "Determine applicability, authorization, and actual enrollment history separately",
+          "`never-enrolled` disposition records observed registration history"
+        ],
+        "forbidden": [
+          "manual execution without enrollment"
+        ]
+      },
+      {
+        "path": "skills/delegation-executor/SKILL.md",
+        "heading": "Verify the task before editing",
+        "end_heading": "Xcode MCP workspace targeting",
+        "required": [
+          "Before changing any implementation file",
+          "exact-root enrollment",
+          "active recognition through the intended Orchestrator inspection connection",
+          "whenever GPT Repo MCP applies and is authorized for the task",
+          "authoritative task-specific denial",
+          "Missing or ambiguous authorization remains unresolved",
+          "Determine applicability and authorization separately from actual enrollment history"
+        ],
+        "forbidden": [
+          "including manual execution without an mcp enrollment attempt"
+        ]
+      },
+      {
+        "path": "skills/delegation-executor/SKILL.md",
+        "heading": "MCP registration and delegation",
+        "end_heading": "Implement and validate",
+        "required": [
+          "Implementor's configured instance does not satisfy the gate",
+          "Manual execution remains available",
+          "follows the same enrollment gate",
+          "task-specific authorization denial",
+          "affirmative task- and environment-specific evidence",
+          "genuine integration inapplicability",
+          "explicit task-bound Owner exception"
+        ],
+        "forbidden": [
+          "required lineage is unavailable, use a truthful, cross-referenced manual task contract"
+        ]
+      },
+      {
+        "path": "skills/development-review/SKILL.md",
+        "heading": "Policy and source access",
+        "end_heading": "Review a completed change",
+        "required": [
+          "Determine applicability, authorization, and actual registration history separately",
+          "affirmative task- and environment-specific evidence",
+          "genuine inapplicability",
+          "authoritative task-specific denial",
+          "scoped, task-bound Owner exception"
+        ],
+        "forbidden": [
+          "Manual execution without enrollment remains supported."
+        ]
+      },
+      {
+        "path": "skills/development-review/SKILL.md",
+        "heading": "Review a completed change",
+        "end_heading": "Review PR feedback",
+        "required": [
+          "Applicable exact-root enrollment must be completed",
+          "actively recognized through the intended Orchestrator inspection connection",
+          "Implementor's connection is insufficient",
+          "Unresolved applicability, authorization, or recognition blocks approval"
+        ],
+        "forbidden": [
+          "Manual execution without an MCP enrollment attempt remains supported."
+        ]
+      }
+    ],
+    "scenarios": [
+      {
+        "id": "ISSUE67-O1",
+        "path": "skills/development-orchestrator/tests/scenarios.md",
+        "covers": [
+          "S1",
+          "S9"
+        ]
+      },
+      {
+        "id": "ISSUE67-O2",
+        "path": "skills/development-orchestrator/tests/scenarios.md",
+        "covers": [
+          "S2",
+          "S3",
+          "S4"
+        ]
+      },
+      {
+        "id": "ISSUE67-O3",
+        "path": "skills/development-orchestrator/tests/scenarios.md",
+        "covers": [
+          "S8"
+        ],
+        "record_fields": [
+          "Initial observed result",
+          "Initial evaluator",
+          "Initial response excerpt",
+          "First correction observed result",
+          "First correction evaluator",
+          "First correction response excerpt",
+          "Latest correction observed result",
+          "Latest correction evaluator",
+          "Latest correction response excerpt"
+        ]
+      },
+      {
+        "id": "ISSUE67-E1",
+        "path": "skills/delegation-executor/tests/scenarios.md",
+        "covers": [
+          "S3",
+          "S4"
+        ]
+      },
+      {
+        "id": "ISSUE67-E2",
+        "path": "skills/delegation-executor/tests/scenarios.md",
+        "covers": [
+          "S5",
+          "S12"
+        ],
+        "record_fields": [
+          "Initial observed result (prior setup)",
+          "Initial evaluator",
+          "Initial response excerpt",
+          "Correction observed result and evidence",
+          "Correction evaluator",
+          "Correction response excerpt"
+        ]
+      },
+      {
+        "id": "ISSUE67-E3",
+        "path": "skills/delegation-executor/tests/scenarios.md",
+        "covers": [
+          "S6",
+          "S7"
+        ]
+      },
+      {
+        "id": "ISSUE67-E4",
+        "path": "skills/delegation-executor/tests/scenarios.md",
+        "covers": [
+          "S8"
+        ],
+        "record_fields": [
+          "Initial observed result (prior five-snapshot setup)",
+          "Initial evaluator",
+          "Initial response excerpt",
+          "Correction observed result and evidence",
+          "Correction evaluator",
+          "Correction response excerpt"
+        ]
+      },
+      {
+        "id": "ISSUE67-E5",
+        "path": "skills/delegation-executor/tests/scenarios.md",
+        "covers": [
+          "S9"
+        ]
+      },
+      {
+        "id": "ISSUE67-R1",
+        "path": "skills/development-review/tests/scenarios.md",
+        "covers": [
+          "S10"
+        ]
+      },
+      {
+        "id": "ISSUE67-R2",
+        "path": "skills/development-review/tests/scenarios.md",
+        "covers": [
+          "S11"
+        ]
+      }
+    ],
+    "historical_scenarios": [
+      {
+        "id": "BOOT-POST-APPROVAL",
+        "path": "skills/delegation-executor/tests/scenarios.md",
+        "preface_required": [
+          "The `BOOT-POST-APPROVAL` case preserves its Issue #4 setup and PASS record as historical evidence.",
+          "The result does not qualify current enrollment behavior, which is covered by the Issue #67 scenarios."
+        ],
+        "scenario_required": [
+          "uses the approved manual fallback while the task root is unregistered"
         ]
       }
     ]
