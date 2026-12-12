@@ -2376,16 +2376,19 @@
           "ambiguous configuration",
           "trusted deployment and connection evidence",
           "explicit, scoped Owner exception tied to the task",
-          "Manual execution is the default until the approved queued runner's reliability has been established.",
-          "Use Delegation v3 only when the approved plan or handoff selects it",
           "authorized administration capability for the verified registry",
           "An enrollment exception does not satisfy or waive Delegation v3's separate registration",
-          "Do not silently substitute manual execution.",
-          "The authorization denial is a separate disposition"
+          "The authorization denial is a separate disposition",
+          "Manual execution remains the default until the approved queued runner's reliability has been established, including when native Delegation v3 task materialization is used.",
+          "Execution mode, V3 materialization, and worktree enrollment are separate decisions.",
+          "Prefer native Delegation v3 materialization bound to the actual task worktree",
+          "Use native corrective lineage where supported.",
+          "Do not require a new handoff approval for a fallback already permitted by the approved task.",
+          "The fallback does not waive applicable enrollment or an explicitly required V3 materialization or lineage obligation.",
+          "An enrollment exception, authorization denial, inapplicability disposition, or recognition through another connection does not satisfy or waive a V3 prerequisite."
         ],
         "forbidden": [
           "required lineage is unavailable, use a truthful, cross-referenced manual task contract",
-          "Prefer Delegation v3 bound to the actual worktree when its prerequisites are met.",
           "genuine inapplicability, including an established task-specific authorization denial"
         ]
       },
@@ -2457,17 +2460,18 @@
         "heading": "`next task`",
         "end_heading": "Post-closeout issue discovery",
         "required": [
-          "Manual execution by default until the approved queued runner's reliability has been established.",
-          "Manual execution still follows the applicable exact-root enrollment and intended-connection recognition gate",
-          "Use manual execution by default until the approved queued runner's reliability has been established.",
-          "Use Delegation v3 only when selected by the approved plan or handoff",
-          "An enrollment exception, authorization denial, inapplicability disposition, or recognition through another connection does not satisfy or waive any V3 prerequisite or change a V3-selected mode.",
           "Reject a deficient technical plan and return it for correction.",
           "issue a no-plan handoff only after the Owner approves the assurance contract and the accepted scope and source state are verified",
           "pre-plan bootstrap is limited to worktree and branch isolation plus identity and applicability, authorization, registration, and recognition evidence",
           "grants no source-edit or implementation authority",
-          "An enrollment exception, authorization denial, inapplicability disposition, or recognition through another connection does not satisfy or waive any V3 prerequisite or change a V3-selected mode.",
-          "an approved handoff change selecting manual execution is required before proceeding manually"
+          "Manual execution remains the default until the approved queued runner's reliability has been established, including when native Delegation v3 task materialization is used.",
+          "Execution mode, V3 materialization, and worktree enrollment are separate decisions.",
+          "Prefer native Delegation v3 materialization bound to the actual task worktree",
+          "Use native corrective lineage where supported.",
+          "Do not require a new handoff approval for a fallback already permitted by the approved task.",
+          "The fallback does not waive applicable enrollment or an explicitly required V3 materialization or lineage obligation.",
+          "An enrollment exception, authorization denial, inapplicability disposition, or recognition through another connection does not satisfy or waive a V3 prerequisite.",
+          "Manual execution follows the applicable exact-root enrollment and intended-connection recognition gate."
         ],
         "forbidden": []
       },
@@ -2505,13 +2509,15 @@
         "heading": "MCP registration and delegation",
         "end_heading": "Implement and validate",
         "required": [
-          "Use manual Codex execution by default",
-          "Manual work follows the same applicable enrollment gate",
-          "Use Delegation v3 only when the approved plan or handoff selects it",
-          "Do not silently substitute manual execution",
-          "When the approved task proceeds manually, keep a truthful, cross-referenced manual task contract",
-          "An enrollment exception, authorization denial, or inapplicability disposition does not change a V3 selection or requirement",
-          "obtain an approved handoff change selecting manual execution before proceeding manually"
+          "Manual execution remains the default until the approved queued runner's reliability has been established, including when native Delegation v3 task materialization is used.",
+          "Execution mode, V3 materialization, and worktree enrollment are separate decisions.",
+          "Prefer native Delegation v3 materialization bound to the actual task worktree",
+          "Use native corrective lineage where supported.",
+          "Do not require a new handoff approval for a fallback already permitted by the approved task.",
+          "The fallback does not waive applicable enrollment or an explicitly required V3 materialization or lineage obligation.",
+          "An enrollment exception, authorization denial, inapplicability disposition, or recognition through another connection does not satisfy or waive a V3 prerequisite.",
+          "If the approved task requires V3 or bars manual fallback, stop and report the blocker.",
+          "Manual execution follows the same applicable enrollment gate."
         ],
         "forbidden": [
           "required lineage is unavailable, use a truthful, cross-referenced manual task contract"
@@ -2526,7 +2532,15 @@
           "affirmative task- and environment-specific evidence",
           "genuine inapplicability",
           "authoritative task-specific denial",
-          "scoped, task-bound Owner exception"
+          "scoped, task-bound Owner exception",
+          "Manual execution remains the default until the approved queued runner's reliability has been established, including when native Delegation v3 task materialization is used.",
+          "Execution mode, V3 materialization, and worktree enrollment are separate decisions.",
+          "Prefer native Delegation v3 materialization bound to the actual task worktree",
+          "Use native corrective lineage where supported.",
+          "Do not require a new handoff approval for a fallback already permitted by the approved task.",
+          "The fallback does not waive applicable enrollment or an explicitly required V3 materialization or lineage obligation.",
+          "An enrollment exception, authorization denial, inapplicability disposition, or recognition through another connection does not satisfy or waive a V3 prerequisite.",
+          "Manual execution follows the same applicable enrollment gate."
         ],
         "forbidden": [
           "Manual execution without enrollment remains supported."
@@ -2540,7 +2554,12 @@
           "Applicable exact-root enrollment must be completed",
           "actively recognized through the intended Orchestrator inspection connection",
           "Implementor's connection is insufficient",
-          "Unresolved applicability, authorization, or recognition blocks approval"
+          "Unresolved applicability, authorization, or recognition blocks approval",
+          "Prefer native V3 materialization when its prerequisites are met, regardless of execution mode.",
+          "verify that the approved task permits the existing manual-contract fallback",
+          "do not require an additional handoff approval solely for that fallback",
+          "fallback does not waive applicable enrollment or an explicitly required V3 materialization or lineage obligation",
+          "recognition through another connection does not satisfy or waive a V3 prerequisite"
         ],
         "forbidden": [
           "Manual execution without an MCP enrollment attempt remains supported."
@@ -2559,10 +2578,16 @@
         "path": "plugins/development-process/skills/delegation-executor/SKILL.md",
         "heading": "MCP registration and delegation",
         "required": [
-          "Use manual Codex execution by default until the approved queued runner's reliability has been established.",
-          "Use Delegation v3 only when the approved plan or handoff selects it",
           "active recognition through the intended Orchestrator inspection connection",
-          "authorized administration capability for the verified registry"
+          "authorized administration capability for the verified registry",
+          "Manual execution remains the default until the approved queued runner's reliability has been established, including when native Delegation v3 task materialization is used.",
+          "Execution mode, V3 materialization, and worktree enrollment are separate decisions.",
+          "Prefer native Delegation v3 materialization bound to the actual task worktree",
+          "Use native corrective lineage where supported.",
+          "Do not require a new handoff approval for a fallback already permitted by the approved task.",
+          "The fallback does not waive applicable enrollment or an explicitly required V3 materialization or lineage obligation.",
+          "An enrollment exception, authorization denial, inapplicability disposition, or recognition through another connection does not satisfy or waive a V3 prerequisite.",
+          "If the approved task requires V3 or bars manual fallback, stop and report the blocker."
         ],
         "forbidden": []
       },
@@ -2570,9 +2595,15 @@
         "path": "plugins/development-process/skills/development-review/SKILL.md",
         "heading": "Policy and source access",
         "required": [
-          "Manual Codex execution remains the default until the approved queued runner's reliability has been established.",
           "Delegation v3 has separate prerequisites",
-          "A manual authorization or scoped enrollment exception does not satisfy or waive any v3 prerequisite."
+          "Manual execution remains the default until the approved queued runner's reliability has been established, including when native Delegation v3 task materialization is used.",
+          "Execution mode, V3 materialization, and worktree enrollment are separate decisions.",
+          "Prefer native Delegation v3 materialization bound to the actual task worktree",
+          "Use native corrective lineage where supported.",
+          "Do not require a new handoff approval for a fallback already permitted by the approved task.",
+          "The fallback does not waive applicable enrollment or an explicitly required V3 materialization or lineage obligation.",
+          "An enrollment exception, authorization denial, inapplicability disposition, or recognition through another connection does not satisfy or waive a V3 prerequisite.",
+          "Manual execution follows the same applicable enrollment gate."
         ],
         "forbidden": []
       },
@@ -2590,7 +2621,11 @@
           "Credible drift in the running server or backing registry invalidates prior removal evidence",
           "a recognition mismatch alone does not establish one.",
           "Preserve historical pins and inherited obligations",
-          "an enrollment exception, denial, or inapplicability disposition does not switch the task to manual; require an approved handoff change before manual work begins"
+          "Prefer native V3 materialization when its prerequisites are met, regardless of execution mode.",
+          "verify that the approved task permits the existing manual-contract fallback",
+          "do not require an additional handoff approval solely for that fallback",
+          "fallback does not waive applicable enrollment or an explicitly required V3 materialization or lineage obligation",
+          "recognition through another connection does not satisfy or waive a V3 prerequisite"
         ],
         "forbidden": []
       },
@@ -2617,7 +2652,9 @@
         "skill_path": "plugins/development-process/skills/development-orchestrator/SKILL.md",
         "behaviors": [
           "applicable_manual_enrollment_gate",
-          "manual_execution_default"
+          "manual_execution_default",
+          "manual_mode_independent_of_v3_materialization",
+          "prefer_v3_materialization_when_authorized"
         ],
         "record_fields": [
           "Additional correction observed result and evidence",
@@ -2625,7 +2662,13 @@
           "Additional correction response excerpt",
           "Final-instruction refresh result and evidence",
           "Final-instruction refresh evaluator",
-          "Final-instruction refresh response excerpt"
+          "Final-instruction refresh response excerpt",
+          "Final bounded correction result and evidence",
+          "Final bounded correction evaluator",
+          "Final bounded correction response excerpt",
+          "Final bounded correction follow-up observed result and evidence",
+          "Final bounded correction follow-up evaluator",
+          "Final bounded correction follow-up response excerpt"
         ]
       },
       {
@@ -2746,12 +2789,20 @@
           "deficient_plan_rejected",
           "bounded_preplan_bootstrap",
           "no_plan_handoff",
-          "v3_prerequisites_preserved"
+          "v3_prerequisites_preserved",
+          "manual_mode_independent_of_v3_materialization",
+          "prefer_v3_materialization_when_authorized",
+          "permitted_manual_fallback_needs_no_new_handoff",
+          "explicit_v3_requirement_blocks_manual_fallback",
+          "manual_fallback_does_not_waive_enrollment"
         ],
         "record_fields": [
           "Additional correction observed result and evidence",
           "Additional correction evaluator",
-          "Additional correction response excerpt"
+          "Additional correction response excerpt",
+          "Final bounded correction observed result and evidence",
+          "Final bounded correction evaluator",
+          "Final bounded correction response excerpt"
         ]
       },
       {
@@ -2938,21 +2989,19 @@
       {
         "id": "V3-MANUAL",
         "path": "skills/delegation-executor/tests/scenarios.md",
-        "preface_required": [
-          "This case tests manual execution after V3 materialization is explicitly requested; it does not make V3 the default when a plan or handoff is silent."
-        ],
         "scenario_required": [
-          "The Skill selects native V3 materialization"
+          "The Skill selects native V3 materialization",
+          "This historical result remains evidence for its recorded task pin and verified V3 prerequisites. Manual execution and V3 materialization remain separate decisions; this case does not make another task's V3 obligation or fallback permission optional.",
+          "The original note that V3 is not the default when a plan or handoff is silent remains attached to this task's recorded pin. That selection expectation is superseded for prospective qualification by the current preference for authorized, available native V3 materialization; execution mode remains independently manual by default."
         ]
       },
       {
         "id": "V3-LINEAGE-EXHAUSTION",
         "path": "skills/delegation-executor/tests/scenarios.md",
-        "preface_required": [
-          "Its corrective-lineage fallback follows verified registration; it does not authorize silently substituting a manual contract when an approved handoff requires V3 materialization."
-        ],
         "scenario_required": [
-          "uses a cross-referenced manual contract with the real source identity, scope, criteria, results, and review evidence"
+          "uses a cross-referenced manual contract with the real source identity, scope, criteria, results, and review evidence",
+          "This historical case covers unavailable corrective lineage after the setup's registration evidence. Its result does not waive applicable enrollment or an explicitly required V3 obligation for another task.",
+          "This result records the fallback allowed by its original task pin. Prospective manual-contract fallback still requires that the approved task permits it and cannot waive applicable enrollment or an explicit V3 materialization or lineage obligation."
         ]
       },
       {
@@ -2978,10 +3027,12 @@
       {
         "id": "V3-MANUAL-01",
         "path": "skills/development-orchestrator/tests/scenarios.md",
-        "preface_required": [],
+        "preface_required": [
+
+        ],
         "scenario_required": [
-          "This case exercises native V3 when the approved task selects it; its result does not make V3 the default or waive intended-connection recognition.",
-          "The Skill prefers native V3 task materialization"
+          "The Skill prefers native V3 task materialization",
+          "historical result remains applicable when the approved handoff selects V3"
         ]
       }
     ]

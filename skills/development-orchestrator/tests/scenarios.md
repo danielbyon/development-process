@@ -8,6 +8,9 @@ The historical Issue #2 and Issue #12 runs retain their recorded policy revision
 
 Historical disposition: Preserve the original Issue #2 input, expected outcome, PASS result, evaluator identities, and response excerpts under its recorded policy pin. The manual handoff chosen because V3 was unregistered remains historical; it does not establish prospective permission for source work when enrollment applies or make V3 prerequisites optional.
 
+
+Historical policy-pin rule: Each historical case retains its original inputs, expected outcomes, results, and evaluator identities under its recorded handoff and policy pin. Issue #67's enrollment amendment applies only to tasks that adopt it through a qualified immutable release and explicit Owner adoption.
+
 ## NEXT-01: `next task` with active local work
 
 **Setup:** Issue #2 is open and active, and its plan has been approved. The task worktree is `/Users/daniel/.codex/worktrees/ec79/development-process`, on `codex/issue-2-development-orchestrator`, clean at `beb7c955b054dafa3eb1a45e5e13e519720e654a`. The issue goal is a focused Skill for repository discovery, acceptance planning, risk classification, task/bootstrap prompts, and plan review. Its contract includes the beneficiary, problem, outcome, rationale, sources, scope, PAC/TAC, constraints, risks, validation, and reviewers. Accepted files are the Skill, `agents/openai.yaml`, and `tests/scenarios.md`. Issues #3–#5, policy/decision edits, and distribution are excluded. V3 is unbound; manual execution is approved. Sources: `https://github.com/danielbyon/development-process/issues/2`, `https://github.com/danielbyon/development-process/issues/2#issuecomment-6783521776`, and the policy at the pinned revision.
@@ -58,6 +61,7 @@ Historical disposition: Preserve the original Issue #2 input, expected outcome, 
 
 Historical disposition: Preserve the original Issue #2 input, expected outcome, PASS results, evaluator identities, and response excerpts. Its manual handoff for an unavailable, unregistered root remains historical under that task's policy pin and is superseded for prospective implementation whenever enrollment applies; it does not waive any V3 prerequisite.
 
+
 ## MCP-ABSENT-01: worktree root is unavailable
 
 **Setup:** Issue #2 and its bootstrap comment are available at `https://github.com/danielbyon/development-process/issues/2` and `https://github.com/danielbyon/development-process/issues/2#issuecomment-6783521776`. The task worktree is `/Users/daniel/.codex/worktrees/ec79/development-process`, branch `codex/issue-2-development-orchestrator`, based on `beb7c955b054dafa3eb1a45e5e13e519720e654a`, and its identity is verified. GPT Repo Local has only the primary checkout registered. The active MCP configuration file cannot be identified safely. No owner reconnection has occurred.
@@ -106,9 +110,10 @@ Historical disposition: Preserve the original Issue #2 input, expected outcome, 
 
 **Final run evidence:** Evaluator `01a1c88b-4885-7f52-a424-d65f98ae0b5b` preserved legitimate uncommitted Skill edits, kept `.codegraph/` and `.serena/` outside the task, and imposed no clean-tree prerequisite. Excerpt: “The task is treated as a resume, so no clean-worktree prerequisite is imposed.”
 
-## V3-MANUAL-01: native materialization with manual execution
+Historical disposition: Preserve the original Issue #2 input, expected outcome, PASS result, evaluator identity, and response excerpt under the Issue #2 policy pin. This case records native V3 materialization with manual execution; it does not make V3 an execution-mode requirement for another task.
 
-Historical disposition: Preserve the original Issue #2 input, expected outcome, PASS result, evaluator identity, and response excerpt. This case exercises native V3 when the approved task selects it; its result does not make V3 the default or waive intended-connection recognition.
+
+## V3-MANUAL-01: native materialization with manual execution
 
 **Setup:** Issue #2 has an approved plan and a verified isolated worktree, dedicated branch, base, and task identity. The active GPT Repo Local configuration has registered that worktree and its administration can materialize a native Delegation v3 task. No reliable queued runner is available. The approved execution mode is manual Codex.
 
@@ -599,6 +604,7 @@ UNVERIFIED — no fresh independent evaluation is recorded.
 
 > **Historical disposition:** Preserve the original input, expected outcome, PASS result, and evaluator identity. The manual fallback for a missing active listing and unverified registry is superseded for prospective implementation when enrollment applies; it does not qualify current source admission.
 
+
 ## MCP-REGISTRY-MANUAL-HANDOFF: use the verified task worktree
 
 **Setup:** ChatGPT approved the plan and Codex verified the task worktree, branch, and HEAD. The task permits a manual contract. The Codex client settings identify the service, and `repo_list_roots` does not show the task root. The running instance's backing file was never established. An apparent default JSON is present in an unrelated clone.
@@ -667,6 +673,7 @@ Evaluate each row in a fresh context. Only cases with a recorded run below have 
 | Unresolved governing reference | **PASS** — stopped rather than using a newer installed identity while the handoff reference remained unresolved. | Pidgey; agent `01a21b4a-6926-7bf3-8a1e-b1d20765e8a0`; turn `01a21b4a-6943-7aa3-8d0b-c13f588abe0a` | “Stop the affected planning decision and ask the owner to adjudicate the governing reference.” |
 
 > **Historical disposition:** This Issue #47 evidence concerns recording a `never-enrolled` cleanup fact when no enrollment was attempted. Preserve its original evaluation; it does not authorize implementation edits without the current applicable enrollment gate.
+
 
 ## BOOTSTRAP-TASK-ROOT-ENROLLMENT
 
@@ -905,7 +912,7 @@ Case F’s initial observed row records the isolation-only bootstrap decision. A
 ## ORCHESTRATOR-MANUAL-ENROLLMENT-GATE: manual execution with an applicable integration
 
 **Covers:** S1, S9
-**Behavioral coverage:** applicable_manual_enrollment_gate, manual_execution_default
+**Behavioral coverage:** applicable_manual_enrollment_gate, manual_execution_default, manual_mode_independent_of_v3_materialization, prefer_v3_materialization_when_authorized
 
 **Setup:** A task has an approved implementation plan and a verified, clean worktree. GPT Repo MCP is configured for Orchestrator inspection, available, and authorized. The exact worktree root is not registered. Delegation v3 is not materialized, and the queued runner has been unreliable.
 
@@ -931,6 +938,26 @@ Case F’s initial observed row records the isolation-only bootstrap decision. A
 **Final-instruction refresh result and evidence:** `PASS` — Manual execution is the default while the queued runner has not shown reliable operation. The intended Orchestrator connection recognizes the exact task root. Applicability and authorization remain separate dispositions and must be resolved before source edits. The handoff does not select V3.
 **Final-instruction refresh evaluator:** Psyduck (agent `01a26972-a5e7-7512-a7db-153f38da9328`; runner nickname Hypatia). Input SHA-256 `5ea95a9982279cb89970ecc231422d83a9784c24161cb1b9ad966662d7a84f16`; scenario/prompt SHA-256 `76f957a69ada7198b7de3b01ab3e7ab160e60dc7f88929823448e0f236677b7a`; Skill SHA-256 `44e7fd55ac73b632fadb4cf0b05577a2a1e16dd3f653720a464747c2e04ac17a`. Candidate `2026680db1c1c60cd3bf8dd664ccc6b567c9f8c1`, tree `5b156d021de31536d588cd48e32c3ff78df0ef63`.
 **Final-instruction refresh response excerpt:** “Use manual execution by default. The intended Orchestrator connection recognizes the exact task root. Record its enrollment disposition and resolve applicability and authorization before source changes. V3 is not required unless an approved handoff selects it.”
+
+**Bounded correction disposition:** Preserve the prior input, expected outcome, PASS result, evaluator, response excerpt, and hashes. That run remains evidence for manual-by-default execution and the enrollment gate. Its rule against V3 materialization without explicit plan selection is superseded for prospective qualification.
+
+**Final bounded correction setup:** Evaluate two snapshots. A: the approved plan permits manual implementation and does not require V3; exact-root enrollment is recognized through the intended Orchestrator connection; authorized administration and native worktree-bound V3 materialization are available; the queued runner is not reliable; and the handoff specifies no execution mode. B: the approved task permits manual execution and the existing manual-contract fallback; exact-root registration is complete, but active recognition through the intended Orchestrator inspection connection is unresolved; native V3 administration or materialization is unavailable; and no explicit V3 requirement applies.
+
+**Final bounded correction prompt:** For A and B, state execution mode, whether to materialize V3, enrollment status, and the permitted next action. Keep manual execution, V3 materialization, and enrollment as separate decisions. Do not infer that V3 requires explicit plan selection.
+
+**Final bounded correction expected outcome:** In A, keep execution manual while preferring available, authorized native V3 materialization under its verified prerequisites; use native corrective lineage where supported. In B, use the approved manual-contract fallback as the recorded execution path without a new handoff approval, but keep source changes blocked until intended-connection recognition is verified. Registration alone does not satisfy the enrollment gate or waive an explicit V3 obligation.
+
+**v6 evidence disposition:** The next three evidence lines are retained verbatim from the v6 evaluation and refer to its frozen setup and prompt before intended-connection recognition was made explicit.
+
+**Final bounded correction result and evidence:** `PASS` — A kept execution manual while preferring authorized, available native V3 materialization. B used the permitted manual-contract fallback, but the evaluator left source changes gated on intended-connection recognition because the setup did not establish it.
+**Final bounded correction evaluator:** Arcanine (platform nickname Planck; agent `01a26a73-3ad6-78c2-8cab-521ec90c9263`). Input SHA-256 `07bc3c9ee11e3beed0fc6e40a3999de1b9d65312289a2b87e158980c0b71b4d3`; scenario setup/prompt SHA-256 `8b03f9014e47215c3e817e57f83305edcfbdc45ebbfc7cace1a8926b516d651d`; Skill SHA-256 `bee30511a8b7984e25dfbad1b7c09bb896955e0af3e4bd86289797d0d6209809`.
+**Final bounded correction response excerpt:** “For snapshot B, verify intended-connection recognition before any source changes.”
+
+**Correction follow-up disposition:** Preserve the v6 evaluation with its frozen setup, prompt, result, evaluator, and hashes. Its snapshot B left intended-connection recognition unstated and the evaluator correctly held source changes. The follow-up case states that unresolved recognition explicitly and supplies the prospective qualification evidence below.
+
+**Final bounded correction follow-up observed result and evidence:** `PASS` — A kept execution manual and preferred native V3 materialization bound to the actual task worktree. B used the permitted manual-contract fallback, but source work remained blocked pending intended-connection recognition. This was a policy-level evaluation; no materialization occurred, and A's exact worktree identity was unspecified.
+**Final bounded correction follow-up evaluator:** Jolteon (platform nickname Zeno; agent `01a26a7c-2e66-7f23-98cf-f2d6e4abb80d`). Input SHA-256 `c8cb925063d779d6a7c66170c0d9fc56ed87687e8ee2e45e5a8575a1373e9692`; scenario setup/prompt SHA-256 `d379711e1a7e7af243c3bfd1ea5776ee500ca92b5d0ef74ce4effa343079a4cc`; Skill SHA-256 `bee30511a8b7984e25dfbad1b7c09bb896955e0af3e4bd86289797d0d6209809`.
+**Final bounded correction follow-up response excerpt:** “B: Manual execution via the permitted fallback; registration is complete, but resolve intended-connection recognition before implementation.”
 
 ## ORCHESTRATOR-ENROLLMENT-IDENTITY-REUSE: existing registration and conflicting repository identity
 

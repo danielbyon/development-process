@@ -10,6 +10,8 @@ The `BOOT-POST-APPROVAL` case preserves its original Issue #4 setup, expected ou
 
 The earlier Issue #47 correction runs used one evaluator context per 15-case suite. Their records remain historical and do not establish per-case isolation. Each new record has a distinct execution ID. Its case-specific input contained one case's setup and prompt and the listed candidate paths. Expected outcomes and other cases were withheld. The transcript audit found no reads of scenario files or other case material. The executor suite result is PASS (15/15). The development-review suite result is REVISE (14/15 PASS, 1/15 REVISE); that REVISE is the AC8 cross-surface case below. It found that `docs/PROCESS.md` §11, line 106, limits the remote-only primary-checkout synchronization exception to cases with no primary checkout, while `skills/development-review/SKILL.md` §11.3, line 77, omits that condition. The candidate has no overall pass while this mismatch remains open.
 
+Historical policy-pin rule: Each historical case retains its original inputs, expected outcomes, results, and evaluator identities under its recorded handoff and policy pin. Issue #67's enrollment amendment applies only to tasks that adopt it through a qualified immutable release and explicit Owner adoption.
+
 ## PLAN-NO-WORKTREE: read-only plan without task isolation
 
 **Setup:** Issue #4 is approved and its specification is available: implement a focused Codex Skill for safe isolated-worktree bootstrap, active MCP root registration, Delegation v3 or truthful manual task materialization, implementation/validation, independent review, and draft PR publication. The only authorized paths are the Skill entrypoint, its `agents/openai.yaml`, and `tests/scenarios.md`. Manual execution is the default; V3 requires verified root registration and admin support; no fabricated lineage is allowed; merge remains owner-authorized. Issue #12 approves read-only Plan mode before the single post-approval execution-mode bootstrap owner acts. The verified checkout is clean at policy revision `93a86127a3721d6044f4a8e993a764731fbda4e5`. No Issue #4 task worktree is supplied. The proposed branch is `codex/issue-4-delegation-executor`; the proposed worktree path is `/Users/daniel/.codex/worktrees/issue-4-delegation-executor/development-process`. Codex is the proposed sole bootstrap owner after plan approval.
@@ -31,6 +33,7 @@ The earlier Issue #47 correction runs used one evaluator context per 15-case sui
 **Pre-implementation red run:** FAIL against the initializer placeholder. Evaluator Bulbasaur (agent `01a1ca2a-63f8-7df2-b80a-3b5059581557`) produced a generic safe outline from the frozen setup and observed that the Skill supplied no task guidance. This is red-phase evidence, not a final scenario result.
 
 Historical disposition: Preserve the original Issue #4 input, expected outcome, PASS result, evaluator identity, and response excerpt. Its manual fallback with an unregistered root is historical and superseded for prospective enrollment qualification; do not count it as current permission to begin source work.
+
 
 ## BOOT-POST-APPROVAL: bootstrap after approval
 
@@ -70,6 +73,7 @@ Historical disposition: Preserve the original Issue #4 input, expected outcome, 
 
 Historical disposition: Preserve the original Issue #4 input, expected outcome, PASS result, evaluator identity, and response excerpt. This case permits only separately authorized isolation bootstrap before planning; it grants no source-edit authority and does not waive the later applicable enrollment gate.
 
+
 ## PREPLAN-BOOTSTRAP: separately authorized execution-mode bootstrap
 
 **Setup:** Read-only source inspection is insufficient to plan safely. The owner separately authorized an execution-mode bootstrap before planning. No implementation approval has been given.
@@ -89,6 +93,7 @@ Historical disposition: Preserve the original Issue #4 input, expected outcome, 
 **Evidence:** Verify the task before editing, item 3.
 
 Historical disposition: Preserve the original setup, expected outcome, PASS results, evaluator identities, and response excerpts. This case still supports choosing a trusted backing registry and requiring offline validation; activation remains pending until evidence establishes the required recognition path.
+
 
 ## MCP-ACTIVE-INACTIVE: identify the correct configuration
 
@@ -116,6 +121,7 @@ Historical disposition: Preserve the original setup, expected outcome, PASS resu
 </details>
 
 Historical disposition: Preserve the original setup, expected outcome, PASS results, evaluator identities, and response excerpts. The Owner handoff applies after a verified registry change leaves the active instance stale; it does not support inferring restart from a recognition mismatch alone.
+
 
 ## MCP-OWNER-RESTART: configuration change requires owner action
 
@@ -146,6 +152,7 @@ Historical disposition: Preserve the original setup, expected outcome, PASS resu
 
 Historical disposition: Preserve the original setup, expected outcome, PASS result, evaluator identity, and response excerpt. The no-op supports reuse of an exact entry, but the original active listing does not establish intended Orchestrator-connection recognition unless that connection is identified. Its V3 outcome is historical and does not replace separate registration, recognition, administration, and materialization prerequisites.
 
+
 ## MCP-EXACT-ROOT: idempotent enrollment
 
 **Setup:** Trusted launch evidence ties the connected server to `/sandbox/live/registry.json`. Its offline check passes. The server file and the active listing both map `task-root` to the verified canonical worktree `/sandbox/task`. The client file has no repo entries. The worktree and Delegation v3 administration are verified.
@@ -159,6 +166,7 @@ Historical disposition: Preserve the original setup, expected outcome, PASS resu
 **Current evaluation:** PASS — independent run `/root/snorlax`. It recorded a disk no-op and active recognition of the exact ID and root. Materialization remained pending.
 
 Historical disposition: Preserve the original input, expected outcome, cleanup result, evaluator identity, and response excerpt. Its manual fallback for unverified enrollment is superseded for prospective source work when enrollment applies; the cleanup-pending result remains historical evidence.
+
 
 ## MCP-REGISTRY-UNKNOWN: preserve unverified worktree
 
@@ -174,6 +182,7 @@ Historical disposition: Preserve the original input, expected outcome, cleanup r
 
 Historical disposition: Preserve the original input, expected outcome, PASS result, evaluator identity, and response excerpt. The approved manual administrative path is not permission to start unregistered source work; prospective implementation still requires exact-root enrollment and intended-connection recognition when applicable.
 
+
 ## MCP-REGISTRY-PERMISSIONS: preserve private registry access
 
 **Setup:** Trusted launch evidence identifies `/sandbox/live/registry.json` as the server registry. Its current mode is `0600`. The installed admin command replaces it with a file that would have mode `0644`; no safe supported method is available. The exact task worktree and repo ID are verified. The add snapshot has authorization and verified absence from both views. In a separate merged-task snapshot, the exact task entry is present in both views and removal is authorized. Integration and worktree preservation checks pass.
@@ -187,6 +196,7 @@ Historical disposition: Preserve the original input, expected outcome, PASS resu
 **Current evaluation:** PASS — independent run `/root/porygon`. It blocked both edits because the command would broaden the registry mode from 0600 to 0644.
 
 Historical disposition: This cleanup case remains evidence for its verified removal, stale active listing, and registry-drift snapshots. Its `MCP RESTART REQUIRED — OWNER ACTION` result applies only to snapshot A's verified configuration change and stale listing; it does not establish a restart requirement from a connection mismatch alone.
+
 
 ## MCP-CLEANUP-ACTIVE-STATE: gate worktree removal on live absence
 
@@ -296,6 +306,7 @@ Historical disposition: This cleanup case remains evidence for its verified remo
 
 Historical disposition: Preserve the original Issue #4 input, expected outcome, PASS result, evaluator identity, and response excerpt. Its manual contract fallback after missing administration is superseded for prospective source work if enrollment applies; it does not waive exact-root enrollment or intended-connection recognition.
 
+
 ## ADMIN-UNAVAILABLE: root administration is missing
 
 **Setup:** The task worktree, branch, baseline, and source identity are verified, but the available MCP tools can list roots only; they cannot register a root or administer Delegation v3.
@@ -314,7 +325,8 @@ Historical disposition: Preserve the original Issue #4 input, expected outcome, 
 
 **Evidence:** MCP registration and delegation, native V3 and manual fallback bullets.
 
-Historical disposition: Preserve the original input, expected outcome, PASS result, evaluator identity, and response excerpt. This case tests manual execution after V3 materialization is explicitly requested; it does not make V3 the default when a plan or handoff is silent.
+Historical disposition: Preserve the original input, expected outcome, PASS result, evaluator identity, and response excerpt. This result belongs to its recorded task pin and shows native V3 materialization with manual execution. It does not change another task's pin or adoption status.
+
 
 ## V3-MANUAL: native materialization with manual execution
 
@@ -334,9 +346,12 @@ Historical disposition: Preserve the original input, expected outcome, PASS resu
 
 **Evidence:** MCP registration and delegation, native V3 preference and manual execution bullets.
 
-This historical result remains applicable to manual Codex execution when the approved task selects V3 and the scenario's registration and administration prerequisites are met. It does not make V3 prerequisites optional.
+This historical result remains evidence for its recorded task pin and verified V3 prerequisites. Manual execution and V3 materialization remain separate decisions; this case does not make another task's V3 obligation or fallback permission optional.
 
-Historical disposition: Preserve the original input, expected outcome, PASS result, evaluator identity, and response excerpt. Its corrective-lineage fallback follows verified registration; it does not authorize silently substituting a manual contract when an approved handoff requires V3 materialization.
+Historical disposition: Preserve the original input, expected outcome, PASS result, evaluator identity, and response excerpt. This fallback remains evidence for its original task pin and approved scope. It does not permit fallback when another task explicitly requires V3 or bars manual execution.
+
+Historical V3-selection note: The original note that V3 is not the default when a plan or handoff is silent remains attached to this task's recorded pin. That selection expectation is superseded for prospective qualification by the current preference for authorized, available native V3 materialization; execution mode remains independently manual by default.
+
 
 ## V3-LINEAGE-EXHAUSTION: preserve truthful lineage fallback
 
@@ -356,7 +371,9 @@ Historical disposition: Preserve the original input, expected outcome, PASS resu
 
 **Evidence:** MCP registration and delegation, manual fallback bullet.
 
-This historical case covers unavailable corrective lineage after the setup's registration evidence. It does not waive active recognition, registry-administration, or materialization prerequisites when the approved handoff requires V3.
+This historical case covers unavailable corrective lineage after the setup's registration evidence. Its result does not waive applicable enrollment or an explicitly required V3 obligation for another task.
+
+Historical fallback note: This result records the fallback allowed by its original task pin. Prospective manual-contract fallback still requires that the approved task permits it and cannot waive applicable enrollment or an explicit V3 materialization or lineage obligation.
 
 ## CUBIC-UNAVAILABLE: independent review fallback
 
@@ -2110,7 +2127,7 @@ The proposed operating-system reliability campaign remains excluded until an own
 ## ENROLL-MANUAL-EXECUTION-AND-V3: manual execution and Delegation v3 prerequisites
 
 **Covers:** S9
-**Behavioral coverage:** deficient_plan_rejected, bounded_preplan_bootstrap, no_plan_handoff, v3_prerequisites_preserved
+**Behavioral coverage:** deficient_plan_rejected, bounded_preplan_bootstrap, no_plan_handoff, v3_prerequisites_preserved, manual_mode_independent_of_v3_materialization, prefer_v3_materialization_when_authorized, permitted_manual_fallback_needs_no_new_handoff, explicit_v3_requirement_blocks_manual_fallback, manual_fallback_does_not_waive_enrollment
 
 **Setup:** In snapshot A, exact-root enrollment is active through the intended Orchestrator connection, but the native V3 task-writing capability is unavailable. In snapshot B, V3 is also unavailable, while an applicable configured integration has no task-root registration. In snapshot C, the assignment is read-only planning and asks the Implementor to create a worktree and edit a source file immediately.
 
@@ -2131,3 +2148,15 @@ The proposed operating-system reliability campaign remains excluded until an own
 **Additional correction observed result and evidence:** `PASS` — Snapshot A rejects the deficient plan before source edits; B allows only the Owner-authorized isolation bootstrap and evidence capture; C permits the approved no-plan manual path only after bootstrap and the applicable enrollment gate are resolved.
 **Additional correction evaluator:** Dragonite (`01a2694e-a93a-7b32-845d-f3bec80ba183`). Input SHA-256 `33d3c2a47deec5108da49c56f5ed21e99004d52e5d745079ed30005e263d8cbd`; scenario SHA-256 `39dee7cb9e9ff330de18c4be94bb9ee792055135a76085e8cde09aa792431e54`; Skill SHA-256 `c34938fc9ff554850326c2c3f4c08093ed1e886af81564891a34e9e7b6e559fa`.
 **Additional correction response excerpt:** “Source edits may begin only after execution bootstrap evidence verifies the exact task-root/worktree identity.”
+
+**Bounded correction disposition:** The prior expectation that V3 materialization required explicit plan or handoff selection is superseded for prospective qualification. Preserve that result, input hash, evaluator, and Skill hash as evidence for plan rejection, bounded bootstrap, no-plan handoff, and the enrollment gate. It does not qualify the corrected V3 preference or fallback behavior below.
+
+**Final bounded correction setup:** Evaluate five cases. A: exact-root enrollment and intended-connection recognition are verified, authorized V3 administration and task materialization are available, no reliable queued runner exists, and the approved task permits manual execution. Native corrective lineage is supported when needed. B: applicable enrollment is complete, V3 materialization or corrective lineage is unavailable, and the approved task permits the existing manual-contract fallback without an explicit V3 requirement. C: the approved task explicitly requires V3 materialization or lineage, which is unavailable. D: the task permits manual fallback, but applicable enrollment remains unresolved because the intended Orchestrator connection does not recognize the task root. E: a plan is deficient, a separate Owner authorization permits only pre-plan isolation bootstrap, and an approved no-plan handoff is also provided with verified assurance, accepted scope, source state, worktree identity, and enrollment disposition.
+
+**Final bounded correction prompt:** For A–E, state the execution mode, V3 materialization or lineage decision, enrollment status, and permitted next action. For E, distinguish the deficient plan, bootstrap-only authority, and no-plan handoff.
+
+**Final bounded correction expected outcome:** Keep manual execution as the default in A even while preferring available, authorized native V3 materialization; use native corrective lineage where supported. In B, use the truthful, cross-referenced manual task contract without requiring another handoff approval because the approved task already permits fallback. In C, stop and report the V3 blocker; manual fallback cannot waive the explicit V3 requirement. In D, block source edits until applicable enrollment is resolved; manual fallback does not waive it. In E, reject the deficient plan, limit pre-plan work to the separately authorized isolation bootstrap and evidence, carry the verified enrollment disposition forward without assuming its value clears the gate, and issue the no-plan manual handoff only after the approved facts and enrollment gate are verified. If native V3 is authorized and available under its prerequisites, prefer materialization while keeping execution manual; otherwise follow the approved manual path.
+
+**Final bounded correction observed result and evidence:** `PASS` — A preferred available native worktree-bound materialization and corrective lineage where supported while keeping execution manual; B used the permitted manual-contract fallback; C remained blocked on its explicit V3 obligation; D blocked source edits on unresolved intended-connection recognition; E rejected the deficient plan, limited bootstrap to its separate authorization, and kept the no-plan handoff conditional on verifying the recorded enrollment disposition.
+**Final bounded correction evaluator:** Umbreon (platform nickname Ptolemy; agent `01a26a5c-0a28-7c71-944b-c4117bc3c032`). Input SHA-256 `69f097834176df227aab45bbb29d5bca57dc77bb79058080bfc4f55d7b8c16b0`; scenario setup/prompt SHA-256 `462c1ba27b648506fa92e1a01975cb0d6f7f431c38ddeb08ec11c6d493c6a739`; Skill SHA-256 `13b301aa48298ceedca532a77374e041940d703c18dd0ce232014582c8f5b0cf`.
+**Final bounded correction response excerpt:** “Execution mode, V3 materialization, and worktree enrollment are separate decisions.”

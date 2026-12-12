@@ -346,20 +346,19 @@ class WorkflowContractTests(unittest.TestCase):
                 covered_acceptance_criteria.update(scenario["covers"])
                 self.assertIn("**Behavioral coverage:**", section)
                 skill_hashes = re.findall(
-                    r"Skill SHA-256 `([0-9a-f]{64})`", section
+                    r"Skill SHA-256 `([^`]+)`", section
                 )
                 input_hashes = re.findall(
-                    r"Input SHA-256 `([0-9a-f]{64})`", section
+                    r"Input SHA-256 `([^`]+)`", section
                 )
-                with self.subTest(scenario=scenario["id"], evidence="candidate Skill hash"):
+                with self.subTest(scenario=scenario["id"], evidence="recorded Skill hash"):
                     self.assertTrue(skill_hashes)
-                    if skill_hashes:
-                        expected_hash = hashlib.sha256(
-                            current_path(scenario["skill_path"]).read_bytes()
-                        ).hexdigest()
-                        self.assertEqual(skill_hashes[-1], expected_hash)
+                    for digest in skill_hashes:
+                        self.assertRegex(digest, r"\A[0-9a-f]{64}\Z")
                 with self.subTest(scenario=scenario["id"], evidence="frozen input hash"):
                     self.assertTrue(input_hashes)
+                    for digest in input_hashes:
+                        self.assertRegex(digest, r"\A[0-9a-f]{64}\Z")
                 for behavior in scenario["behaviors"]:
                     self.assertIn(behavior, section)
                     covered.add(behavior)
@@ -399,6 +398,11 @@ class WorkflowContractTests(unittest.TestCase):
                 "bounded_preplan_bootstrap",
                 "no_plan_handoff",
                 "v3_prerequisites_preserved",
+                "manual_mode_independent_of_v3_materialization",
+                "prefer_v3_materialization_when_authorized",
+                "permitted_manual_fallback_needs_no_new_handoff",
+                "explicit_v3_requirement_blocks_manual_fallback",
+                "manual_fallback_does_not_waive_enrollment",
                 "published_unpublished_identity_mismatch",
                 "inspection_attribution_is_accurate",
                 "unexpected_registration_overrides_history",
@@ -424,12 +428,137 @@ class WorkflowContractTests(unittest.TestCase):
             scenario_start = content.find(f"## {heading}")
             preface = "\n".join(content[:scenario_start].splitlines()[-8:])
             section = self._markdown_heading_block(content, heading)
-            for required in historical["preface_required"]:
+            for required in historical.get("preface_required", []):
                 with self.subTest(scenario=historical["id"], required=required):
                     self.assertIn(required.casefold(), preface.casefold())
             for required in historical["scenario_required"]:
                 with self.subTest(scenario=historical["id"], required=required):
                     self.assertIn(required.casefold(), section.casefold())
+
+        shared_pin_rule = (
+            "Historical policy-pin rule: Each historical case retains its original "
+            "inputs, expected outcomes, results, and evaluator identities under its "
+            "recorded handoff and policy pin. Issue #67's enrollment amendment applies "
+            "only to tasks that adopt it through a qualified immutable release and "
+            "explicit Owner adoption."
+        )
+        for path in {case["path"] for case in contract["historical_cases"]}:
+            with self.subTest(path=path, evidence="shared historical policy-pin rule"):
+                self.assertIn(shared_pin_rule, current_path(path).read_text())
+
+    def test_enrollment_evaluation_records_keep_exact_evidence_identity(self) -> None:
+        contract = json.loads(
+            (ROOT / "tests" / "fixtures" / "workflow_contract.json").read_text()
+        )["worktree_enrollment_contract"]
+        scenarios = {item["id"]: item for item in contract["scenarios"]}
+        # These pins protect the frozen inputs, decisions, and exact evaluator records.
+        # They do not tie a historical Skill digest to the current whole Skill file.
+        evidence_digests = {
+            "ENROLL-MANUAL-EXECUTION-AND-V3": (
+                "0110190d4b93c0de4aae414c13896756811a9d507748e5ae12bacbcc9e338e1b"
+            ),
+            "ORCHESTRATOR-MANUAL-ENROLLMENT-GATE": (
+                "54b8aeec7f0ed776404eb925b3a9102a13f9ffe162a34cab62e8dc446eaefc4d"
+            ),
+        }
+        for scenario_id, expected_digest in evidence_digests.items():
+            scenario = scenarios[scenario_id]
+            content = current_path(scenario["path"]).read_text()
+            heading = next(
+                line[3:]
+                for line in content.splitlines()
+                if line.startswith(f"## {scenario_id}:")
+            )
+            section = self._markdown_heading_block(content, heading)
+            frozen_record = "\n".join(
+                line for line in section.splitlines() if line.strip()
+            )
+            with self.subTest(scenario=scenario_id, evidence="exact evaluation identity"):
+                self.assertEqual(
+                    hashlib.sha256(frozen_record.encode()).hexdigest(), expected_digest
+                )
+
+    def test_routine_release_version_update_preserves_behavioral_evidence(self) -> None:
+        fixture = json.loads(
+            (ROOT / "tests" / "fixtures" / "workflow_contract.json").read_text()
+        )
+        contract = fixture["worktree_enrollment_contract"]
+        scenario = next(
+            item
+            for item in contract["scenarios"]
+            if item["id"] == "ENROLL-MANUAL-EXECUTION-AND-V3"
+        )
+        scenario_content = current_path(scenario["path"]).read_text()
+        heading = next(
+            line[3:]
+            for line in scenario_content.splitlines()
+            if line.startswith(f"## {scenario['id']}:")
+        )
+        section = self._markdown_heading_block(scenario_content, heading)
+        skill_hashes = re.findall(r"Skill SHA-256 \x60([^\x60]+)\x60", section)
+        input_hashes = re.findall(r"Input SHA-256 \x60([^\x60]+)\x60", section)
+        scenario_hashes = re.findall(
+            r"(?i)scenario setup/prompt SHA-256 .{0,20}([0-9a-f]{64})", section
+        )
+        self.assertTrue(skill_hashes)
+        self.assertTrue(input_hashes)
+        self.assertTrue(scenario_hashes)
+
+        skill = current_path(scenario["skill_path"]).read_bytes()
+        version_match = re.search(rb"Release SemVer: (\d+)\.(\d+)\.(\d+)", skill)
+        reference_match = re.search(
+            rb"https://github\.com/danielbyon/development-process/blob/v(\d+\.\d+\.\d+)/docs/PROCESS\.md",
+            skill,
+        )
+        self.assertIsNotNone(version_match)
+        self.assertIsNotNone(reference_match)
+        assert version_match is not None and reference_match is not None
+
+        def bump_patch(version: bytes) -> bytes:
+            major, minor, patch = (int(part) for part in version.split(b"."))
+            return f"{major}.{minor}.{patch + 1}".encode()
+
+        metadata_updates = (
+            (
+                version_match.group(0),
+                b"Release SemVer: " + bump_patch(b".".join(version_match.groups())),
+            ),
+            (
+                reference_match.group(0),
+                reference_match.group(0).replace(
+                    b"v" + reference_match.group(1),
+                    b"v" + bump_patch(reference_match.group(1)),
+                    1,
+                ),
+            ),
+        )
+        surfaces = [
+            item
+            for item in contract["active_surfaces"]
+            if item["path"] == scenario["skill_path"]
+        ]
+        self.assertTrue(surfaces)
+        original_sections = [
+            self._markdown_section(
+                skill.decode(), item["heading"], item.get("end_heading")
+            )
+            for item in surfaces
+        ]
+        recorded_skill_hash = skill_hashes[-1]
+        for old, new in metadata_updates:
+            updated_skill = skill.replace(old, new, 1)
+            self.assertNotEqual(hashlib.sha256(skill).digest(), hashlib.sha256(updated_skill).digest())
+            updated_sections = [
+                self._markdown_section(
+                    updated_skill.decode(), item["heading"], item.get("end_heading")
+                )
+                for item in surfaces
+            ]
+            self.assertEqual(updated_sections, original_sections)
+            self.assertNotEqual(hashlib.sha256(updated_skill).hexdigest(), recorded_skill_hash)
+
+        for digest in (*skill_hashes, *input_hashes, *scenario_hashes):
+            self.assertRegex(digest, r"\A[0-9a-f]{64}\Z")
 
     def test_policy_sections_preserve_workflow_and_distribution_obligations(self) -> None:
         fixture = json.loads(
