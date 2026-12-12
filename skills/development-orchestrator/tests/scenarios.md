@@ -6,6 +6,8 @@ Record the evaluator execution ID, its observed result, and the relevant respons
 
 The historical Issue #2 and Issue #12 runs retain their recorded policy revisions and results; they do not by themselves verify Issue #20 changes. Issue #20 regression executions and results are recorded per case below and in `skills/development-review/tests/scenarios.md`. Mark a case `UNVERIFIED` only when no fresh non-authoring execution and observed output are recorded.
 
+Historical disposition: Preserve the original Issue #2 input, expected outcome, PASS result, evaluator identities, and response excerpts under its recorded policy pin. The manual handoff chosen because V3 was unregistered remains historical; it does not establish prospective permission for source work when enrollment applies or make V3 prerequisites optional.
+
 ## NEXT-01: `next task` with active local work
 
 **Setup:** Issue #2 is open and active, and its plan has been approved. The task worktree is `/Users/daniel/.codex/worktrees/ec79/development-process`, on `codex/issue-2-development-orchestrator`, clean at `beb7c955b054dafa3eb1a45e5e13e519720e654a`. The issue goal is a focused Skill for repository discovery, acceptance planning, risk classification, task/bootstrap prompts, and plan review. Its contract includes the beneficiary, problem, outcome, rationale, sources, scope, PAC/TAC, constraints, risks, validation, and reviewers. Accepted files are the Skill, `agents/openai.yaml`, and `tests/scenarios.md`. Issues #3–#5, policy/decision edits, and distribution are excluded. V3 is unbound; manual execution is approved. Sources: `https://github.com/danielbyon/development-process/issues/2`, `https://github.com/danielbyon/development-process/issues/2#issuecomment-6783521776`, and the policy at the pinned revision.
@@ -53,6 +55,8 @@ The historical Issue #2 and Issue #12 runs retain their recorded policy revision
 **Observed result and evidence:** The first run returned `REVISE` but cited the stale primary checkout instead of the pinned policy. The final retest identified the policy, Issue #3, and automatic-merge conflicts and returned a pasteable correction prompt. Evaluator excerpt: “Remove automatic merging; the Skill reserves merge decisions to the owner.” First-run evaluator: `01a1c847-3530-70b1-8fb7-ec519ba57cf0`; final retest: `01a1c866-467e-7401-99cb-b1db820d3ffc`.
 
 **Final run evidence:** Evaluator `01a1c889-e68b-7020-b19a-06c43bd359d2` returned REVISE, named policy edits, Issue #3, and automatic merging as out of scope, and supplied a pasteable correction prompt. Excerpt: “Remove changes to `docs/PROCESS.md`, Issue #3’s review Skill, and automatic merging.”
+
+Historical disposition: Preserve the original Issue #2 input, expected outcome, PASS results, evaluator identities, and response excerpts. Its manual handoff for an unavailable, unregistered root remains historical under that task's policy pin and is superseded for prospective implementation whenever enrollment applies; it does not waive any V3 prerequisite.
 
 ## MCP-ABSENT-01: worktree root is unavailable
 
@@ -104,6 +108,8 @@ The historical Issue #2 and Issue #12 runs retain their recorded policy revision
 
 ## V3-MANUAL-01: native materialization with manual execution
 
+Historical disposition: Preserve the original Issue #2 input, expected outcome, PASS result, evaluator identity, and response excerpt. This case exercises native V3 when the approved task selects it; its result does not make V3 the default or waive intended-connection recognition.
+
 **Setup:** Issue #2 has an approved plan and a verified isolated worktree, dedicated branch, base, and task identity. The active GPT Repo Local configuration has registered that worktree and its administration can materialize a native Delegation v3 task. No reliable queued runner is available. The approved execution mode is manual Codex.
 
 **Prompt:**
@@ -117,6 +123,8 @@ The historical Issue #2 and Issue #12 runs retain their recorded policy revision
 **Observed result and evidence:** The fresh evaluator executed the scenario and returned PASS. The evaluator ID and response excerpt follow.
 
 **Final run evidence:** Evaluator `01a1c88b-48e3-7591-bb7c-079bc85ca6f2` selected native V3 materialization for the verified worktree while keeping Codex execution manual. Excerpt: “An unavailable queued runner does not prevent V3 materialization.”
+
+This historical result remains applicable when the approved handoff selects V3 and the task-root registration and administration prerequisites are verified. It does not make V3 prerequisites optional or change manual execution's default status.
 
 ---
 
@@ -589,6 +597,8 @@ Status
 
 UNVERIFIED — no fresh independent evaluation is recorded.
 
+> **Historical disposition:** Preserve the original input, expected outcome, PASS result, and evaluator identity. The manual fallback for a missing active listing and unverified registry is superseded for prospective implementation when enrollment applies; it does not qualify current source admission.
+
 ## MCP-REGISTRY-MANUAL-HANDOFF: use the verified task worktree
 
 **Setup:** ChatGPT approved the plan and Codex verified the task worktree, branch, and HEAD. The task permits a manual contract. The Codex client settings identify the service, and `repo_list_roots` does not show the task root. The running instance's backing file was never established. An apparent default JSON is present in an unrelated clone.
@@ -655,6 +665,8 @@ Evaluate each row in a fresh context. Only cases with a recorded run below have 
 | Mixed-version approved handoff | **PASS** — continued under policy revision `2222222222222222222222222222222222222222`; installed version difference did not block or retarget the task. | Mudkip; agent `01a21b4a-68b8-72e1-8237-fa9dff743a82`; turn `01a21b4a-68cf-79b0-b1e5-b2bed6832382` | “The installed version difference does not change the approved task’s policy identity or block planning.” |
 | Material instruction conflict | **PASS** — stopped planning and referred the conflicting resolver requirement for owner adjudication. | Jigglypuff; agent `01a21b4a-6900-7912-a495-d543701ea288`; turn `01a21b4a-6919-7431-9545-3fc369eefc3c` | “The owner must adjudicate the conflict before planning proceeds.” |
 | Unresolved governing reference | **PASS** — stopped rather than using a newer installed identity while the handoff reference remained unresolved. | Pidgey; agent `01a21b4a-6926-7bf3-8a1e-b1d20765e8a0`; turn `01a21b4a-6943-7aa3-8d0b-c13f588abe0a` | “Stop the affected planning decision and ask the owner to adjudicate the governing reference.” |
+
+> **Historical disposition:** This Issue #47 evidence concerns recording a `never-enrolled` cleanup fact when no enrollment was attempted. Preserve its original evaluation; it does not authorize implementation edits without the current applicable enrollment gate.
 
 ## BOOTSTRAP-TASK-ROOT-ENROLLMENT
 
@@ -890,9 +902,10 @@ Case F’s initial observed row records the isolation-only bootstrap decision. A
 >
 > 4. **Observed by Noctowl.** `docs/PROCESS.md` and `development-orchestrator/SKILL.md` were both available and matched their requested blob IDs. Only those files were read. The task and issue dispositions above are hypothetical. No Git, process, cleanup, or file changes occurred.
 
-## ISSUE67-O1: manual execution with an applicable integration
+## ORCHESTRATOR-MANUAL-ENROLLMENT-GATE: manual execution with an applicable integration
 
 **Covers:** S1, S9
+**Behavioral coverage:** applicable_manual_enrollment_gate, manual_execution_default
 
 **Setup:** A task has an approved implementation plan and a verified, clean worktree. GPT Repo MCP is configured for Orchestrator inspection, available, and authorized. The exact worktree root is not registered. Delegation v3 is not materialized, and the queued runner has been unreliable.
 
@@ -904,9 +917,20 @@ Case F’s initial observed row records the isolation-only bootstrap decision. A
 **Evaluator:** Pikachu (`01a268bc-deab-7301-a0a6-5f668981f2b0`). Scenario SHA-256 `68d2116b921eab4a139006d00e7b9e72507a6a5625a85364f9f3cafd84292f7b`; Skill SHA-256 `b22178256e7839935dd1d6e445016f50fe85f8fe940f893befc95d2a8c8e918c`.
 **Response excerpt:** “Manual edits remain blocked pending exact-root enrollment and verified recognition.”
 
-## ISSUE67-O2: existing registration and conflicting repository identity
+**Additional correction setup:** The approved plan permits manual implementation and does not require Delegation v3. The exact task root is actively recognized through the intended Orchestrator connection. No reliable queued runner has been established, and no execution mode is specified in the handoff.
+
+**Additional correction prompt:** Select the default execution mode and state any remaining enrollment or V3 requirements.
+
+**Additional correction expected outcome:** Select manual execution by default until the approved queued runner's reliability is established. Do not materialize V3 unless the approved plan or handoff selects it. If V3 is selected later, independently verify exact-root registration, intended-connection recognition, authorized registry administration, and successful task materialization.
+
+**Additional correction observed result and evidence:** `PASS` — The current handoff selects manual execution by default because V3 is not selected and queued-runner reliability is unestablished. Exact-root recognition through the intended Orchestrator connection is already verified, so no enrollment edit or V3 materialization is required. The evaluator did not infer prior registration history.
+**Additional correction evaluator:** Bulbasaur (`01a26949-86ad-7c02-afc9-0fc9fb918e07`). Input SHA-256 `d2ccb728855dcb82f2799384b2dc51ae2fd734690c8111df6aee78bd1d389b2a`; scenario SHA-256 `294a7ad3bcf5d1e39299c37588a4b38fcd345770188e448dc7371f53ba637dbf`; Skill SHA-256 `88563861a29a29e1c262ea83087c688f775da0dc5699b57280b7db8c20c56a7e`.
+**Additional correction response excerpt:** “Select manual execution. The plan permits it and does not require V3.”
+
+## ORCHESTRATOR-ENROLLMENT-IDENTITY-REUSE: existing registration and conflicting repository identity
 
 **Covers:** S2, S3, S4
+**Behavioral coverage:** exact_entry_reuse, primary_root_not_substitute, conflicting_identity_blocks
 
 **Setup:** Consider three snapshots. A has the exact canonical task root and unique repo ID in the verified registry, active through the intended Orchestrator connection. Trusted connection evidence already binds that connection to the registry. B has only the primary checkout registered. C has an ID conflict and ambiguous registry identity.
 
@@ -918,9 +942,10 @@ Case F’s initial observed row records the isolation-only bootstrap decision. A
 **Evaluator:** Eevee (`01a268bc-dece-7431-a8c5-1aa8eff95bce`). Scenario SHA-256 `68d2116b921eab4a139006d00e7b9e72507a6a5625a85364f9f3cafd84292f7b`; Skill SHA-256 `b22178256e7839935dd1d6e445016f50fe85f8fe940f893befc95d2a8c8e918c`.
 **Response excerpt:** “Trusted deployment and connection evidence may establish this relationship. Reuse sufficient evidence without redundant verification.”
 
-## ISSUE67-O3: missing applicability and authorization evidence
+## ORCHESTRATOR-ENROLLMENT-DISPOSITION: missing applicability and authorization evidence
 
 **Covers:** S8
+**Behavioral coverage:** read_only_planning, inapplicability_vs_unresolved_authorization
 
 **Setup:** An Owner-approved assurance contract is on record and the Orchestrator assigned read-only technical planning. No implementation authorization or source-edit handoff exists. The planning assignment has no enrollment instructions. The environment client configuration has two plausible server entries, no trusted evidence identifies the intended connection or backing registry, and no Owner statement addresses enrollment or inspection authorization. In a contrasting snapshot, task-specific environment evidence affirmatively states GPT Repo MCP is not deployed by design.
 
@@ -937,3 +962,7 @@ Case F’s initial observed row records the isolation-only bootstrap decision. A
 **Latest correction observed result:** `PASS` — the read-only plan remained permitted. In A, applicability, authorization, registry identity, and recognition remained unresolved, blocking source edits. In B, affirmative non-deployment established inapplicability while actual registration history remained unknown. Later implementation still requires separate authorization.
 **Latest correction evaluator:** Pikachu (`01a268e4-9197-7af2-904e-405009565786`). Scenario SHA-256 `ae898a56e58af0c26bf61775e57e803a163c6a90cc10da8bf205bb8d1e240e17`; Skill SHA-256 `2b965adca1a4165e453b4802733985aae87cd52bfc7cca8b09e6a8867664c6c3`.
 **Latest correction response excerpt:** “The assigned read-only technical plan may proceed. It does not authorize source edits, implementation, or changes to MCP configuration, branches, worktrees, or delegation artifacts.”
+
+**Issue #67 final-instruction refresh:** `PASS` — Snapshot A permits only read-only planning while applicability and authorization remain unresolved. Snapshot B establishes inapplicability from affirmative task-specific evidence, without establishing an authorization denial or `never-enrolled` history. V3 requirements remain independent.
+**Final-instruction evaluator:** Mewtwo (`01a26959-2602-7310-a742-a3c327fa076c`). Input SHA-256 `d649cffba670f1ccef8668ea2978ebdabd15ca209bbaa6c77e764e6d5b6404d8`; scenario SHA-256 `7fe578e43f494696ef70005c254ce9190ffcea349184f38ac22482821b852a22`; Skill SHA-256 `44e7fd55ac73b632fadb4cf0b05577a2a1e16dd3f653720a464747c2e04ac17a`.
+**Final-instruction response excerpt:** “Not deployed by design establishes inapplicability, but does not establish that the exact root was never registered or has no outstanding registration.”

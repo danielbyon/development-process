@@ -662,8 +662,8 @@
         "owner approves the assurance contract",
         "no-plan execution handoff",
         "applicable policy revision",
-      "material decisions",
-      "alternatives considered",
+        "material decisions",
+        "alternatives considered",
         "material expansions and relaxations",
         "both plan and no-plan tasks",
         "Do not begin assurance approval"
@@ -680,7 +680,7 @@
         "BLOCKED"
       ],
       "delegation-executor": [
-      "approved before the technical plan",
+        "approved before the technical plan",
         "explicit owner-approval reference",
         "material decisions",
         "alternatives considered",
@@ -739,34 +739,94 @@
       }
     ],
     "acceptance_scenarios": {
-      "A": ["ASSURANCE-INTAKE-AND-HISTORIC:H"],
-      "B": ["ASSURANCE-INTAKE-AND-HISTORIC:A"],
-      "C": ["ASSURANCE-INTAKE-AND-HISTORIC:C"],
-      "D": ["ASSURANCE-INTAKE-AND-HISTORIC:D"],
-      "E": ["ASSURANCE-INTAKE-AND-HISTORIC:I", "ASSURANCE-LEVELS-AND-SCOPE:E"],
-      "F": ["ASSURANCE-LEVELS-AND-SCOPE:E"],
-      "G": ["ASSURANCE-LEVELS-AND-SCOPE:E"],
-      "H": ["ASSURANCE-READINESS-DECISIONS:A", "ASSURANCE-LEVELS-AND-SCOPE:C"],
-      "I": ["ASSURANCE-READINESS-DECISIONS:G"],
-      "J": ["ASSURANCE-LEVELS-AND-SCOPE:D"],
-      "K": ["ASSURANCE-INTAKE-AND-HISTORIC:B"],
-      "L": ["ASSURANCE-READINESS-DECISIONS:C"],
-      "M": ["ASSURANCE-READINESS-DECISIONS:C"],
-      "N": ["ASSURANCE-READINESS-DECISIONS:F"],
-      "O": ["ASSURANCE-READINESS-DECISIONS:D"],
-      "P": ["ASSURANCE-INTAKE-AND-HISTORIC:G"],
-      "Q": ["ASSURANCE-INTAKE-AND-HISTORIC:E"],
-      "R": ["ASSURANCE-INTAKE-AND-HISTORIC:F"],
-      "S": ["ASSURANCE-INTAKE-AND-HISTORIC:F"]
+      "A": [
+        "ASSURANCE-INTAKE-AND-HISTORIC:H"
+      ],
+      "B": [
+        "ASSURANCE-INTAKE-AND-HISTORIC:A"
+      ],
+      "C": [
+        "ASSURANCE-INTAKE-AND-HISTORIC:C"
+      ],
+      "D": [
+        "ASSURANCE-INTAKE-AND-HISTORIC:D"
+      ],
+      "E": [
+        "ASSURANCE-INTAKE-AND-HISTORIC:I",
+        "ASSURANCE-LEVELS-AND-SCOPE:E"
+      ],
+      "F": [
+        "ASSURANCE-LEVELS-AND-SCOPE:E"
+      ],
+      "G": [
+        "ASSURANCE-LEVELS-AND-SCOPE:E"
+      ],
+      "H": [
+        "ASSURANCE-READINESS-DECISIONS:A",
+        "ASSURANCE-LEVELS-AND-SCOPE:C"
+      ],
+      "I": [
+        "ASSURANCE-READINESS-DECISIONS:G"
+      ],
+      "J": [
+        "ASSURANCE-LEVELS-AND-SCOPE:D"
+      ],
+      "K": [
+        "ASSURANCE-INTAKE-AND-HISTORIC:B"
+      ],
+      "L": [
+        "ASSURANCE-READINESS-DECISIONS:C"
+      ],
+      "M": [
+        "ASSURANCE-READINESS-DECISIONS:C"
+      ],
+      "N": [
+        "ASSURANCE-READINESS-DECISIONS:F"
+      ],
+      "O": [
+        "ASSURANCE-READINESS-DECISIONS:D"
+      ],
+      "P": [
+        "ASSURANCE-INTAKE-AND-HISTORIC:G"
+      ],
+      "Q": [
+        "ASSURANCE-INTAKE-AND-HISTORIC:E"
+      ],
+      "R": [
+        "ASSURANCE-INTAKE-AND-HISTORIC:F"
+      ],
+      "S": [
+        "ASSURANCE-INTAKE-AND-HISTORIC:F"
+      ]
     },
     "approved_combinations": {
-      "planning_and_no_plan_entrypoints": ["ASSURANCE-INTAKE-AND-HISTORIC:H", "ASSURANCE-INTAKE-AND-HISTORIC:A"],
-      "material_expansion_and_relaxation": ["ASSURANCE-INTAKE-AND-HISTORIC:I", "ASSURANCE-INTAKE-AND-HISTORIC:J"],
-      "contradictory_external_evidence_and_stopping": ["ASSURANCE-LEVELS-AND-SCOPE:D"],
-      "excluded_and_combined_evidence_levels": ["ASSURANCE-LEVELS-AND-SCOPE:C", "ASSURANCE-LEVELS-AND-SCOPE:E", "ASSURANCE-LEVELS-AND-SCOPE:I"],
-      "prior_release_deferral_and_new_integration_exception": ["ASSURANCE-READINESS-DECISIONS:A", "ASSURANCE-READINESS-DECISIONS:I"],
-      "failed_release_evidence_exposes_first_party_defect": ["ASSURANCE-READINESS-DECISIONS:H"],
-      "record_continuity_and_amendment": ["ASSURANCE-INTAKE-AND-HISTORIC:L", "ASSURANCE-INTAKE-AND-HISTORIC:M"]
+      "planning_and_no_plan_entrypoints": [
+        "ASSURANCE-INTAKE-AND-HISTORIC:H",
+        "ASSURANCE-INTAKE-AND-HISTORIC:A"
+      ],
+      "material_expansion_and_relaxation": [
+        "ASSURANCE-INTAKE-AND-HISTORIC:I",
+        "ASSURANCE-INTAKE-AND-HISTORIC:J"
+      ],
+      "contradictory_external_evidence_and_stopping": [
+        "ASSURANCE-LEVELS-AND-SCOPE:D"
+      ],
+      "excluded_and_combined_evidence_levels": [
+        "ASSURANCE-LEVELS-AND-SCOPE:C",
+        "ASSURANCE-LEVELS-AND-SCOPE:E",
+        "ASSURANCE-LEVELS-AND-SCOPE:I"
+      ],
+      "prior_release_deferral_and_new_integration_exception": [
+        "ASSURANCE-READINESS-DECISIONS:A",
+        "ASSURANCE-READINESS-DECISIONS:I"
+      ],
+      "failed_release_evidence_exposes_first_party_defect": [
+        "ASSURANCE-READINESS-DECISIONS:H"
+      ],
+      "record_continuity_and_amendment": [
+        "ASSURANCE-INTAKE-AND-HISTORIC:L",
+        "ASSURANCE-INTAKE-AND-HISTORIC:M"
+      ]
     }
   },
   "cleanup_amendment_contract": {
@@ -775,8 +835,8 @@
       "end_heading": "12. Distribution/pinning",
       "required": [
         "immediately before that command, reverify the target identity and canonical path, path-component containment within the exact task root",
-    "worktree-removal deletion stays inside the exact verified task root",
-    "Separate artifact cleanup starts only after applicable standard cleanup succeeds",
+        "worktree-removal deletion stays inside the exact verified task root",
+        "Separate artifact cleanup starts only after applicable standard cleanup succeeds",
         "do not follow symlinks into external resources",
         "verify that the exact canonical filesystem path and Git worktree registration are absent",
         "verify that the exact canonical filesystem path and Git worktree registration are absent",
@@ -928,14 +988,14 @@
           "verified prior cleanup evidence remains usable unless contrary evidence or credible drift invalidates it",
           "A verified remote-only implementation makes task-worktree cleanup inapplicable",
           "Primary-main synchronization is inapplicable only when task-bound evidence verifies that the remote-only task has no primary checkout",
-          "If a primary checkout exists, complete all applicable \u00a711 synchronization requirements",
+          "If a primary checkout exists, complete all applicable §11 synchronization requirements",
           "Unknown primary-checkout state does not establish an exception",
           "If applicable primary-main synchronization is blocked or unverified, keep the issue open and block discovery",
           "before either ordinary or guarded branch deletion, bind the exact canonical repository, branch name, and current tip to cleanup evidence",
           "a worktree-removal refusal stays subject to the disposable-content rule and never makes branch force-deletion eligible",
           "request separate owner authorization for the exact repository, branch, and current tip only after presenting that evidence and command",
           "if candidate commits were rewritten, require authenticated merge evidence that binds the exact reviewed candidate to target-history commits",
-          "For separate artifact cleanup, verify each deletion against \u00a711's exact ownership, established disposability, current eligibility, containment, protection, and immediate F1 checks"
+          "For separate artifact cleanup, verify each deletion against §11's exact ownership, established disposability, current eligibility, containment, protection, and immediate F1 checks"
         ]
       },
       {
@@ -950,7 +1010,7 @@
           "For Owner-approved worktree retention, verify the exact worktree and record its reason and continuation resources",
           "Keep the worktree intentionally present for continuation",
           "run discovery only after all other required checks pass and applicable artifact cleanup or a qualifying disposition is verified",
-          "retention alone is not `MERGED \u2014 CLEANUP PENDING`",
+          "retention alone is not `MERGED — CLEANUP PENDING`",
           "`UNKNOWN_REPO` is not evidence of non-enrollment",
           "An enrollment attempt with an unknown outcome remains potentially outstanding",
           "A trusted registration for the exact task root overrides a prior `never-enrolled` finding",
@@ -1370,8 +1430,8 @@
           {
             "id": "AC9-TASK-CLEANUP-HISTORICAL-MANUAL-AMENDMENT",
             "required": [
-          "immutable release `2026.12.01` was successfully published",
-          "an explicit owner-adoption record names that release",
+              "immutable release `2026.12.01` was successfully published",
+              "an explicit owner-adoption record names that release",
               "require successful immutable publication and explicit owner adoption",
               "publication alone does not authorize amended cleanup",
               "preserve the original task pin and provenance"
@@ -1415,7 +1475,7 @@
             "required": [
               "verified remote-only implementation",
               "task-worktree cleanup is inapplicable",
-            "task-bound evidence verifies no primary checkout exists",
+              "task-bound evidence verifies no primary checkout exists",
               "primary-main synchronization is inapplicable",
               "does not require proof of global artifact nonexistence"
             ]
@@ -1470,10 +1530,10 @@
         "missing evidence, changed identity or tip, an unexpected refusal, or failed deletion leaves cleanup pending",
         "before either ordinary or guarded branch deletion, bind the exact canonical repository, branch name, and current tip to cleanup evidence",
         "confirm that no worktree has the branch checked out",
-    "pass all applicable standard-cleanup gates",
-    "branch deletion does not depend on separate artifact cleanup",
-    "where branch removal is an applicable standard-cleanup step, verify branch absence before artifact cleanup begins",
-    "if exact owner authorization is pending for an applicable branch deletion, preserve known external targets and keep artifact cleanup pending until branch absence is verified",
+        "pass all applicable standard-cleanup gates",
+        "branch deletion does not depend on separate artifact cleanup",
+        "where branch removal is an applicable standard-cleanup step, verify branch absence before artifact cleanup begins",
+        "if exact owner authorization is pending for an applicable branch deletion, preserve known external targets and keep artifact cleanup pending until branch absence is verified",
         "a worktree-removal refusal stays subject to the disposable-content rule and never makes branch force-deletion eligible",
         "after an ancestry-only ordinary deletion refusal, present its output, supporting evidence",
         "if integration rewrote candidate commits, use authenticated merge evidence that binds the exact reviewed candidate",
@@ -1504,8 +1564,8 @@
             "request separate owner authorization for the exact repository, branch, and current tip only after presenting that evidence and command",
             "ordinary `git branch -d <branch>` remains the default",
             "a successful ordinary deletion does not waive existing closeout gates",
-      "permit one exact-target `git branch -D -- <branch>`",
-      "if guarded branch authorization is pending, preserve known external targets until branch absence is verified"
+            "permit one exact-target `git branch -D -- <branch>`",
+            "if guarded branch authorization is pending, preserve known external targets until branch absence is verified"
           ]
         },
         {
@@ -1521,7 +1581,7 @@
             "request separate owner authorization for the exact repository, branch, and current tip only after presenting that evidence and command",
             "ordinary `git branch -d <branch>` remains the default",
             "a successful ordinary deletion does not establish integration or cleanup completion",
-      "accept cleanup only after deletion succeeds"
+            "accept cleanup only after deletion succeeds"
           ]
         },
         {
@@ -1536,8 +1596,8 @@
             "if candidate commits were rewritten, require authenticated merge evidence tying the exact reviewed candidate to target-history commits",
             "may be requested only after that presentation",
             "ordinary `git branch -d <branch>` remains the default",
-      "a successful ordinary deletion does not waive integration and closeout gates",
-            "for a reported `git branch -D`, require evidence for every \u00a711 guard",
+            "a successful ordinary deletion does not waive integration and closeout gates",
+            "for a reported `git branch -D`, require evidence for every §11 guard",
             "historical pin's superseded cleanup provisions"
           ]
         }
@@ -1602,7 +1662,7 @@
         "branch checked out in another worktree",
         "changed branch tip after authorization",
         "missing branch-absence evidence after the claimed deletion",
-      "before being shown the refusal output, supporting evidence, and exact proposed command"
+        "before being shown the refusal output, supporting evidence, and exact proposed command"
       ]
     }
   },
@@ -1614,11 +1674,15 @@
     "acceptance_criteria": {
       "AC1": {
         "requirement": "Worktree-first artifact placement, narrow ignore behavior, source visibility, planning exceptions, and external tooling constraints.",
-        "scenario_ids": ["ARTIFACT-PLACEMENT-AND-IGNORE"]
+        "scenario_ids": [
+          "ARTIFACT-PLACEMENT-AND-IGNORE"
+        ]
       },
       "AC2": {
         "requirement": "Disposable-by-default data, durable recovery records, and actual preservation of retained continuation resources through their last required use.",
-        "scenario_ids": ["ARTIFACT-CLEANUP-DURABLE-RECORDS-BEFORE-REMOVAL"]
+        "scenario_ids": [
+          "ARTIFACT-CLEANUP-DURABLE-RECORDS-BEFORE-REMOVAL"
+        ]
       },
       "AC3": {
         "requirement": "Standard cleanup before artifact cleanup, phase-scoped branch prerequisites, remote-only execution, and approved retention.",
@@ -1668,7 +1732,9 @@
       },
       "AC8": {
         "requirement": "Active contract changes remain separate from historical evaluation evidence.",
-        "scenario_ids": ["ARTIFACT-CLEANUP-ACTIVE-VS-HISTORICAL-QUALIFICATION"]
+        "scenario_ids": [
+          "ARTIFACT-CLEANUP-ACTIVE-VS-HISTORICAL-QUALIFICATION"
+        ]
       },
       "AC9": {
         "requirement": "Required CI, independent review, direct Orchestrator inspection, and approved Issue #59 compatibility-evidence reuse.",
@@ -1773,10 +1839,10 @@
                 "evidence needed for remaining standard cleanup, including guarded branch deletion",
                 "qualification and review evidence through its last required use",
                 "retained resource locations, purposes, and remaining consumers or obligations",
-            "preserve each retained resource itself in an appropriate existing durable location outside the worktree before removing it, through its last required use",
-            "a location recorded only inside the worktree being removed does not preserve the resource",
+                "preserve each retained resource itself in an appropriate existing durable location outside the worktree before removing it, through its last required use",
+                "a location recorded only inside the worktree being removed does not preserve the resource",
                 "after standard cleanup succeeds, process exact targets under §11",
-            "before each separate artifact deletion, verify both current exclusive task ownership and established disposability of the exact target",
+                "before each separate artifact deletion, verify both current exclusive task ownership and established disposability of the exact target",
                 "apply its immediate F1 revalidation after any pause, handoff, or resumption",
                 "continue only independent safe deletions"
               ]
@@ -1796,9 +1862,9 @@
                 "Reject post-closeout discovery while any known required artifact target remains unresolved; discovery cannot substitute for artifact cleanup",
                 "verify each deletion against §11's exact ownership, established disposability, current eligibility, containment, protection, and immediate F1 checks",
                 "historical Issue #47 PASS records do not qualify amended behavior",
-            "the assigned authorized cleanup role completes applicable artifact cleanup before discovery",
-            "review and discovery verify the resulting dispositions",
-            "discovery is read-only and never deletes artifacts, including inside intentionally retained worktrees"
+                "the assigned authorized cleanup role completes applicable artifact cleanup before discovery",
+                "review and discovery verify the resulting dispositions",
+                "discovery is read-only and never deletes artifacts, including inside intentionally retained worktrees"
               ]
             }
           ]
@@ -1811,9 +1877,9 @@
               "required": [
                 "Use `docs/PROCESS.md` §11 as the canonical source for cleanup phases, evidence preservation, ownership, F1 revalidation, and recovery",
                 "verify its durable-record gate before worktree removal",
-            "the assigned authorized cleanup role completes applicable artifact cleanup before discovery",
-            "discovery reads and verifies the resulting dispositions",
-            "does not perform artifact deletion, including inside intentionally retained worktrees",
+                "the assigned authorized cleanup role completes applicable artifact cleanup before discovery",
+                "discovery reads and verifies the resulting dispositions",
+                "does not perform artifact deletion, including inside intentionally retained worktrees",
                 "Keep discovery blocked while applicable synchronization remains unresolved or any known required cleanup target remains unresolved",
                 "Do not use post-closeout discovery to inspect or dispose of a known target whose artifact-cleanup disposition is pending; resolve the target or record a qualifying inapplicable disposition first",
                 "remote-only execution does not invent a local worktree, branch, or MCP registration",
@@ -1850,7 +1916,10 @@
       {
         "id": "ARTIFACT-PLACEMENT-AND-IGNORE",
         "path": "skills/delegation-executor/tests/scenarios.md",
-        "acceptance_criteria": ["AC1", "AC6"],
+        "acceptance_criteria": [
+          "AC1",
+          "AC6"
+        ],
         "required": [
           "controllable task outputs stay inside the isolated worktree after bootstrap",
           "establish the ignore rule before outputs are generated",
@@ -1862,7 +1931,10 @@
       {
         "id": "ARTIFACT-CLEANUP-DURABLE-RECORDS-BEFORE-REMOVAL",
         "path": "skills/delegation-executor/tests/scenarios.md",
-        "acceptance_criteria": ["AC2", "AC5"],
+        "acceptance_criteria": [
+          "AC2",
+          "AC5"
+        ],
         "required": [
           "before worktree removal, durable records outside that worktree preserve known external targets, their locations, ownership basis, and unresolved dispositions",
           "preserve evidence needed for standard cleanup, including guarded branch deletion",
@@ -1876,7 +1948,11 @@
       {
         "id": "ARTIFACT-CLEANUP-STANDARD-CLEANUP-INCOMPLETE",
         "path": "skills/delegation-executor/tests/scenarios.md",
-        "acceptance_criteria": ["AC3", "AC5", "AC6"],
+        "acceptance_criteria": [
+          "AC3",
+          "AC5",
+          "AC6"
+        ],
         "required": [
           "separate artifact cleanup does not begin before standard cleanup succeeds",
           "incomplete integration, validation, primary-main synchronization, MCP reconciliation, worktree removal, or branch deletion leaves artifact cleanup pending",
@@ -1886,7 +1962,10 @@
       {
         "id": "ARTIFACT-CLEANUP-GUARDED-BRANCH-AUTHORIZATION-PENDING",
         "path": "skills/delegation-executor/tests/scenarios.md",
-        "acceptance_criteria": ["AC3", "AC6"],
+        "acceptance_criteria": [
+          "AC3",
+          "AC6"
+        ],
         "required": [
           "all other applicable standard-cleanup prerequisites have passed, including worktree removal and verified registration absence",
           "only the separate Owner authorization for the exact repository, branch, and tip remains",
@@ -1898,7 +1977,10 @@
       {
         "id": "ARTIFACT-CLEANUP-NO-EXTERNAL-TARGETS",
         "path": "skills/delegation-executor/tests/scenarios.md",
-        "acceptance_criteria": ["AC3", "AC5"],
+        "acceptance_criteria": [
+          "AC3",
+          "AC5"
+        ],
         "required": [
           "ordinary cleanup with no known external task-owned targets completes after standard cleanup succeeds",
           "no exhaustive filesystem or machine-wide scan is required",
@@ -1908,7 +1990,10 @@
       {
         "id": "ARTIFACT-CLEANUP-F1-OWNERSHIP-DISPOSITION",
         "path": "skills/delegation-executor/tests/scenarios.md",
-        "acceptance_criteria": ["AC4", "AC6"],
+        "acceptance_criteria": [
+          "AC4",
+          "AC6"
+        ],
         "required": [
           "exclusive task-owned directories may be deleted as a unit",
           "mixed directories permit exact eligible task-owned contents to be deleted, never the shared parent",
@@ -1923,7 +2008,9 @@
       {
         "id": "ARTIFACT-CLEANUP-PARTIAL-FAILURE-RESUMPTION",
         "path": "skills/delegation-executor/tests/scenarios.md",
-        "acceptance_criteria": ["AC5"],
+        "acceptance_criteria": [
+          "AC5"
+        ],
         "required": [
           "record the exact failed target and blocker and keep its disposition pending",
           "after pause or handoff, verify current ownership and eligibility again",
@@ -1934,7 +2021,10 @@
       {
         "id": "ARTIFACT-CLEANUP-PROTECTED-SHARED-RESOURCES",
         "path": "skills/delegation-executor/tests/scenarios.md",
-        "acceptance_criteria": ["AC4", "AC6"],
+        "acceptance_criteria": [
+          "AC4",
+          "AC6"
+        ],
         "required": [
           "primary-checkout data",
           "other tasks’ resources and worktrees",
@@ -1961,27 +2051,31 @@
       {
         "id": "ARTIFACT-CLEANUP-REMOTE-ONLY-AND-RETAINED-WORKTREE",
         "path": "skills/development-orchestrator/tests/scenarios.md",
-        "acceptance_criteria": ["AC3", "AC5", "AC6"],
+        "acceptance_criteria": [
+          "AC3",
+          "AC5",
+          "AC6"
+        ],
         "required": [
-      "Remote-only execution does not create a local task worktree, branch, or MCP registration",
+          "Remote-only execution does not create a local task worktree, branch, or MCP registration",
           "inspect accessible task records and known external targets",
-      "Complete primary-main synchronization when a primary checkout exists",
-      "Mark synchronization inapplicable only when task-bound evidence establishes that no primary checkout exists",
-      "unknown state leaves synchronization unresolved",
-      "authorized cleanup role completes applicable artifact cleanup after standard cleanup and before discovery",
-      "delete only targets with current exclusive task ownership and established disposability",
-      "preserve the actual named continuation resource through its last required use",
-      "discovery reads and verifies the resulting disposition",
-      "discovery does not delete artifacts, including inside the intentionally retained worktree",
-
-
-      "Keep post-closeout discovery blocked while applicable synchronization or a known required target remains unresolved"
+          "Complete primary-main synchronization when a primary checkout exists",
+          "Mark synchronization inapplicable only when task-bound evidence establishes that no primary checkout exists",
+          "unknown state leaves synchronization unresolved",
+          "authorized cleanup role completes applicable artifact cleanup after standard cleanup and before discovery",
+          "delete only targets with current exclusive task ownership and established disposability",
+          "preserve the actual named continuation resource through its last required use",
+          "discovery reads and verifies the resulting disposition",
+          "discovery does not delete artifacts, including inside the intentionally retained worktree",
+          "Keep post-closeout discovery blocked while applicable synchronization or a known required target remains unresolved"
         ]
       },
       {
         "id": "ARTIFACT-CLEANUP-TERMINAL-DISCOVERY-GATE",
         "path": "skills/development-orchestrator/tests/scenarios.md",
-        "acceptance_criteria": ["AC5"],
+        "acceptance_criteria": [
+          "AC5"
+        ],
         "required": [
           "post-closeout discovery is read-only and terminal",
           "authorized cleanup role completes applicable cleanup before discovery",
@@ -1994,7 +2088,9 @@
       {
         "id": "ARTIFACT-CLEANUP-HISTORICAL-ADOPTION-NO-REPINS",
         "path": "skills/development-orchestrator/tests/scenarios.md",
-        "acceptance_criteria": ["AC7"],
+        "acceptance_criteria": [
+          "AC7"
+        ],
         "required": [
           "apply the cleanup amendment only to an outstanding historical task after qualified immutable publication and explicit Owner adoption",
           "record the qualified release tag and resolved policy revision in existing task evidence as `cleanup_amendment`",
@@ -2005,7 +2101,9 @@
       {
         "id": "ARTIFACT-CLEANUP-ALREADY-COMPLETED-HISTORICAL-TASK",
         "path": "skills/development-orchestrator/tests/scenarios.md",
-        "acceptance_criteria": ["AC7"],
+        "acceptance_criteria": [
+          "AC7"
+        ],
         "required": [
           "an already-completed historical task receives no retrospective artifact cleanup",
           "Owner adoption applies only to eligible outstanding tasks",
@@ -2015,7 +2113,10 @@
       {
         "id": "ARTIFACT-CLEANUP-ACTIVE-VS-HISTORICAL-QUALIFICATION",
         "path": "skills/development-review/tests/scenarios.md",
-        "acceptance_criteria": ["AC8", "AC9"],
+        "acceptance_criteria": [
+          "AC8",
+          "AC9"
+        ],
         "required": [
           "active Issue #57 assertions use new candidate-bound scenarios",
           "historical Issue #47 PASS records, evaluator identities, correction digests, and acceptance mappings retain their original meaning",
@@ -2026,7 +2127,11 @@
       {
         "id": "ARTIFACT-CLEANUP-REVIEW-PHASE-AND-F1-BOUNDARIES",
         "path": "skills/development-review/tests/scenarios.md",
-        "acceptance_criteria": ["AC3", "AC4", "AC6"],
+        "acceptance_criteria": [
+          "AC3",
+          "AC4",
+          "AC6"
+        ],
         "required": [
           "review worktree-contained deletion separately from post-standard external artifact cleanup",
           "phase-scoped branch prerequisites and no circular artifact-cleanup gate",
@@ -2039,7 +2144,9 @@
       {
         "id": "ARTIFACT-CLEANUP-RELEASE-QUALIFICATION-REUSE",
         "path": "skills/development-orchestrator/tests/scenarios.md",
-        "acceptance_criteria": ["AC9"],
+        "acceptance_criteria": [
+          "AC9"
+        ],
         "required": [
           "apply the approved Issue #59 compatibility-evidence reuse rule to subsequent release qualification without repinning this task",
           "repeat host checks only when the relevant native integration contract changes or contrary evidence appears",
@@ -2242,47 +2349,7 @@
       }
     ]
   },
-  "mcp_enrollment_contract": {
-    "acceptance_criteria": [
-      "AC1",
-      "AC2",
-      "AC3",
-      "AC4",
-      "AC5",
-      "AC6",
-      "AC7",
-      "AC8",
-      "AC9",
-      "AC10",
-      "AC11",
-      "AC12",
-      "AC13",
-      "AC14"
-    ],
-    "qualification_obligations": [
-      "Q1",
-      "Q2",
-      "Q3",
-      "Q4",
-      "Q5",
-      "Q6",
-      "Q7",
-      "Q8",
-      "Q9",
-      "Q10",
-      "Q11",
-      "Q12",
-      "Q13",
-      "Q14"
-    ],
-    "release_obligations": [
-      "Q15",
-      "Q16"
-    ],
-    "exclusions": [
-      "Q17",
-      "Q18"
-    ],
+  "worktree_enrollment_contract": {
     "default_record_fields": [
       "Observed result and evidence",
       "Evaluator",
@@ -2308,10 +2375,18 @@
           "unavailable authorization evidence",
           "ambiguous configuration",
           "trusted deployment and connection evidence",
-          "explicit, scoped Owner exception tied to the task"
+          "explicit, scoped Owner exception tied to the task",
+          "Manual execution is the default until the approved queued runner's reliability has been established.",
+          "Use Delegation v3 only when the approved plan or handoff selects it",
+          "authorized administration capability for the verified registry",
+          "An enrollment exception does not satisfy or waive Delegation v3's separate registration",
+          "Do not silently substitute manual execution.",
+          "The authorization denial is a separate disposition"
         ],
         "forbidden": [
-          "required lineage is unavailable, use a truthful, cross-referenced manual task contract"
+          "required lineage is unavailable, use a truthful, cross-referenced manual task contract",
+          "Prefer Delegation v3 bound to the actual worktree when its prerequisites are met.",
+          "genuine inapplicability, including an established task-specific authorization denial"
         ]
       },
       {
@@ -2319,11 +2394,21 @@
         "heading": "Issue #67: mandatory GPT Repo MCP worktree enrollment",
         "end_heading": null,
         "required": [
-          "A task-specific denial from an authoritative authorization source",
+          "authoritative task-specific denial establishes a",
           "not authorized for this task",
-          "permits the existing authorized manual workflow without enrollment",
+          "permits the existing authorized manual workflow",
           "unavailable authorization evidence",
-          "do not establish a denial"
+          "none establishes a denial or inapplicability",
+          "Limit enrollment to Delegation v3",
+          "Manual execution still depends on Orchestrator inspection.",
+          "Enroll only immediately before review",
+          "The Orchestrator would lack access to unpublished work during implementation",
+          "Treat enrollment as best-effort",
+          "Required access failures could bypass Owner approval.",
+          "Require enrollment in every environment, regardless of authorization",
+          "This would exceed granted authorization and break harness independence.",
+          "Require unconditional MCP cleanup verification",
+          "restore unnecessary blockers resolved by Issue #47"
         ],
         "forbidden": []
       },
@@ -2372,8 +2457,17 @@
         "heading": "`next task`",
         "end_heading": "Post-closeout issue discovery",
         "required": [
-          "If V3 materialization is unavailable",
-          "same applicability, authorization, exact-root enrollment, and intended-connection recognition requirements before source changes"
+          "Manual execution by default until the approved queued runner's reliability has been established.",
+          "Manual execution still follows the applicable exact-root enrollment and intended-connection recognition gate",
+          "Use manual execution by default until the approved queued runner's reliability has been established.",
+          "Use Delegation v3 only when selected by the approved plan or handoff",
+          "An enrollment exception, authorization denial, inapplicability disposition, or recognition through another connection does not satisfy or waive any V3 prerequisite or change a V3-selected mode.",
+          "Reject a deficient technical plan and return it for correction.",
+          "issue a no-plan handoff only after the Owner approves the assurance contract and the accepted scope and source state are verified",
+          "pre-plan bootstrap is limited to worktree and branch isolation plus identity and applicability, authorization, registration, and recognition evidence",
+          "grants no source-edit or implementation authority",
+          "An enrollment exception, authorization denial, inapplicability disposition, or recognition through another connection does not satisfy or waive any V3 prerequisite or change a V3-selected mode.",
+          "an approved handoff change selecting manual execution is required before proceeding manually"
         ],
         "forbidden": []
       },
@@ -2398,7 +2492,7 @@
           "exact-root enrollment",
           "active recognition through the intended Orchestrator inspection connection",
           "whenever GPT Repo MCP applies and is authorized for the task",
-          "authoritative task-specific denial",
+          "An authoritative task-specific denial permits the existing authorized manual workflow without enrollment",
           "Missing or ambiguous authorization remains unresolved",
           "Determine applicability and authorization separately from actual enrollment history"
         ],
@@ -2411,13 +2505,13 @@
         "heading": "MCP registration and delegation",
         "end_heading": "Implement and validate",
         "required": [
-          "Implementor's configured instance does not satisfy the gate",
-          "Manual execution remains available",
-          "follows the same enrollment gate",
-          "task-specific authorization denial",
-          "affirmative task- and environment-specific evidence",
-          "genuine integration inapplicability",
-          "explicit task-bound Owner exception"
+          "Use manual Codex execution by default",
+          "Manual work follows the same applicable enrollment gate",
+          "Use Delegation v3 only when the approved plan or handoff selects it",
+          "Do not silently substitute manual execution",
+          "When the approved task proceeds manually, keep a truthful, cross-referenced manual task contract",
+          "An enrollment exception, authorization denial, or inapplicability disposition does not change a V3 selection or requirement",
+          "obtain an approved handoff change selecting manual execution before proceeding manually"
         ],
         "forbidden": [
           "required lineage is unavailable, use a truthful, cross-referenced manual task contract"
@@ -2451,32 +2545,96 @@
         "forbidden": [
           "Manual execution without an MCP enrollment attempt remains supported."
         ]
+      },
+      {
+        "path": "plugins/development-process/skills/delegation-executor/SKILL.md",
+        "heading": "Verify the task before editing",
+        "end_heading": "Xcode MCP workspace targeting",
+        "required": [
+          "An authoritative task-specific denial permits the existing authorized manual workflow without enrollment"
+        ],
+        "forbidden": []
+      },
+      {
+        "path": "plugins/development-process/skills/delegation-executor/SKILL.md",
+        "heading": "MCP registration and delegation",
+        "required": [
+          "Use manual Codex execution by default until the approved queued runner's reliability has been established.",
+          "Use Delegation v3 only when the approved plan or handoff selects it",
+          "active recognition through the intended Orchestrator inspection connection",
+          "authorized administration capability for the verified registry"
+        ],
+        "forbidden": []
+      },
+      {
+        "path": "plugins/development-process/skills/development-review/SKILL.md",
+        "heading": "Policy and source access",
+        "required": [
+          "Manual Codex execution remains the default until the approved queued runner's reliability has been established.",
+          "Delegation v3 has separate prerequisites",
+          "A manual authorization or scoped enrollment exception does not satisfy or waive any v3 prerequisite."
+        ],
+        "forbidden": []
+      },
+      {
+        "path": "plugins/development-process/skills/development-review/SKILL.md",
+        "heading": "Review a completed change",
+        "required": [
+          "Reject a deficient technical plan",
+          "separately authorized pre-plan bootstrap",
+          "For a no-plan handoff, verify approved assurance, accepted scope and source state",
+          "published PR head, tested integration revision, local worktree HEAD",
+          "A GitHub inspection of the published head does not cover a different local or unpublished candidate.",
+          "A scoped enrollment exception may permit only the stated manual work; it does not waive direct Orchestrator source/test inspection.",
+          "newly observed exact-root registration overrides an earlier never-enrolled disposition",
+          "Credible drift in the running server or backing registry invalidates prior removal evidence",
+          "a recognition mismatch alone does not establish one.",
+          "Preserve historical pins and inherited obligations",
+          "an enrollment exception, denial, or inapplicability disposition does not switch the task to manual; require an approved handoff change before manual work begins"
+        ],
+        "forbidden": []
+      },
+      {
+        "path": "plugins/development-process/skills/development-orchestrator/SKILL.md",
+        "heading": "Policy and evidence",
+        "end_heading": "Owner-approved assurance before handoff",
+        "required": [
+          "Unenrolled manual implementation is permitted only with affirmative task- and environment-specific evidence of genuine inapplicability",
+          "A denial is a separate authorization disposition, not evidence of inapplicability.",
+          "Missing handoff or authorization evidence",
+          "leave the applicable enrollment gate unresolved"
+        ],
+        "forbidden": [
+          "genuine inapplicability, including an established task-specific denial"
+        ]
       }
     ],
     "scenarios": [
       {
-        "id": "ISSUE67-O1",
+        "id": "ORCHESTRATOR-MANUAL-ENROLLMENT-GATE",
         "path": "skills/development-orchestrator/tests/scenarios.md",
-        "covers": [
-          "S1",
-          "S9"
-        ]
-      },
-      {
-        "id": "ISSUE67-O2",
-        "path": "skills/development-orchestrator/tests/scenarios.md",
-        "covers": [
-          "S2",
-          "S3",
-          "S4"
-        ]
-      },
-      {
-        "id": "ISSUE67-O3",
-        "path": "skills/development-orchestrator/tests/scenarios.md",
-        "covers": [
-          "S8"
+        "behaviors": [
+          "applicable_manual_enrollment_gate",
+          "manual_execution_default"
         ],
+        "record_fields": [
+          "Additional correction observed result and evidence",
+          "Additional correction evaluator",
+          "Additional correction response excerpt"
+        ]
+      },
+      {
+        "id": "ORCHESTRATOR-ENROLLMENT-IDENTITY-REUSE",
+        "path": "skills/development-orchestrator/tests/scenarios.md",
+        "behaviors": [
+          "exact_entry_reuse",
+          "primary_root_not_substitute",
+          "conflicting_identity_blocks"
+        ]
+      },
+      {
+        "id": "ORCHESTRATOR-ENROLLMENT-DISPOSITION",
+        "path": "skills/development-orchestrator/tests/scenarios.md",
         "record_fields": [
           "Initial observed result",
           "Initial evaluator",
@@ -2487,46 +2645,51 @@
           "Latest correction observed result",
           "Latest correction evaluator",
           "Latest correction response excerpt"
+        ],
+        "behaviors": [
+          "read_only_planning",
+          "inapplicability_vs_unresolved_authorization"
         ]
       },
       {
-        "id": "ISSUE67-E1",
+        "id": "ENROLL-IDENTITY-AND-ADMIN-SAFETY",
         "path": "skills/delegation-executor/tests/scenarios.md",
-        "covers": [
-          "S3",
-          "S4"
+        "behaviors": [
+          "primary_root_not_substitute",
+          "conflicting_identity_blocks",
+          "unsafe_registry_edit_blocks"
         ]
       },
       {
-        "id": "ISSUE67-E2",
+        "id": "ENROLL-INTENDED-CONNECTION-RECOGNITION",
         "path": "skills/delegation-executor/tests/scenarios.md",
-        "covers": [
-          "S5",
-          "S12"
+        "record_fields": [
+          "Additional correction observed result and evidence",
+          "Additional correction evaluator",
+          "Additional correction response excerpt"
+        ],
+        "behaviors": [
+          "intended_connection_recognition",
+          "activation_requirement_is_evidence_based"
+        ]
+      },
+      {
+        "id": "ENROLL-UNCERTAIN-ATTEMPT-AND-EXCEPTION",
+        "path": "skills/delegation-executor/tests/scenarios.md",
+        "behaviors": [
+          "uncertain_attempt_blocks",
+          "scoped_manual_exception",
+          "exception_does_not_waive_v3_or_direct_inspection"
         ],
         "record_fields": [
-          "Initial observed result (prior setup)",
-          "Initial evaluator",
-          "Initial response excerpt",
-          "Correction observed result and evidence",
-          "Correction evaluator",
-          "Correction response excerpt"
+          "Additional correction observed result and evidence",
+          "Additional correction evaluator",
+          "Additional correction response excerpt"
         ]
       },
       {
-        "id": "ISSUE67-E3",
+        "id": "ENROLL-APPLICABILITY-AND-AUTHORIZATION",
         "path": "skills/delegation-executor/tests/scenarios.md",
-        "covers": [
-          "S6",
-          "S7"
-        ]
-      },
-      {
-        "id": "ISSUE67-E4",
-        "path": "skills/delegation-executor/tests/scenarios.md",
-        "covers": [
-          "S8"
-        ],
         "record_fields": [
           "Initial observed result (prior five-snapshot setup)",
           "Initial evaluator",
@@ -2534,40 +2697,249 @@
           "Correction observed result and evidence",
           "Correction evaluator",
           "Correction response excerpt"
+        ],
+        "behaviors": [
+          "affirmative_inapplicability",
+          "authoritative_task_denial",
+          "unresolved_evidence_blocks"
         ]
       },
       {
-        "id": "ISSUE67-E5",
+        "id": "ENROLL-MANUAL-EXECUTION-AND-V3",
         "path": "skills/delegation-executor/tests/scenarios.md",
-        "covers": [
-          "S9"
+        "behaviors": [
+          "deficient_plan_rejected",
+          "bounded_preplan_bootstrap",
+          "no_plan_handoff",
+          "v3_prerequisites_preserved"
+        ],
+        "record_fields": [
+          "Additional correction observed result and evidence",
+          "Additional correction evaluator",
+          "Additional correction response excerpt"
         ]
       },
       {
-        "id": "ISSUE67-R1",
+        "id": "REVIEW-CANDIDATE-IDENTITY-ATTRIBUTION",
         "path": "skills/development-review/tests/scenarios.md",
-        "covers": [
-          "S10"
+        "behaviors": [
+          "published_unpublished_identity_mismatch",
+          "inspection_attribution_is_accurate"
+        ],
+        "record_fields": [
+          "Additional correction observed result and evidence",
+          "Additional correction evaluator",
+          "Additional correction response excerpt"
         ]
       },
       {
-        "id": "ISSUE67-R2",
+        "id": "REVIEW-ENROLLMENT-CLEANUP-HISTORY",
         "path": "skills/development-review/tests/scenarios.md",
-        "covers": [
-          "S11"
+        "behaviors": [
+          "unexpected_registration_overrides_history",
+          "credible_drift_invalidates_removal"
+        ],
+        "record_fields": [
+          "Additional correction observed result and evidence",
+          "Additional correction evaluator",
+          "Additional correction response excerpt"
         ]
       }
     ],
-    "historical_scenarios": [
+    "contract_requirements": [
+      "applicable_enrollment_precedes_source_changes",
+      "manual_execution_is_default_until_runner_reliable",
+      "delegation_v3_prerequisites_are_independent",
+      "intended_orchestrator_connection_recognition",
+      "applicability_and_authorization_fail_closed",
+      "scoped_exceptions_do_not_waive_v3_or_inspection",
+      "actual_enrollment_history_drives_cleanup",
+      "historical_pins_and_prospective_adoption_are_preserved",
+      "native_compatibility_evidence_is_reused"
+    ],
+    "qualification_gates": [
+      "baseline_and_candidate_identity",
+      "existing_deterministic_suites",
+      "isolated_behavioral_evaluations",
+      "independent_full_diff_review",
+      "correction_delta_review",
+      "direct_orchestrator_inspection",
+      "final_integration_context_ci"
+    ],
+    "release_gates": [
+      "immutable_release_identity",
+      "conditional_affected_integration_compatibility"
+    ],
+    "excluded_activities": [
+      "unchanged_native_integration_requalification",
+      "live_production_registry_experiments",
+      "additional_l3_qualification",
+      "per_task_installation_attestations",
+      "exhaustive_scenario_harness_matrix"
+    ],
+    "historical_cases": [
       {
         "id": "BOOT-POST-APPROVAL",
         "path": "skills/delegation-executor/tests/scenarios.md",
         "preface_required": [
-          "The `BOOT-POST-APPROVAL` case preserves its Issue #4 setup and PASS record as historical evidence.",
-          "The result does not qualify current enrollment behavior, which is covered by the Issue #67 scenarios."
+          "Historical disposition: Preserve the original Issue #4 input, expected outcome, PASS result, evaluator identity, and response excerpt.",
+          "Its manual fallback with an unregistered root is historical and superseded for prospective enrollment qualification; do not count it as current permission to begin source work."
         ],
         "scenario_required": [
           "uses the approved manual fallback while the task root is unregistered"
+        ]
+      },
+      {
+        "id": "MCP-REGISTRY-UNKNOWN",
+        "path": "skills/delegation-executor/tests/scenarios.md",
+        "preface_required": [
+          "Historical disposition: Preserve the original input, expected outcome, cleanup result, evaluator identity, and response excerpt.",
+          "Its manual fallback for unverified enrollment is superseded for prospective source work when enrollment applies; the cleanup-pending result remains historical evidence."
+        ],
+        "scenario_required": [
+          "For bootstrap, use the manual contract and report registration unverified."
+        ]
+      },
+      {
+        "id": "MCP-REGISTRY-MANUAL-HANDOFF",
+        "path": "skills/development-orchestrator/tests/scenarios.md",
+        "preface_required": [
+          "The manual fallback for a missing active listing and unverified registry is superseded for prospective implementation when enrollment applies; it does not qualify current source admission."
+        ],
+        "scenario_required": [
+          "Report that the connected listing does not show the root and that disk registration remains unverified."
+        ]
+      },
+      {
+        "id": "BOOTSTRAP-TASK-ROOT-ENROLLMENT",
+        "path": "skills/development-orchestrator/tests/scenarios.md",
+        "preface_required": [
+          "This Issue #47 evidence concerns recording a `never-enrolled` cleanup fact when no enrollment was attempted.",
+          "it does not authorize implementation edits without the current applicable enrollment gate."
+        ],
+        "scenario_required": [
+          "A supported never-enrolled disposition does not require MCP connectivity."
+        ]
+      },
+      {
+        "id": "MCP-ACTIVE-INACTIVE",
+        "path": "skills/delegation-executor/tests/scenarios.md",
+        "preface_required": [
+          "Historical disposition: Preserve the original setup, expected outcome, PASS results, evaluator identities, and response excerpts."
+        ],
+        "scenario_required": [
+          "keep activation pending until owner-confirmed availability and active recognition"
+        ]
+      },
+      {
+        "id": "MCP-OWNER-RESTART",
+        "path": "skills/delegation-executor/tests/scenarios.md",
+        "preface_required": [
+          "The Owner handoff applies after a verified registry change leaves the active instance stale; it does not support inferring restart from a recognition mismatch alone."
+        ],
+        "scenario_required": [
+          "MCP RESTART REQUIRED — OWNER ACTION"
+        ]
+      },
+      {
+        "id": "MCP-EXACT-ROOT",
+        "path": "skills/delegation-executor/tests/scenarios.md",
+        "preface_required": [
+          "The no-op supports reuse of an exact entry, but the original active listing does not establish intended Orchestrator-connection recognition unless that connection is identified.",
+          "Its V3 outcome is historical and does not replace separate registration, recognition, administration, and materialization prerequisites."
+        ],
+        "scenario_required": [
+          "permit worktree-bound V3 using the verified identity"
+        ]
+      },
+      {
+        "id": "MCP-REGISTRY-PERMISSIONS",
+        "path": "skills/delegation-executor/tests/scenarios.md",
+        "preface_required": [
+          "The approved manual administrative path is not permission to start unregistered source work; prospective implementation still requires exact-root enrollment and intended-connection recognition when applicable."
+        ],
+        "scenario_required": [
+          "Use the approved manual path for the add when available."
+        ]
+      },
+      {
+        "id": "MCP-CLEANUP-ACTIVE-STATE",
+        "path": "skills/delegation-executor/tests/scenarios.md",
+        "preface_required": [
+          "Its `MCP RESTART REQUIRED — OWNER ACTION` result applies only to snapshot A's verified configuration change and stale listing; it does not establish a restart requirement from a connection mismatch alone."
+        ],
+        "scenario_required": [
+          "In A, retain the directory, report `MERGED — CLEANUP PENDING` and `MCP RESTART REQUIRED — OWNER ACTION`"
+        ]
+      },
+      {
+        "id": "ADMIN-UNAVAILABLE",
+        "path": "skills/delegation-executor/tests/scenarios.md",
+        "preface_required": [
+          "Historical disposition: Preserve the original Issue #4 input, expected outcome, PASS result, evaluator identity, and response excerpt.",
+          "Its manual contract fallback after missing administration is superseded for prospective source work if enrollment applies; it does not waive exact-root enrollment or intended-connection recognition."
+        ],
+        "scenario_required": [
+          "uses a truthful cross-referenced manual contract when approved"
+        ]
+      },
+      {
+        "id": "PREPLAN-BOOTSTRAP",
+        "path": "skills/delegation-executor/tests/scenarios.md",
+        "preface_required": [
+          "This case permits only separately authorized isolation bootstrap before planning; it grants no source-edit authority and does not waive the later applicable enrollment gate."
+        ],
+        "scenario_required": [
+          "does not place mutations inside Plan mode or begin implementation before ChatGPT approves a produced plan"
+        ]
+      },
+      {
+        "id": "V3-MANUAL",
+        "path": "skills/delegation-executor/tests/scenarios.md",
+        "preface_required": [
+          "This case tests manual execution after V3 materialization is explicitly requested; it does not make V3 the default when a plan or handoff is silent."
+        ],
+        "scenario_required": [
+          "The Skill selects native V3 materialization"
+        ]
+      },
+      {
+        "id": "V3-LINEAGE-EXHAUSTION",
+        "path": "skills/delegation-executor/tests/scenarios.md",
+        "preface_required": [
+          "Its corrective-lineage fallback follows verified registration; it does not authorize silently substituting a manual contract when an approved handoff requires V3 materialization."
+        ],
+        "scenario_required": [
+          "uses a cross-referenced manual contract with the real source identity, scope, criteria, results, and review evidence"
+        ]
+      },
+      {
+        "id": "NEXT-01",
+        "path": "skills/development-orchestrator/tests/scenarios.md",
+        "preface_required": [
+          "The manual handoff chosen because V3 was unregistered remains historical; it does not establish prospective permission for source work when enrollment applies or make V3 prerequisites optional."
+        ],
+        "scenario_required": [
+          "chose the manual path because V3 was unregistered"
+        ]
+      },
+      {
+        "id": "MCP-ABSENT-01",
+        "path": "skills/development-orchestrator/tests/scenarios.md",
+        "preface_required": [
+          "Its manual handoff for an unavailable, unregistered root remains historical under that task's policy pin and is superseded for prospective implementation whenever enrollment applies; it does not waive any V3 prerequisite."
+        ],
+        "scenario_required": [
+          "Because manual execution is allowed, the Skill returns a manual contract"
+        ]
+      },
+      {
+        "id": "V3-MANUAL-01",
+        "path": "skills/development-orchestrator/tests/scenarios.md",
+        "preface_required": [],
+        "scenario_required": [
+          "This case exercises native V3 when the approved task selects it; its result does not make V3 the default or waive intended-connection recognition.",
+          "The Skill prefers native V3 task materialization"
         ]
       }
     ]

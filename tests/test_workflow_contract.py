@@ -241,21 +241,51 @@ class WorkflowContractTests(unittest.TestCase):
                 with self.subTest(path=contract["path"], heading=contract["heading"], required=required):
                     self.assertIn(required.casefold(), section)
 
-    def test_issue_67_enrollment_contract_fails_closed_across_policy_and_skills(self) -> None:
+    def test_worktree_enrollment_contract_fails_closed_across_policy_and_skills(self) -> None:
         fixture = json.loads(
             (ROOT / "tests" / "fixtures" / "workflow_contract.json").read_text()
         )
-        contract = fixture["mcp_enrollment_contract"]
+        contract = fixture["worktree_enrollment_contract"]
         self.assertEqual(
-            set(contract["acceptance_criteria"]),
-            {f"AC{number}" for number in range(1, 15)},
+            set(contract["contract_requirements"]),
+            {
+                "applicable_enrollment_precedes_source_changes",
+                "manual_execution_is_default_until_runner_reliable",
+                "delegation_v3_prerequisites_are_independent",
+                "intended_orchestrator_connection_recognition",
+                "applicability_and_authorization_fail_closed",
+                "scoped_exceptions_do_not_waive_v3_or_inspection",
+                "actual_enrollment_history_drives_cleanup",
+                "historical_pins_and_prospective_adoption_are_preserved",
+                "native_compatibility_evidence_is_reused",
+            },
         )
         self.assertEqual(
-            set(contract["qualification_obligations"]),
-            {f"Q{number}" for number in range(1, 15)},
+            set(contract["qualification_gates"]),
+            {
+                "baseline_and_candidate_identity",
+                "existing_deterministic_suites",
+                "isolated_behavioral_evaluations",
+                "independent_full_diff_review",
+                "correction_delta_review",
+                "direct_orchestrator_inspection",
+                "final_integration_context_ci",
+            },
         )
-        self.assertEqual(set(contract["release_obligations"]), {"Q15", "Q16"})
-        self.assertEqual(set(contract["exclusions"]), {"Q17", "Q18"})
+        self.assertEqual(
+            set(contract["release_gates"]),
+            {"immutable_release_identity", "conditional_affected_integration_compatibility"},
+        )
+        self.assertEqual(
+            set(contract["excluded_activities"]),
+            {
+                "unchanged_native_integration_requalification",
+                "live_production_registry_experiments",
+                "additional_l3_qualification",
+                "per_task_installation_attestations",
+                "exhaustive_scenario_harness_matrix",
+            },
+        )
 
         for surface in contract["active_surfaces"]:
             content = current_path(surface["path"]).read_text()
@@ -274,6 +304,19 @@ class WorkflowContractTests(unittest.TestCase):
         self.assertEqual(
             len({scenario["id"] for scenario in scenarios}), len(scenarios)
         )
+        expected_scenarios = {
+            "ORCHESTRATOR-MANUAL-ENROLLMENT-GATE",
+            "ORCHESTRATOR-ENROLLMENT-IDENTITY-REUSE",
+            "ORCHESTRATOR-ENROLLMENT-DISPOSITION",
+            "ENROLL-IDENTITY-AND-ADMIN-SAFETY",
+            "ENROLL-INTENDED-CONNECTION-RECOGNITION",
+            "ENROLL-UNCERTAIN-ATTEMPT-AND-EXCEPTION",
+            "ENROLL-APPLICABILITY-AND-AUTHORIZATION",
+            "ENROLL-MANUAL-EXECUTION-AND-V3",
+            "REVIEW-CANDIDATE-IDENTITY-ATTRIBUTION",
+            "REVIEW-ENROLLMENT-CLEANUP-HISTORY",
+        }
+        self.assertEqual({scenario["id"] for scenario in scenarios}, expected_scenarios)
         covered = set()
         for scenario in scenarios:
             content = current_path(scenario["path"]).read_text()
@@ -292,9 +335,10 @@ class WorkflowContractTests(unittest.TestCase):
                 for label in ("Setup", "Prompt", "Expected outcome"):
                     self.assertRegex(section, rf"(?m)^\*\*{label}:\*\* .+")
                 self.assertIn("**Covers:**", section)
-                for obligation in scenario["covers"]:
-                    self.assertIn(obligation, section)
-                    covered.add(obligation)
+                self.assertIn("**Behavioral coverage:**", section)
+                for behavior in scenario["behaviors"]:
+                    self.assertIn(behavior, section)
+                    covered.add(behavior)
                 record_fields = scenario.get(
                     "record_fields", contract["default_record_fields"]
                 )
@@ -304,15 +348,43 @@ class WorkflowContractTests(unittest.TestCase):
                             section,
                             rf"(?m)^\*\*{re.escape(label)}:\*\* .+",
                         )
-        self.assertEqual(covered, {f"S{number}" for number in range(1, 13)})
+        self.assertEqual(
+            covered,
+            {
+                "applicable_manual_enrollment_gate",
+                "manual_execution_default",
+                "exact_entry_reuse",
+                "primary_root_not_substitute",
+                "conflicting_identity_blocks",
+                "read_only_planning",
+                "inapplicability_vs_unresolved_authorization",
+                "unsafe_registry_edit_blocks",
+                "intended_connection_recognition",
+                "activation_requirement_is_evidence_based",
+                "uncertain_attempt_blocks",
+                "scoped_manual_exception",
+                "exception_does_not_waive_v3_or_direct_inspection",
+                "affirmative_inapplicability",
+                "authoritative_task_denial",
+                "unresolved_evidence_blocks",
+                "deficient_plan_rejected",
+                "bounded_preplan_bootstrap",
+                "no_plan_handoff",
+                "v3_prerequisites_preserved",
+                "published_unpublished_identity_mismatch",
+                "inspection_attribution_is_accurate",
+                "unexpected_registration_overrides_history",
+                "credible_drift_invalidates_removal",
+            },
+        )
 
-        for historical in contract["historical_scenarios"]:
+        for historical in contract["historical_cases"]:
             content = current_path(historical["path"]).read_text()
-            preface = content.partition(f"## {historical['id']}:")[0]
             heading_lines = [
                 line[3:]
                 for line in content.splitlines()
-                if line.startswith(f"## {historical['id']}:")
+                if line == f"## {historical['id']}"
+                or line.startswith(f"## {historical['id']}:")
             ]
             with self.subTest(
                 scenario=historical["id"], heading="present exactly once"
@@ -321,6 +393,8 @@ class WorkflowContractTests(unittest.TestCase):
             if len(heading_lines) != 1:
                 continue
             heading = heading_lines[0]
+            scenario_start = content.find(f"## {heading}")
+            preface = "\n".join(content[:scenario_start].splitlines()[-8:])
             section = self._markdown_heading_block(content, heading)
             for required in historical["preface_required"]:
                 with self.subTest(scenario=historical["id"], required=required):
