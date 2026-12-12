@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import re
@@ -318,6 +319,7 @@ class WorkflowContractTests(unittest.TestCase):
         }
         self.assertEqual({scenario["id"] for scenario in scenarios}, expected_scenarios)
         covered = set()
+        covered_acceptance_criteria = set()
         for scenario in scenarios:
             content = current_path(scenario["path"]).read_text()
             heading_lines = [
@@ -334,8 +336,30 @@ class WorkflowContractTests(unittest.TestCase):
             with self.subTest(scenario=scenario["id"]):
                 for label in ("Setup", "Prompt", "Expected outcome"):
                     self.assertRegex(section, rf"(?m)^\*\*{label}:\*\* .+")
-                self.assertIn("**Covers:**", section)
+                covers_line = next(
+                    (line for line in section.splitlines() if line.startswith("**Covers:**")),
+                    None,
+                )
+                self.assertEqual(
+                    covers_line, f"**Covers:** {', '.join(scenario['covers'])}"
+                )
+                covered_acceptance_criteria.update(scenario["covers"])
                 self.assertIn("**Behavioral coverage:**", section)
+                skill_hashes = re.findall(
+                    r"Skill SHA-256 `([0-9a-f]{64})`", section
+                )
+                input_hashes = re.findall(
+                    r"Input SHA-256 `([0-9a-f]{64})`", section
+                )
+                with self.subTest(scenario=scenario["id"], evidence="candidate Skill hash"):
+                    self.assertTrue(skill_hashes)
+                    if skill_hashes:
+                        expected_hash = hashlib.sha256(
+                            current_path(scenario["skill_path"]).read_bytes()
+                        ).hexdigest()
+                        self.assertEqual(skill_hashes[-1], expected_hash)
+                with self.subTest(scenario=scenario["id"], evidence="frozen input hash"):
+                    self.assertTrue(input_hashes)
                 for behavior in scenario["behaviors"]:
                     self.assertIn(behavior, section)
                     covered.add(behavior)
@@ -348,6 +372,10 @@ class WorkflowContractTests(unittest.TestCase):
                             section,
                             rf"(?m)^\*\*{re.escape(label)}:\*\* .+",
                         )
+        self.assertEqual(
+            covered_acceptance_criteria,
+            {f"S{number}" for number in range(1, 13)},
+        )
         self.assertEqual(
             covered,
             {

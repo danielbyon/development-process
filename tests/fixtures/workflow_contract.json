@@ -2613,6 +2613,8 @@
       {
         "id": "ORCHESTRATOR-MANUAL-ENROLLMENT-GATE",
         "path": "skills/development-orchestrator/tests/scenarios.md",
+        "covers": ["S1", "S9"],
+        "skill_path": "plugins/development-process/skills/development-orchestrator/SKILL.md",
         "behaviors": [
           "applicable_manual_enrollment_gate",
           "manual_execution_default"
@@ -2620,12 +2622,25 @@
         "record_fields": [
           "Additional correction observed result and evidence",
           "Additional correction evaluator",
-          "Additional correction response excerpt"
+          "Additional correction response excerpt",
+          "Final-instruction refresh result and evidence",
+          "Final-instruction refresh evaluator",
+          "Final-instruction refresh response excerpt"
         ]
       },
       {
         "id": "ORCHESTRATOR-ENROLLMENT-IDENTITY-REUSE",
         "path": "skills/development-orchestrator/tests/scenarios.md",
+        "covers": ["S2", "S3", "S4"],
+        "skill_path": "plugins/development-process/skills/development-orchestrator/SKILL.md",
+"record_fields": [
+          "Observed result and evidence",
+          "Evaluator",
+          "Response excerpt",
+          "Final-instruction refresh result and evidence",
+          "Final-instruction refresh evaluator",
+          "Final-instruction refresh response excerpt"
+        ],
         "behaviors": [
           "exact_entry_reuse",
           "primary_root_not_substitute",
@@ -2635,6 +2650,8 @@
       {
         "id": "ORCHESTRATOR-ENROLLMENT-DISPOSITION",
         "path": "skills/development-orchestrator/tests/scenarios.md",
+        "covers": ["S8"],
+        "skill_path": "plugins/development-process/skills/development-orchestrator/SKILL.md",
         "record_fields": [
           "Initial observed result",
           "Initial evaluator",
@@ -2654,6 +2671,16 @@
       {
         "id": "ENROLL-IDENTITY-AND-ADMIN-SAFETY",
         "path": "skills/delegation-executor/tests/scenarios.md",
+        "covers": ["S3", "S4"],
+        "skill_path": "plugins/development-process/skills/delegation-executor/SKILL.md",
+"record_fields": [
+          "Observed result and evidence",
+          "Evaluator",
+          "Response excerpt",
+          "Final-instruction refresh result and evidence",
+          "Final-instruction refresh evaluator",
+          "Final-instruction refresh response excerpt"
+        ],
         "behaviors": [
           "primary_root_not_substitute",
           "conflicting_identity_blocks",
@@ -2663,6 +2690,8 @@
       {
         "id": "ENROLL-INTENDED-CONNECTION-RECOGNITION",
         "path": "skills/delegation-executor/tests/scenarios.md",
+        "covers": ["S5", "S12"],
+        "skill_path": "plugins/development-process/skills/delegation-executor/SKILL.md",
         "record_fields": [
           "Additional correction observed result and evidence",
           "Additional correction evaluator",
@@ -2676,6 +2705,8 @@
       {
         "id": "ENROLL-UNCERTAIN-ATTEMPT-AND-EXCEPTION",
         "path": "skills/delegation-executor/tests/scenarios.md",
+        "covers": ["S6", "S7"],
+        "skill_path": "plugins/development-process/skills/delegation-executor/SKILL.md",
         "behaviors": [
           "uncertain_attempt_blocks",
           "scoped_manual_exception",
@@ -2690,6 +2721,8 @@
       {
         "id": "ENROLL-APPLICABILITY-AND-AUTHORIZATION",
         "path": "skills/delegation-executor/tests/scenarios.md",
+        "covers": ["S8"],
+        "skill_path": "plugins/development-process/skills/delegation-executor/SKILL.md",
         "record_fields": [
           "Initial observed result (prior five-snapshot setup)",
           "Initial evaluator",
@@ -2707,6 +2740,8 @@
       {
         "id": "ENROLL-MANUAL-EXECUTION-AND-V3",
         "path": "skills/delegation-executor/tests/scenarios.md",
+        "covers": ["S9"],
+        "skill_path": "plugins/development-process/skills/delegation-executor/SKILL.md",
         "behaviors": [
           "deficient_plan_rejected",
           "bounded_preplan_bootstrap",
@@ -2722,6 +2757,8 @@
       {
         "id": "REVIEW-CANDIDATE-IDENTITY-ATTRIBUTION",
         "path": "skills/development-review/tests/scenarios.md",
+        "covers": ["S10"],
+        "skill_path": "plugins/development-process/skills/development-review/SKILL.md",
         "behaviors": [
           "published_unpublished_identity_mismatch",
           "inspection_attribution_is_accurate"
@@ -2735,6 +2772,8 @@
       {
         "id": "REVIEW-ENROLLMENT-CLEANUP-HISTORY",
         "path": "skills/development-review/tests/scenarios.md",
+        "covers": ["S11"],
+        "skill_path": "plugins/development-process/skills/development-review/SKILL.md",
         "behaviors": [
           "unexpected_registration_overrides_history",
           "credible_drift_invalidates_removal"
@@ -2742,7 +2781,10 @@
         "record_fields": [
           "Additional correction observed result and evidence",
           "Additional correction evaluator",
-          "Additional correction response excerpt"
+          "Additional correction response excerpt",
+          "Final-instruction refresh result and evidence",
+          "Final-instruction refresh evaluator",
+          "Final-instruction refresh response excerpt"
         ]
       }
     ],

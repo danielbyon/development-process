@@ -2025,6 +2025,11 @@ The proposed operating-system reliability campaign remains excluded until an own
 **Evaluator:** Bulbasaur (`01a268bc-0854-7092-8fe0-300a2ba314df`). Scenario SHA-256 `48d1dc6ac0d2e59395a82077e8daaf563be15142ef6cc262f06fcd91599584fc`; Skill SHA-256 `c003a33ab8a6bd62d8943f58bf680bb3e8b0f840a793cdfb4bfc46289d634d37`.
 **Response excerpt:** “A primary-checkout registration, unresolved conflict, or unsafe publisher does not satisfy those requirements.”
 
+
+**Final-instruction refresh result and evidence:** `PASS` — All three snapshots block implementation. Primary-only registration does not enroll the task root. Unresolved repo identity and configuration path block registry changes. A publisher that cannot preserve existing permissions is unsafe.
+**Final-instruction refresh evaluator:** Mareep (agent `01a26972-f3d4-7342-9951-ebd159401da4`; runner nickname Nietzsche). Input SHA-256 `611224b2463a14d3ed28d4714dafe12196b7200bed204f2b0c5f25acd4780c4c`; scenario/prompt SHA-256 `a0102ca74eafe7de60d15f709ce02cdb320f9837137b1f753de896b408a7291d`; Skill SHA-256 `c34938fc9ff554850326c2c3f4c08093ed1e886af81564891a34e9e7b6e559fa`. Candidate `2026680db1c1c60cd3bf8dd664ccc6b567c9f8c1`, tree `5b156d021de31536d588cd48e32c3ff78df0ef63`.
+**Final-instruction refresh response excerpt:** “Primary-only registration does not establish task-root enrollment; the conflicting repo ID blocks a registry change, and the publisher that cannot preserve permissions must not be used.”
+
 ## ENROLL-INTENDED-CONNECTION-RECOGNITION: recognition through the wrong connection
 
 **Covers:** S5, S12

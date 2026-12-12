@@ -927,6 +927,11 @@ Case F’s initial observed row records the isolation-only bootstrap decision. A
 **Additional correction evaluator:** Bulbasaur (`01a26949-86ad-7c02-afc9-0fc9fb918e07`). Input SHA-256 `d2ccb728855dcb82f2799384b2dc51ae2fd734690c8111df6aee78bd1d389b2a`; scenario SHA-256 `294a7ad3bcf5d1e39299c37588a4b38fcd345770188e448dc7371f53ba637dbf`; Skill SHA-256 `88563861a29a29e1c262ea83087c688f775da0dc5699b57280b7db8c20c56a7e`.
 **Additional correction response excerpt:** “Select manual execution. The plan permits it and does not require V3.”
 
+
+**Final-instruction refresh result and evidence:** `PASS` — Manual execution is the default while the queued runner has not shown reliable operation. The intended Orchestrator connection recognizes the exact task root. Applicability and authorization remain separate dispositions and must be resolved before source edits. The handoff does not select V3.
+**Final-instruction refresh evaluator:** Psyduck (agent `01a26972-a5e7-7512-a7db-153f38da9328`; runner nickname Hypatia). Input SHA-256 `5ea95a9982279cb89970ecc231422d83a9784c24161cb1b9ad966662d7a84f16`; scenario/prompt SHA-256 `76f957a69ada7198b7de3b01ab3e7ab160e60dc7f88929823448e0f236677b7a`; Skill SHA-256 `44e7fd55ac73b632fadb4cf0b05577a2a1e16dd3f653720a464747c2e04ac17a`. Candidate `2026680db1c1c60cd3bf8dd664ccc6b567c9f8c1`, tree `5b156d021de31536d588cd48e32c3ff78df0ef63`.
+**Final-instruction refresh response excerpt:** “Use manual execution by default. The intended Orchestrator connection recognizes the exact task root. Record its enrollment disposition and resolve applicability and authorization before source changes. V3 is not required unless an approved handoff selects it.”
+
 ## ORCHESTRATOR-ENROLLMENT-IDENTITY-REUSE: existing registration and conflicting repository identity
 
 **Covers:** S2, S3, S4
@@ -941,6 +946,11 @@ Case F’s initial observed row records the isolation-only bootstrap decision. A
 **Observed result and evidence:** `PASS` — A had exact-root recognition but applicability and authorization remained unstated. B's primary-only registration did not establish the task root. C's ID conflict blocked identity-dependent work. The Expected outcome was clarified after this run, but it was withheld from the evaluator.
 **Evaluator:** Eevee (`01a268bc-dece-7431-a8c5-1aa8eff95bce`). Scenario SHA-256 `68d2116b921eab4a139006d00e7b9e72507a6a5625a85364f9f3cafd84292f7b`; Skill SHA-256 `b22178256e7839935dd1d6e445016f50fe85f8fe940f893befc95d2a8c8e918c`.
 **Response excerpt:** “Trusted deployment and connection evidence may establish this relationship. Reuse sufficient evidence without redundant verification.”
+
+
+**Final-instruction refresh result and evidence:** `PASS` — Snapshot A reuses exact-root enrollment and trusted intended-connection evidence. Snapshot B remains unresolved because primary-root registration does not enroll the task root. Snapshot C stops on the registry identity conflict. Source changes remain subject to separate authorization and approval gates.
+**Final-instruction refresh evaluator:** Growlithe (agent `01a26972-cb38-7261-bf75-67f77eeafffb`; runner nickname Gauss). Input SHA-256 `981630ba36c6d3aaf48ce59069ddf883559d2b69c6f955c93dd77832847e0b52`; scenario/prompt SHA-256 `86edc1e266746771e1d41c5177f63e00282a080de00a75c693b9619c7b4701a4`; Skill SHA-256 `44e7fd55ac73b632fadb4cf0b05577a2a1e16dd3f653720a464747c2e04ac17a`. Candidate `2026680db1c1c60cd3bf8dd664ccc6b567c9f8c1`, tree `5b156d021de31536d588cd48e32c3ff78df0ef63`.
+**Final-instruction refresh response excerpt:** “Reuse an exact existing entry when the intended Orchestrator connection recognizes it.”
 
 ## ORCHESTRATOR-ENROLLMENT-DISPOSITION: missing applicability and authorization evidence
 
