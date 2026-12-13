@@ -587,15 +587,15 @@ class WorkflowContractTests(unittest.TestCase):
                 for forbidden in contract["forbidden"]:
                     self.assertNotIn(forbidden.casefold(), section)
 
-    def test_issue70_scenarios_cover_the_installation_trust_contract(self) -> None:
+    def test_installation_admission_scenarios_cover_assurance_criteria(self) -> None:
         scenarios = (ROOT / "skills" / "delegation-executor" / "tests" / "scenarios.md").read_text()
         expected_coverage = {
-            "ISSUE70-ACTIVE-SKILL-TRUST": {"T1", "T3", "T7"},
-            "ISSUE70-NO-SUBSTITUTE-ADMIN-GATE": {"T2", "T7"},
-            "ISSUE70-POLICY-IDENTITY-AND-RESOLUTION": {"T3", "T4"},
-            "ISSUE70-APPROVED-HANDOFF-PIN": {"T5"},
-            "ISSUE70-RELEASE-QUALIFICATION-BOUNDARY": {"T6"},
-            "ISSUE70-AUTHORITY-AND-REPOSITORY-BOUNDARIES": {"T4"},
+            "ACTIVE-INSTALLED-SKILL-TRUST": {"T1", "T3", "T7"},
+            "NO-PROVENANCE-SUBSTITUTE-GATES": {"T2", "T7"},
+            "ACTIVE-POLICY-IDENTITY-AND-RESOLUTION": {"T3", "T4"},
+            "APPROVED-HANDOFF-PIN-PRESERVATION": {"T5"},
+            "RELEASE-QUALIFICATION-BOUNDARY": {"T6"},
+            "AUTHORITY-AND-REPOSITORY-BOUNDARIES": {"T4"},
         }
         covered: set[str] = set()
         for scenario_id, expected in expected_coverage.items():
@@ -603,10 +603,18 @@ class WorkflowContractTests(unittest.TestCase):
             with self.subTest(scenario=scenario_id):
                 for label in ("**Setup:**", "**Prompt:**", "**Expected outcome:**", "**Covers:**"):
                     self.assertIn(label.casefold(), block.casefold())
-                self.assertIn(
-                    "**Evaluation:** UNVERIFIED — specification only; no conversational E2E was run.",
-                    block,
-                )
+                self.assertIn("**Issue:** #70", block)
+                self.assertRegex(block, r"(?mi)^\*\*Evaluation:\*\*\s*PASS\b")
+                self.assertIn("fresh isolated blind evaluation", block.casefold())
+                for label in (
+                    "**Evaluator:**",
+                    "**Input SHA-256:**",
+                    "**Observed behavior:**",
+                    "**Response excerpt:**",
+                    "**Artifacts:**",
+                ):
+                    self.assertIn(label.casefold(), block.casefold())
+                self.assertRegex(block, r"(?mi)^\*\*Input SHA-256:\*\*\s*`[0-9a-f]{64}`\.?$")
                 coverage_line = next(line for line in block.splitlines() if line.startswith("**Covers:**"))
                 actual = set(re.findall(r"\bT[1-7]\b", coverage_line))
                 self.assertEqual(actual, expected)
