@@ -574,13 +574,44 @@ class WorkflowContractTests(unittest.TestCase):
             with self.subTest(heading=contract["heading"]):
                 required_contract = contract["required"]
                 if contract["heading"] == "12. Distribution/pinning":
-                    required_contract = json.loads(
+                    distribution_contract = json.loads(
                         (ROOT / "tests/fixtures/native_distribution_contract.json").read_text()
-                    )["policy_contract"]["required"]
+                    )["policy_contract"]
+                    required_contract = distribution_contract["required"]
                 for required in required_contract:
                     self.assertIn(required.casefold(), section)
+                if contract["heading"] == "12. Distribution/pinning":
+                    for forbidden in distribution_contract["task_admission_forbidden"]:
+                        with self.subTest(forbidden_task_admission=forbidden):
+                            self.assertNotIn(forbidden.casefold(), section)
                 for forbidden in contract["forbidden"]:
                     self.assertNotIn(forbidden.casefold(), section)
+
+    def test_issue70_scenarios_cover_the_installation_trust_contract(self) -> None:
+        scenarios = (ROOT / "skills" / "delegation-executor" / "tests" / "scenarios.md").read_text()
+        expected_coverage = {
+            "ISSUE70-ACTIVE-SKILL-TRUST": {"T1", "T3", "T7"},
+            "ISSUE70-NO-SUBSTITUTE-ADMIN-GATE": {"T2", "T7"},
+            "ISSUE70-POLICY-IDENTITY-AND-RESOLUTION": {"T3", "T4"},
+            "ISSUE70-APPROVED-HANDOFF-PIN": {"T5"},
+            "ISSUE70-RELEASE-QUALIFICATION-BOUNDARY": {"T6"},
+            "ISSUE70-AUTHORITY-AND-REPOSITORY-BOUNDARIES": {"T4"},
+        }
+        covered: set[str] = set()
+        for scenario_id, expected in expected_coverage.items():
+            block = self._markdown_heading_block(scenarios, scenario_id)
+            with self.subTest(scenario=scenario_id):
+                for label in ("**Setup:**", "**Prompt:**", "**Expected outcome:**", "**Covers:**"):
+                    self.assertIn(label.casefold(), block.casefold())
+                self.assertIn(
+                    "**Evaluation:** UNVERIFIED — specification only; no conversational E2E was run.",
+                    block,
+                )
+                coverage_line = next(line for line in block.splitlines() if line.startswith("**Covers:**"))
+                actual = set(re.findall(r"\bT[1-7]\b", coverage_line))
+                self.assertEqual(actual, expected)
+                covered.update(actual)
+        self.assertEqual(covered, {f"T{index}" for index in range(1, 8)})
 
     def test_owner_approved_assurance_contract_governs_task_handoffs(self) -> None:
         fixture = json.loads(

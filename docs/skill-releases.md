@@ -15,7 +15,7 @@ The production catalogs use the stable marketplace identity `danielbyon-developm
 1. OpenAI/Codex: `.agents/plugins/marketplace.json`.
 2. Claude: `.claude-plugin/marketplace.json`.
 
-Both production marketplace sources track the repository's `main` branch. Final-tag qualification passed for the initial `v1.0.0` support scope, ChatGPT Workspace and Codex, as recorded in [Issue #56](https://github.com/danielbyon/development-process/issues/56). The OpenAI/Codex catalog contains one `development-process` entry pinned to immutable tag `v1.0.0`; the Claude catalog remains empty. Claude Code and Grok Build are `NOT RUN — DEFERRED` under [Issue #61](https://github.com/danielbyon/development-process/issues/61) and are not supported for ordinary released task admission. The immutable Skills include general procedures for additional hosts; these references do not qualify those hosts.
+Both production marketplace sources track the repository's `main` branch. Final-tag qualification passed for the initial `v1.0.0` support scope, ChatGPT Workspace and Codex, as recorded in [Issue #56](https://github.com/danielbyon/development-process/issues/56). The OpenAI/Codex catalog contains one `development-process` entry pinned to immutable tag `v1.0.0`; the Claude catalog remains empty. Claude Code and Grok Build are `NOT RUN — DEFERRED` under [Issue #61](https://github.com/danielbyon/development-process/issues/61). Issue #70 does not expand their release or support claims. These statuses do not create a source check for a Skill already active in a harness. The immutable Skills include general procedures for additional hosts; these references do not qualify those hosts.
 
 The catalog source and plugin source serve different purposes: `main` carries reviewed catalog changes, while each plugin entry selects an immutable qualified release tag. Keep the marketplace source on `main` so it can receive reviewed catalog promotions. Do not submit the package to a public marketplace. Grok Build's documented local import does not qualify Grok marketplace distribution or automatic updates.
 
@@ -77,7 +77,7 @@ Select an exact candidate commit and use an authorized isolated profile, account
 1. **Codex CLI/Desktop:** Register the candidate catalog with `codex plugin marketplace add danielbyon/development-process@<candidate-catalog-ref> --sparse .agents/plugins` in an isolated profile and install through Plugins Directory. The entry selects the exact candidate package commit. A local marketplace with a `source: local` entry is available for isolated Desktop checks.
 2. **ChatGPT Workspace:** Import the temporary candidate catalog from the repository root, leave **Path** empty, and select the candidate catalog ref. ChatGPT resolves the repository-root marketplace manifest at `.agents/plugins/marketplace.json`. Restrict availability to evaluators; do not expose candidate content to a shared production workspace.
 
-Claude Code and Grok Build are `NOT RUN — DEFERRED` under Issue #61. Their loaders in §5 are documentation for possible future approved host work, not currently supported task paths. A candidate-local policy read does not prove that a future tag resolves. Candidate loading alone does not establish ordinary released task admission; separately verify the immutable published reference before promotion.
+Claude Code and Grok Build are `NOT RUN — DEFERRED` under Issue #61. Their loaders in §5 document possible future host work and do not establish release support. A candidate-local policy read does not prove that a future tag resolves. Candidate loading does not qualify a release, host path, or catalog entry; verify the immutable published reference before promotion.
 
 ## 3a. Focused host compatibility checks
 
@@ -117,9 +117,11 @@ Issue #59 retains the superseded gate and the reason for changing it. Keep the p
 
 ## 5. Operator installation and migration
 
-For ordinary released task admission, use a host's documented qualified native source or an Owner-authorized, host-qualified manual tagged fallback that selects the exact immutable tag. Establish the source through the host's documented plugin-management surface and selected source. Trust the host's native installation guarantee. A Skill's embedded version and policy URL do not establish the installation source. If neither qualified source can be established, stop ordinary released task admission. A qualified source may reuse applicable host evidence across releases under §3; it does not require another live installation solely because the selected version changed.
+Task admission trusts the Skill the active harness makes available as installed and active. Use its declared release identity to resolve the canonical policy; do not check installation provenance, source selection, marketplace identity, host qualification, plugin metadata, or catalog selection for task admission. Do not inspect caches or package contents, verify payloads, build a resolver, require an attestation or provenance field, or ask for an acknowledgment or manual exception. A missing or unresolved governing policy reference or an actual material instruction conflict still blocks the affected policy-dependent decision.
 
-The initial supported surfaces are ChatGPT Workspace and Codex. These procedures cover installation, native refresh and update, version selection, removal, and rollback limits for those surfaces; they do not claim automatic-update qualification. The immutable Skills include general procedures for additional hosts; those references do not qualify them or authorize ordinary task use. Claude Code and Grok Build remain `NOT RUN — DEFERRED` under Issue #61 and are not ordinary released-task paths. Keep the Owner-controlled migration sequence at the end of this section.
+Installation, refresh, update, version selection, removal, and rollback are separate Owner-controlled operations. Follow the qualified paths below when performing them. The release and host qualification rules control publication, promotion, and support claims; they do not add a source check for a Skill already active in a harness.
+
+The initial supported release paths are ChatGPT Workspace and Codex. These procedures cover installation, native refresh and update, version selection, removal, and rollback limits for those surfaces; they do not claim automatic-update qualification. Claude Code and Grok Build remain `NOT RUN — DEFERRED` under Issue #61, and this change does not qualify their release paths. A host's deferred status does not add a task-admission check for an already active Skill. Keep the Owner-controlled migration sequence at the end of this section.
 
 ### ChatGPT Workspace
 
@@ -127,7 +129,7 @@ After catalog promotion, a Workspace administrator imports the repository-root G
 
 To refresh the catalog, open **Admin Console > Workspace > Plugins > Marketplaces**, select the marketplace, and choose **Sync now**. If the imported plugin exposes **Refresh**, use it to refresh that plugin. Select a version only through a reviewed catalog change that points to a qualified tag. To roll back, review a catalog change that restores the previous qualified tag, then sync again. An administrator can disable the plugin or remove its catalog entry or marketplace. Do not assume an open conversation loads the changed version; use a new chat to observe the selected version.
 
-Workspace does not document a local-directory fallback. If an isolated qualification workspace or production Workspace cannot establish a qualified marketplace source, keep the plugin unavailable and stop ordinary released task admission on that surface.
+Workspace does not document a local-directory fallback. If an isolated qualification workspace or production Workspace cannot establish a qualified marketplace source, its installation or refresh operation cannot proceed on that surface. This does not add a source check for a Skill already active in a harness.
 
 ### Codex CLI and Desktop
 
@@ -139,11 +141,11 @@ A qualified manual fallback can use a temporary local marketplace in an isolated
 
 ### Claude Code
 
-Claude Code is outside the initial `v1.0.0` support scope and remains `NOT RUN — DEFERRED` under Issue #61. Do not install this release for ordinary task use on Claude Code. No production version selection, refresh, or rollback path is qualified. If a development or qualification copy is present, disable it with `claude plugin disable development-process@danielbyon-development-process` and remove it with `claude plugin uninstall development-process@danielbyon-development-process --scope user`; use the corresponding scope for project or local installations. The one-session `claude --plugin-dir <tag-checkout>/plugins/development-process` loader is a development-loading mechanism unless separately qualified as a tagged fallback. It does not establish ordinary released task admission.
+Claude Code is outside the initial `v1.0.0` support scope and remains `NOT RUN — DEFERRED` under Issue #61. No production version selection, refresh, or rollback path is qualified, so no release-support claim is made for this host. If a development or qualification copy is present, disable it with `claude plugin disable development-process@danielbyon-development-process` and remove it with `claude plugin uninstall development-process@danielbyon-development-process --scope user`; use the corresponding scope for project or local installations. The one-session `claude --plugin-dir <tag-checkout>/plugins/development-process` loader is a development-loading mechanism unless separately qualified as a tagged fallback. Candidate loading does not qualify a release or host path.
 
 ### Grok Build
 
-Grok Build is outside the initial `v1.0.0` support scope and remains `NOT RUN — DEFERRED` under Issue #61. Do not install this release for ordinary task use on Grok Build. Its documented `grok plugin install <tag-checkout>/plugins/development-process --trust` command uses a local import and requires the administrator-controlled local-import setting. That manual route does not qualify Grok marketplace distribution or automatic updates. No production version selection, refresh, or rollback path is qualified. Remove a development or qualification copy with `grok plugin uninstall development-process`. Do not bypass a disabled local-import control or substitute a development checkout.
+Grok Build is outside the initial `v1.0.0` support scope and remains `NOT RUN — DEFERRED` under Issue #61. Its documented `grok plugin install <tag-checkout>/plugins/development-process --trust` command uses a local import and requires the administrator-controlled local-import setting. That manual route does not qualify Grok marketplace distribution or automatic updates. No production version selection, refresh, or rollback path is qualified, so no release-support claim is made for this host. Remove a development or qualification copy with `grok plugin uninstall development-process`. Do not bypass a disabled local-import control or substitute a development checkout.
 
 ### Owner-controlled migration from standalone Skills
 
@@ -155,7 +157,7 @@ The Owner controls migration to the qualified unified plugin:
 
 No Skill or release process changes global instructions, plugin configuration, or standalone installations automatically.
 
-For a new task, use the identity embedded in the active Skill and read the canonical policy at its immutable tag. Also establish the qualified installation source through the host procedure. A missing, malformed, or unresolved policy reference, or an unestablished qualified source, blocks ordinary released task admission. Admission does not retrieve release assets or workflow receipts.
+For a new task, use the identity embedded in the active Skill and read the canonical policy at its immutable tag. Do not investigate its installation source or require a marketplace, host-qualification, plugin-management, or catalog check. A missing, malformed, or unresolved policy reference or an actual material instruction conflict blocks the affected policy-dependent decision. Do not retrieve per-task release assets or workflow receipts.
 
 For a continuing task, the approved handoff governs. Preserve its SHA, CalVer, or SemVer and any recorded source, policy, and builder identities. A different installed Skill version alone does not block continuation or repin the task. Stop material instruction conflicts for Owner adjudication. Do not force an installation or migrate active tasks.
 

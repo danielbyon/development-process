@@ -8,16 +8,14 @@
       "Preserve the task's initial pin and source, policy, and builder identities during continuation",
       "Stop policy-dependent work when the governing reference is missing, malformed, or unresolved",
       "refer the conflict to the owner for adjudication",
+      "Trust the Skill the active harness makes available as installed and active",
+      "Do not require installation provenance, source selection, marketplace identity, host-qualification status, plugin-management inspection, or a per-task catalog comparison for task admission",
+      "Candidate loading does not qualify a release, host, or catalog entry",
       "Release SemVer",
       "v1.0.0",
       "NOT RUN — DEFERRED",
-      "final-tag",
-      "Those values alone do not establish a qualified installation source",
-      "Ordinary released task admission requires a documented native source qualified for the host and pinned to an immutable qualified tag",
-      "Owner-authorized, host-qualified manual tagged fallback that selects the exact immutable tag",
-      "If the qualified source cannot be established, stop ordinary released task admission",
-      "Isolated development and qualification loading is limited to candidate checks",
-      "does not establish ordinary released task admission or final-tag compatibility",
+      "immutable qualified tag",
+      "immutable published tag",
       "Existing host compatibility evidence remains applicable across releases",
       "Routine releases rely on reviewed source, applicable automated checks, and verification that the published tag and catalog reference the intended tested revision",
       "Repeat live checks only for the affected integration",
@@ -31,7 +29,12 @@
       "direct Orchestrator source/test inspection",
       "required CI",
       "Owner merge authorization",
-      "Publication never installs or activates them"
+      "Publication never installs or activates a Skill"
+    ],
+    "task_admission_forbidden": [
+      "Ordinary released task admission requires a documented native source qualified for the host",
+      "If the qualified source cannot be established, stop ordinary released task admission",
+      "Owner-authorized, host-qualified manual tagged fallback"
     ]
   },
   "superseded_phase_contracts": [

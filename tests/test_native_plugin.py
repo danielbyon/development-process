@@ -155,25 +155,45 @@ class NativePluginTests(unittest.TestCase):
         self.assertIn('ChatGPT resolves the repository-root marketplace manifest at `.agents/plugins/marketplace.json`', guide)
         self.assertIn('an empty **Path**', guide)
 
-    def test_released_task_admission_requires_a_qualified_source(self):
+    def test_installed_skill_admission_does_not_require_provenance(self):
         policy = (ROOT / 'docs' / 'PROCESS.md').read_text()
-        requirements = (
-            'do not establish a qualified installation source',
-            'ordinary released task admission requires',
+        skill_requirements = (
+            'trust the skill the active harness makes available as installed and active',
+            'installation provenance, marketplace identity, source selection, host qualification',
+            'are not task admission conditions',
+            'release qualification and support claims remain separate',
+        )
+        policy_requirements = (
+            'trust the skill the active harness makes available as installed and active',
+            'do not require installation provenance',
+            'candidate loading does not qualify a release, host, or catalog entry',
+        )
+        forbidden_gates = (
+            'ordinary released task admission requires a documented native source',
+            'if the qualified source cannot be established, stop ordinary released task admission',
             'owner-authorized, host-qualified manual tagged fallback',
-            'if the qualified source cannot be established, stop',
-            'do not inspect caches or package files',
-            'per-task attestations',
-            'isolated development and qualification loading',
-            'final-tag compatibility',
+        )
+        release_requirements = (
+            'immutable qualified tag',
+            'initial support for a host or installation path requires a focused l3 compatibility check',
+            'production marketplace sources track `main`',
         )
         for name in SKILLS:
             skill = (ROOT / PACKAGE / 'skills' / name / 'SKILL.md').read_text()
-            for requirement in requirements:
+            for requirement in skill_requirements:
                 with self.subTest(skill=name, requirement=requirement):
                     self.assertIn(requirement, skill.casefold())
-        for requirement in requirements:
+            for forbidden in forbidden_gates:
+                with self.subTest(skill=name, forbidden=forbidden):
+                    self.assertNotIn(forbidden, skill.casefold())
+        for requirement in policy_requirements:
             with self.subTest(document='policy', requirement=requirement):
+                self.assertIn(requirement, policy.casefold())
+        for forbidden in forbidden_gates:
+            with self.subTest(document='policy', forbidden=forbidden):
+                self.assertNotIn(forbidden, policy.casefold())
+        for requirement in release_requirements:
+            with self.subTest(document='policy', release_gate=requirement):
                 self.assertIn(requirement, policy.casefold())
 
     def test_manual_publication_and_prepublication_boundaries_are_documented(self):
@@ -188,7 +208,9 @@ class NativePluginTests(unittest.TestCase):
             'Pre-publication candidate loading',
             'claude --plugin-dir',
             'temporary candidate catalog',
-            'ordinary released task admission',
+            'For a new task, use the identity embedded in the active Skill',
+            'Do not investigate its installation source',
+            'Candidate loading does not qualify a release or host path',
             'Repeat live checks only for the affected integration',
         ):
             with self.subTest(requirement=requirement):
