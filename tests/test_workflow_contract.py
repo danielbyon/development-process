@@ -597,6 +597,17 @@ class WorkflowContractTests(unittest.TestCase):
             "no automated conversational e2e or live host qualification was run",
             scenarios.casefold(),
         )
+        safari_regression = self._markdown_heading_block(
+            scenarios, "NEXT-TASK-ADMISSION-WITH-SHARED-OWNERSHIP"
+        )
+        for evidence in (
+            "Safari Dark Mode #32",
+            "development-orchestrator",
+            "01a26d1b-dba4-7f63-9a29-ed9a0d99714f",
+            "the evaluator did not request installation-source or host-qualification evidence",
+            "the immediate next action is to establish and record ownership coordination with F2/F3",
+        ):
+            self.assertIn(evidence.casefold(), safari_regression.casefold())
         expected_coverage = {
             "ACTIVE-INSTALLED-SKILL-TRUST": {"T1", "T3", "T7"},
             "NO-PROVENANCE-SUBSTITUTE-GATES": {"T2", "T7"},
