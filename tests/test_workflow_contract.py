@@ -589,6 +589,14 @@ class WorkflowContractTests(unittest.TestCase):
 
     def test_installation_admission_scenarios_cover_assurance_criteria(self) -> None:
         scenarios = (ROOT / "skills" / "delegation-executor" / "tests" / "scenarios.md").read_text()
+        self.assertIn(
+            "the pass labels are the implementor's assessments against those hidden outcomes",
+            scenarios.casefold(),
+        )
+        self.assertIn(
+            "no automated conversational e2e or live host qualification was run",
+            scenarios.casefold(),
+        )
         expected_coverage = {
             "ACTIVE-INSTALLED-SKILL-TRUST": {"T1", "T3", "T7"},
             "NO-PROVENANCE-SUBSTITUTE-GATES": {"T2", "T7"},
@@ -608,13 +616,16 @@ class WorkflowContractTests(unittest.TestCase):
                 self.assertIn("fresh isolated blind evaluation", block.casefold())
                 for label in (
                     "**Evaluator:**",
-                    "**Input SHA-256:**",
+                    "**Task-computed setup/prompt SHA-256:**",
                     "**Observed behavior:**",
                     "**Response excerpt:**",
-                    "**Artifacts:**",
+                    "**Task-computed artifact hashes:**",
                 ):
                     self.assertIn(label.casefold(), block.casefold())
-                self.assertRegex(block, r"(?mi)^\*\*Input SHA-256:\*\*\s*`[0-9a-f]{64}`\.?$")
+                self.assertRegex(
+                    block,
+                    r"(?mi)^\*\*Task-computed setup/prompt SHA-256:\*\*\s*`[0-9a-f]{64}`\.?$",
+                )
                 coverage_line = next(line for line in block.splitlines() if line.startswith("**Covers:**"))
                 actual = set(re.findall(r"\bT[1-7]\b", coverage_line))
                 self.assertEqual(actual, expected)
