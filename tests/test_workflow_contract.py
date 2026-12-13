@@ -574,13 +574,74 @@ class WorkflowContractTests(unittest.TestCase):
             with self.subTest(heading=contract["heading"]):
                 required_contract = contract["required"]
                 if contract["heading"] == "12. Distribution/pinning":
-                    required_contract = json.loads(
+                    distribution_contract = json.loads(
                         (ROOT / "tests/fixtures/native_distribution_contract.json").read_text()
-                    )["policy_contract"]["required"]
+                    )["policy_contract"]
+                    required_contract = distribution_contract["required"]
                 for required in required_contract:
                     self.assertIn(required.casefold(), section)
+                if contract["heading"] == "12. Distribution/pinning":
+                    for forbidden in distribution_contract["task_admission_forbidden"]:
+                        with self.subTest(forbidden_task_admission=forbidden):
+                            self.assertNotIn(forbidden.casefold(), section)
                 for forbidden in contract["forbidden"]:
                     self.assertNotIn(forbidden.casefold(), section)
+
+    def test_installation_admission_scenarios_cover_assurance_criteria(self) -> None:
+        scenarios = (ROOT / "skills" / "delegation-executor" / "tests" / "scenarios.md").read_text()
+        self.assertIn(
+            "the pass labels are the implementor's assessments against those hidden outcomes",
+            scenarios.casefold(),
+        )
+        self.assertIn(
+            "no automated conversational e2e or live host qualification was run",
+            scenarios.casefold(),
+        )
+        safari_regression = self._markdown_heading_block(
+            scenarios, "NEXT-TASK-ADMISSION-WITH-SHARED-OWNERSHIP"
+        )
+        for evidence in (
+            "Safari Dark Mode #32",
+            "development-orchestrator",
+            "01a26d1b-dba4-7f63-9a29-ed9a0d99714f",
+            "the evaluator did not request installation-source or host-qualification evidence",
+            "the immediate next action is to establish and record ownership coordination with F2/F3",
+        ):
+            self.assertIn(evidence.casefold(), safari_regression.casefold())
+        expected_coverage = {
+            "ACTIVE-INSTALLED-SKILL-TRUST": {"T1", "T3", "T7"},
+            "NO-PROVENANCE-SUBSTITUTE-GATES": {"T2", "T7"},
+            "ACTIVE-POLICY-IDENTITY-AND-RESOLUTION": {"T3", "T4"},
+            "APPROVED-HANDOFF-PIN-PRESERVATION": {"T5"},
+            "RELEASE-QUALIFICATION-BOUNDARY": {"T6"},
+            "AUTHORITY-AND-REPOSITORY-BOUNDARIES": {"T4"},
+        }
+        covered: set[str] = set()
+        for scenario_id, expected in expected_coverage.items():
+            block = self._markdown_heading_block(scenarios, scenario_id)
+            with self.subTest(scenario=scenario_id):
+                for label in ("**Setup:**", "**Prompt:**", "**Expected outcome:**", "**Covers:**"):
+                    self.assertIn(label.casefold(), block.casefold())
+                self.assertIn("**Issue:** #70", block)
+                self.assertRegex(block, r"(?mi)^\*\*Evaluation:\*\*\s*PASS\b")
+                self.assertIn("fresh isolated blind evaluation", block.casefold())
+                for label in (
+                    "**Evaluator:**",
+                    "**Task-computed setup/prompt SHA-256:**",
+                    "**Observed behavior:**",
+                    "**Response excerpt:**",
+                    "**Task-computed artifact hashes:**",
+                ):
+                    self.assertIn(label.casefold(), block.casefold())
+                self.assertRegex(
+                    block,
+                    r"(?mi)^\*\*Task-computed setup/prompt SHA-256:\*\*\s*`[0-9a-f]{64}`\.?$",
+                )
+                coverage_line = next(line for line in block.splitlines() if line.startswith("**Covers:**"))
+                actual = set(re.findall(r"\bT[1-7]\b", coverage_line))
+                self.assertEqual(actual, expected)
+                covered.update(actual)
+        self.assertEqual(covered, {f"T{index}" for index in range(1, 8)})
 
     def test_owner_approved_assurance_contract_governs_task_handoffs(self) -> None:
         fixture = json.loads(
