@@ -15,6 +15,7 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
 PACKAGE = Path('plugins/development-process')
+ACTIVE_VERSION = json.loads((ROOT / PACKAGE / 'plugin.json').read_text())['version']
 SKILLS = ('development-orchestrator', 'development-review', 'delegation-executor')
 CATALOGS = ('.agents/plugins/marketplace.json', '.claude-plugin/marketplace.json')
 REPOSITORY = 'https://github.com/danielbyon/development-process.git'
@@ -89,7 +90,7 @@ class NativePluginTests(unittest.TestCase):
         self.assertTrue((package / 'plugin.json').is_file(), 'Portable manifest is missing')
         manifest = json.loads((package / 'plugin.json').read_text())
         self.assertEqual(manifest['name'], 'development-process')
-        self.assertEqual(manifest['version'], '1.0.0')
+        self.assertRegex(manifest['version'], r'^(?:0|[1-9]\d*)(?:\.(?:0|[1-9]\d*)){2}$')
         schema = json.loads((ROOT / PLUGIN_SCHEMA_PATH).read_text())
         self.assertEqual(manifest['$schema'], schema['$id'])
         validator = validator_for(schema)
@@ -121,8 +122,8 @@ class NativePluginTests(unittest.TestCase):
                 self.assertTrue(valid, message)
                 frontmatter = yaml.safe_load(skill.split('---', 2)[1])
                 self.assertEqual(frontmatter['name'], name)
-                self.assertEqual(skill.count('Release SemVer: 1.0.0'), 1)
-                self.assertIn('https://github.com/danielbyon/development-process/blob/v1.0.0/docs/PROCESS.md', skill)
+                self.assertEqual(skill.count(f'Release SemVer: {ACTIVE_VERSION}'), 1)
+                self.assertIn(f'https://github.com/danielbyon/development-process/blob/v{ACTIVE_VERSION}/docs/PROCESS.md', skill)
                 self.assertNotRegex(skill, r'\{\{(?:release_tag|source_revision|policy_revision|builder_revision)\}\}')
                 self.assertNotRegex(skill, r'(?m)^(?:Source|Policy|Builder) revision:')
                 metadata = yaml.safe_load((paths[0].parent / 'agents/openai.yaml').read_text())
@@ -313,7 +314,7 @@ class NativePluginTests(unittest.TestCase):
                             'source': 'git-subdir',
                             'url': REPOSITORY,
                             'path': './plugins/development-process',
-                            'ref': 'v1.0.0',
+                            'ref': catalog['plugins'][0]['source']['ref'],
                         },
                         'policy': {
                             'installation': 'AVAILABLE',
@@ -396,11 +397,21 @@ class NativePluginTests(unittest.TestCase):
         workflow = yaml.safe_load((ROOT / '.github/workflows/ci.yml').read_text())
         job = workflow['jobs']['committed-pr-diff']
         self.assertEqual(job['name'], 'Validate committed PR integration diff')
-        for suite in ('test_native_plugin.py', 'test_workflow_contract.py', 'test_primary_main_fast_forward.py'):
+        self.assertEqual(job['timeout-minutes'], 10)
+        for suite in (
+            'test_native_plugin.py', 'test_native_skill_release.py',
+            'test_workflow_contract.py', 'test_primary_main_fast_forward.py',
+        ):
             steps = [s for s in job['steps'] if suite in s.get('run', '')]
             self.assertEqual(len(steps), 1, f'Missing mandatory suite {suite}')
             self.assertNotIn('if', steps[0])
             self.assertNotIn('continue-on-error', steps[0])
+        catalog_check = next(
+            s for s in job['steps'] if s.get('name') == 'Enforce forward-only release catalog promotions'
+        )
+        self.assertIn('validate-catalog-promotion', catalog_check['run'])
+        self.assertNotIn('if', catalog_check)
+        self.assertNotIn('continue-on-error', catalog_check)
         guard = next(s['run'] for s in job['steps'] if s.get('name') == 'Verify revision and check committed diff')
         self.assertIn('git diff --check HEAD^1 HEAD', guard)
         self.assertIn('git rev-parse HEAD^1', guard)
