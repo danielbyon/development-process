@@ -42,6 +42,22 @@ class ReleaseError(RuntimeError):
     """A release operation cannot safely continue from the observed state."""
 
 
+class GitHubAPIError(ReleaseError):
+    """Report the failed operation without echoing CLI output or request data."""
+
+    def __init__(self, method: str, path: str, token: str, status: int | None):
+        self.status = status
+        role = "App installation" if token == "app" else "GITHUB_TOKEN"
+        endpoint = path.partition("?")[0].partition("#")[0]
+        if not re.fullmatch(r"/[A-Za-z0-9_./-]+", endpoint) or any(
+            os.environ.get(key) and os.environ[key] in endpoint
+            for key in ("APP_TOKEN", "GITHUB_TOKEN", "GH_TOKEN")
+        ):
+            endpoint = "[redacted]"
+        verb = method if method in {"GET", "POST", "PATCH", "PUT", "DELETE"} else "unknown"
+        super().__init__(f"GitHub API {verb} {endpoint} (HTTP {status or 'unknown'}, role={role})")
+
+
 @dataclass(frozen=True, order=True)
 class Version:
     """A final semantic version used by the portable plugin package."""
@@ -792,18 +808,21 @@ class GitHub:
         result = self.runner.run(
             command, env=env,
             input_data=json.dumps(body) if body is not None else None,
-            check=check,
+            # Handle failures here so the generic runner never logs the response.
+            check=False,
         )
         if result.returncode:
-            if not check and re.search(r"\(HTTP (404|410)\)", result.stderr):
+            match = re.search(r"\(HTTP ([1-5]\d\d)\)\s*$", result.stderr)
+            status = int(match[1]) if match else None
+            if method == "GET" and not check and status in (404, 410):
                 return None
-            raise ReleaseError(f"GitHub API request failed: {method} {path}: {result.stderr.strip()}")
+            raise GitHubAPIError(method, path, token, status)
         if not result.stdout.strip():
-            raise ReleaseError(f"Empty GitHub API response for {path}")
+            raise GitHubAPIError(method, path, token, None)
         try:
             return json.loads(result.stdout)
-        except json.JSONDecodeError as error:
-            raise ReleaseError(f"GitHub API returned invalid JSON for {path}") from error
+        except json.JSONDecodeError:
+            raise GitHubAPIError(method, path, token, None) from None
 
     def command(self, *args: str, token: str = "app", timeout: float | None = None,
                 check: bool = True) -> str:
@@ -876,7 +895,8 @@ class GitHub:
                  method="POST", body={"labels": [name]})
 
     def create_check(self, sha: str, title: str, summary: str,
-                     run_url: str, external_id: str) -> int:
+                     run_url: str, external_id: str) -> tuple[int, bool]:
+        """Return the check ID and whether this request created it."""
         existing = self.api(
             f"/repos/{self.repository}/commits/{sha}/check-runs?per_page=100",
             token="github",
@@ -894,7 +914,7 @@ class GitHub:
                     or check_run.get("conclusion") != "success"
                     or (app_id and (check_run.get("app") or {}).get("id") != int(app_id))):
                 raise ReleaseError("Existing preparation Check Run is not an App-authored success")
-            return int(check_run["id"])
+            return int(check_run["id"]), False
         result = self.api(f"/repos/{self.repository}/check-runs", method="POST", body={
             "name": "Native Skill release qualification",
             "head_sha": sha,
@@ -908,7 +928,7 @@ class GitHub:
             raise ReleaseError("GitHub did not create the native qualification Check Run")
         if app_id and (result.get("app") or {}).get("id") != int(app_id):
             raise ReleaseError("Preparation Check Run was not authored by the installed release App")
-        return result["id"]
+        return result["id"], True
 
     def list_releases(self) -> list[dict[str, Any]]:
         result: list[dict[str, Any]] = []
@@ -1124,11 +1144,46 @@ def _ci_evidence(github, checks, required, head, *, retained, candidate=False):
                     raise ReleaseError("Required integration or candidate validation step did not pass")
 
 
-def _app_check(github, record, retained):
+def _commit_checks(github, sha, *, created_id=None):
+    """Wait only for a known POST result missing from a complete commit listing."""
+    path = f"/repos/{github.repository}/commits/{sha}/check-runs?filter=all&per_page=100"
+    for delay in (0, 1, 2):
+        if delay:
+            time.sleep(delay)
+        result = github.api(path, token="github")
+        rows = result.get("check_runs") if isinstance(result, dict) else None
+        if (not isinstance(rows, list) or result.get("total_count") != len(rows)
+                or any(not isinstance(row, dict) or type(row.get("id")) is not int for row in rows)):
+            raise ReleaseError("Incomplete commit Check Run history")
+        if created_id is None:
+            return rows
+        count = sum(row["id"] == created_id for row in rows)
+        if count == 1:
+            return rows
+        if count > 1:
+            raise ReleaseError("Duplicate App Check Run ID in commit history")
+    raise ReleaseError(f"New App Check Run {created_id} was not visible on its commit")
+
+
+def _read_app_check(github, sha, check_id, retained, created):
+    """A fresh check may be visible by commit before its individual GET resolves."""
+    if type(check_id) is not int or check_id <= 0:
+        raise ReleaseError("Invalid App Check Run ID")
+    try:
+        return github.api(f"/repos/{github.repository}/check-runs/{check_id}",
+                          token="github", check=not retained)
+    except GitHubAPIError as error:
+        if retained or not created or error.status != 404:
+            raise
+        print(f"{error}. Verifying the new ID through the commit listing.", file=sys.stderr)
+    rows = _commit_checks(github, sha, created_id=check_id)
+    return next(row for row in rows if row["id"] == check_id)
+
+
+def _app_check(github, record, retained, *, created=False):
     run = record["operation_run_id"]
     check_id = int(record["preparation_check_run"])
-    check = github.api(f"/repos/{github.repository}/check-runs/{check_id}",
-                       token="github", check=not retained)
+    check = _read_app_check(github, record["candidate_sha"], check_id, retained, created)
     if check is None and retained:
         return
     if (not isinstance(check, dict) or check.get("id") != check_id
@@ -1317,10 +1372,9 @@ def _publication_key(data):
     return f"publish:{data['release_id']}:{data['tag']}:{data['target']}:"
 
 
-def _verify_publication_check(github, data, actor, retained):
+def _verify_publication_check(github, data, actor, retained, *, created=False):
     check_id = actor["authorization_check"]
-    check = github.api(f"/repos/{github.repository}/check-runs/{check_id}",
-                       token="github", check=not retained)
+    check = _read_app_check(github, data["target"], check_id, retained, created)
     if check is None and retained:
         return
     run_id = actor["run_id"]
@@ -1333,11 +1387,7 @@ def _verify_publication_check(github, data, actor, retained):
 
 
 def _publication_checks(github, data):
-    result = github.api(f"/repos/{github.repository}/commits/{data['target']}/check-runs"
-                        "?filter=all&per_page=100", token="github")
-    if result["total_count"] != len(result["check_runs"]):
-        raise ReleaseError("Incomplete publication authorization history")
-    return [c for c in result["check_runs"]
+    return [c for c in _commit_checks(github, data["target"])
             if c["name"] == PUBLICATION_CHECK and c["app"]["id"] == int(os.environ["RELEASE_APP_ID"])
             and (c.get("external_id") or "").startswith(_publication_key(data))]
 
@@ -1372,7 +1422,7 @@ def _verify_relay(github, data, run_id, retained):
         raise ReleaseError("Contradictory publication relay evidence")
 
 
-def _publication_evidence(github, data, retained=True):
+def _publication_evidence(github, data, retained=True, *, created=False):
     actor = data["publication"]
     if (actor["id"] != OWNER_ID or actor["triggering_actor_id"] != OWNER_ID
             or actor["run_attempt"] != 1):
@@ -1403,7 +1453,7 @@ def _publication_evidence(github, data, retained=True):
                 raise ReleaseError("Missing original automated authorization")
             _publication_evidence(github, {**data, "publication": original}, retained)
     if actor["route"] == "GITHUB_TOKEN controller":
-        _verify_publication_check(github, data, actor, retained)
+        _verify_publication_check(github, data, actor, retained, created=created)
     title = "Native Skill release publish"
     if actor["route"] == "D17 Owner dispatch":
         title = (f"Native Skill release reconcile {data['release_id']} {data['tag']} {data['target']} "
@@ -1912,7 +1962,7 @@ class ReleaseController:
                  "id": run["actor"]["id"], "triggering_actor_id": run["triggering_actor"]["id"],
                  "run_id": str(run["id"]), "controller_sha": run["head_sha"],
                  "run_attempt": run["run_attempt"]}
-        _publication_evidence(self.github, {**data, "publication": actor}, retained=False)
+        _publication_evidence(self.github, {**data, "publication": actor}, retained=False, created=True)
         self._before_release(record, required, draft)
         published = self.github.publish(release_id)
         if published.get("id") != release_id or published.get("draft") is not False:
@@ -1990,7 +2040,7 @@ class ReleaseController:
             ))
             _ci_evidence(self.github, preparation_checks, required, current_prepared.bridge_sha,
                          retained=False, candidate=True)
-            check_run_id = self.github.create_check(
+            check_run_id, created = self.github.create_check(
                 current_prepared.candidate_sha, f"Prepared v{version}", summary,
                 _run_url(self.repository, run_id),
                 f"release-preparation:{run_id}:v{version}:{current_prepared.bridge_sha}",
@@ -2001,7 +2051,7 @@ class ReleaseController:
                 source_pr_number, source_check_links, source_checks,
                 preparation_checks, required, run, acceptance,
             )
-            _app_check(self.github, parse_release_record(record_text), False)
+            _app_check(self.github, parse_release_record(record_text), False, created=created)
             body = pr.get("body", "")
             if body.count(RECORD_START) == 0:
                 body = f"{body.rstrip()}\n\n{record_text}\n"
@@ -2139,17 +2189,19 @@ class ReleaseController:
             data = {**identity, "publication": release["publication_actor"]}
             _publication_evidence(self.github, data, retained=False)
             summary = json.dumps(data, sort_keys=True, separators=(",", ":"))
-            self.github.api(f"{repo}/check-runs", method="POST", body={
+            posted = self.github.api(f"{repo}/check-runs", method="POST", body={
                 "name": name, "head_sha": head, "status": "completed", "conclusion": "success",
                 "external_id": "catalog:" + _digest(summary),
                 "output": {"title": "Verified publication authority", "summary": summary},
             })
 
-        rows = self.github.api(f"{repo}/commits/{head}/check-runs?filter=all&per_page=100",
-                               token="github")
-        matches = [row for row in rows["check_runs"] if row["name"] == name
+        created_id = posted["id"] if create else None
+        if create and (type(created_id) is not int or created_id <= 0):
+            raise ReleaseError("Invalid catalog Check Run ID")
+        rows = _commit_checks(self.github, head, created_id=created_id)
+        matches = [row for row in rows if row["name"] == name
                    and row["app"]["id"] == app_id]
-        if rows["total_count"] != len(rows["check_runs"]) or len(matches) != 1:
+        if len(matches) != 1 or (create and matches[0]["id"] != created_id):
             raise ReleaseError("Missing or ambiguous App publication evidence for catalog head")
         proof, = matches
         summary = proof["output"]["summary"]

@@ -316,6 +316,104 @@ class AuthorizationAndProtectionTests(unittest.TestCase):
                 release.validate_required_checks(checks, required)
 
 
+@patch.dict(os.environ, {"GITHUB_TOKEN": "private-github", "APP_TOKEN": "private-app",
+                         "RELEASE_APP_ID": "19"})
+class AppCheckVisibilityTests(unittest.TestCase):
+    def setUp(self):
+        self.github = release.GitHub("owner/repo")
+        self.run = self.enterContext(patch.object(subprocess, "run"))
+        self.sleep = self.enterContext(patch.object(release.time, "sleep"))
+        self.stderr = self.enterContext(patch.object(sys, "stderr"))
+        self.sha = "a" * 40
+        self.record = dict(operation_run_id="44", preparation_check_run="302",
+                           candidate_sha=self.sha, version="v1.1.0", bridge_sha="b" * 40)
+        self.check = dict(id=302, name=release.CHECK_NAME, head_sha=self.sha,
+                          app={"id": 19}, status="completed", conclusion="success",
+                          details_url=release._run_url("owner/repo", "44"),
+                          external_id="release-preparation:44:v1.1.0:" + "b" * 40)
+
+    def failure(self, status):
+        return subprocess.CompletedProcess(
+            [], 1, "private-github", f"gh: private-app (HTTP {status})\n",
+        )
+
+    def listing(self, *rows, total=None):
+        value = {"total_count": len(rows) if total is None else total, "check_runs": rows}
+        return subprocess.CompletedProcess([], 0, json.dumps(value), "")
+
+    def test_pr_update_failure_reports_role_and_status_without_replay_or_credentials(self):
+        for status in (403, 404):
+            with self.subTest(status=status):
+                self.run.reset_mock()
+                self.run.return_value = self.failure(status)
+                with self.assertRaises(release.GitHubAPIError) as caught:
+                    self.github.update_pull_request_body(7, "private-body")
+                self.assertEqual(str(caught.exception),
+                                 f"GitHub API PATCH /repos/owner/repo/pulls/7 (HTTP {status}, role=App installation)")
+                self.run.assert_called_once()
+                self.assertFalse(self.run.call_args.kwargs["check"])
+        self.sleep.assert_not_called()
+
+    def test_api_errors_never_echo_query_credentials_or_cli_payload(self):
+        for path in ("/safe?key=private-github", "/private-app", "/bad\nprivate-github"):
+            for reply in (self.failure(500), subprocess.CompletedProcess([], 0, "private-app", "")):
+                self.run.return_value = reply
+                with self.assertRaises(release.GitHubAPIError) as caught:
+                    self.github.api(path, token="github")
+                self.assertNotIn("private", str(caught.exception))
+                self.assertNotIn("\n", str(caught.exception))
+
+    def test_fresh_get_404_requires_exact_id_and_all_preparation_predicates(self):
+        wrong_id = dict(self.check, id=303)
+        self.run.side_effect = [self.failure(404), self.listing(wrong_id),
+                                self.listing(wrong_id, self.check)]
+        release._app_check(self.github, self.record, False, created=True)
+        self.assertEqual([c.args[0][3:] for c in self.run.call_args_list], [
+            ["GET", "/repos/owner/repo/check-runs/302"],
+            *[["GET", f"/repos/owner/repo/commits/{self.sha}/check-runs?filter=all&per_page=100"]] * 2,
+        ])
+        self.sleep.assert_called_once_with(1)
+        self.assertIn("HTTP 404, role=GITHUB_TOKEN", str(self.stderr.write.call_args_list))
+        for field in self.check.keys() - {"id"}:
+            with self.subTest(field=field):
+                self.run.side_effect = [self.failure(404), self.listing(dict(self.check, **{field: {}}))]
+                with self.assertRaisesRegex(release.ReleaseError, "Contradictory"):
+                    release._app_check(self.github, self.record, False, created=True)
+
+    def test_listing_is_bounded_and_rejects_ambiguous_or_incomplete_evidence(self):
+        for reply in (self.listing(self.check, self.check), self.listing(self.check, total=101),
+                      self.failure(404), self.failure(403)):
+            self.run.side_effect = [self.failure(404), reply]
+            with self.assertRaises(release.ReleaseError):
+                release._app_check(self.github, self.record, False, created=True)
+            self.sleep.assert_not_called()
+        self.run.side_effect = [self.failure(404)] + [self.listing()] * 3
+        with self.assertRaisesRegex(release.ReleaseError, "not visible"):
+            release._app_check(self.github, self.record, False, created=True)
+        self.assertEqual([c.args for c in self.sleep.call_args_list], [(1,), (2,)])
+
+    def test_no_fallback_for_existing_check_or_other_errors(self):
+        for status, created in ((404, False), (403, True), (410, True), (500, True), ("timeout", True)):
+            self.run.reset_mock()
+            self.run.return_value = self.failure(status)
+            with self.assertRaises(release.GitHubAPIError):
+                release._app_check(self.github, self.record, False, created=created)
+            self.run.assert_called_once()
+            self.sleep.assert_not_called()
+
+    def test_publication_listing_cannot_substitute_contradictory_authority(self):
+        data = dict(release_id=2, target=self.sha, tag="v1.1.0")
+        actor = dict(authorization_check=402, run_id="44", controller_sha="c" * 40)
+        proof = dict(self.check, id=402, name=release.PUBLICATION_CHECK,
+                     external_id=release._publication_key(data) + "44:" + actor["controller_sha"])
+        for field in proof.keys() - {"id"}:
+            with self.subTest(field=field):
+                wrong = {"id": 20} if field == "app" else "wrong"
+                self.run.side_effect = [self.failure(404), self.listing(dict(proof, **{field: wrong}))]
+                with self.assertRaisesRegex(release.ReleaseError, "Invalid App publication"):
+                    release._verify_publication_check(self.github, data, actor, False, created=True)
+
+
 @patch.dict(os.environ, {"GITHUB_TOKEN": "fixture"})
 class RequiredCheckWaitTests(unittest.TestCase):
     def setUp(self):
@@ -624,10 +722,10 @@ class NativeEvidenceTests(unittest.TestCase):
                  "conclusion": "success", "app": {"id": 19}}
         with unittest.mock.patch.dict(os.environ, {"RELEASE_APP_ID": "19", "GITHUB_TOKEN": "t"}):
             github.api = Mock(return_value={"check_runs": [check]})
-            self.assertEqual(github.create_check("a" * 40, "ready", "summary", "url", "operation"), 81)
+            self.assertEqual(github.create_check("a" * 40, "ready", "summary", "url", "operation"), (81, False))
             self.assertEqual(github.api.call_count, 1)
             github.api = Mock(side_effect=[{"check_runs": []}, {"id": 82, "app": {"id": 19}}])
-            self.assertEqual(github.create_check("a" * 40, "ready", "summary", "url", "operation"), 82)
+            self.assertEqual(github.create_check("a" * 40, "ready", "summary", "url", "operation"), (82, True))
             self.assertEqual(github.api.call_count, 2)
 
     def test_shared_verifier_checks_native_release_and_rejects_prerelease(self):
@@ -1280,6 +1378,31 @@ class LifecycleTests(unittest.TestCase):
         self.hub = ControlledGitHub(self.root)
         self.controller = release.ReleaseController(self.root, self.hub.repository)
         self.controller.github = self.hub
+
+    def test_new_app_checks_can_lag_without_repeating_any_write(self):
+        api = self.hub.api
+        posts, missed = [], []
+
+        def delayed(path, **kwargs):
+            if path.endswith(("/check-runs/302", "/check-runs/402")) and path not in missed:
+                missed.append(path)
+                raise release.GitHubAPIError("GET", path, kwargs["token"], 404)
+            result = api(path, **kwargs)
+            if path.endswith("/check-runs") and kwargs.get("method") == "POST":
+                posts.append(result["id"])
+            if "check-runs?filter=all" in path and len(missed) == 2 and len(posts) == 3:
+                if any(row["id"] == 502 for row in result["check_runs"]):
+                    missed.append(path)
+                    return {"total_count": 0, "check_runs": []}
+            return result
+
+        with patch.object(self.hub, "api", side_effect=delayed), patch.object(release.time, "sleep") as sleep:
+            result = self.controller.prepare("1.1.0", None, "publish")
+        self.assertEqual(posts, [302, 402, 502])
+        self.assertEqual(len(missed), 3)
+        sleep.assert_called_once_with(1)
+        self.assertEqual(result["publication_actor"]["authorization_check"], 402)
+        self.assertTrue(self.hub.prs[3]["merged_at"])
 
     def test_historical_merge_uses_existing_closeout_and_final_job(self):
         repo = "danielbyon/development-process"
