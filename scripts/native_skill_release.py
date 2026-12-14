@@ -14,6 +14,7 @@ import re
 import subprocess
 import sys
 import tempfile
+import time
 from typing import Any, Callable, Iterable
 from urllib.parse import quote
 
@@ -95,7 +96,7 @@ class CommandRunner:
         env: dict[str, str] | None = None,
         input_data: str | bytes | None = None,
         check: bool = True,
-        timeout: int | None = None,
+        timeout: float | None = None,
     ) -> subprocess.CompletedProcess[str]:
         result = subprocess.run(
             command,
@@ -804,7 +805,7 @@ class GitHub:
         except json.JSONDecodeError as error:
             raise ReleaseError(f"GitHub API returned invalid JSON for {path}") from error
 
-    def command(self, *args: str, token: str = "app", timeout: int | None = None,
+    def command(self, *args: str, token: str = "app", timeout: float | None = None,
                 check: bool = True) -> str:
         token_value = os.environ.get("APP_TOKEN" if token == "app" else "GITHUB_TOKEN")
         if not token_value:
@@ -956,15 +957,37 @@ class GitHub:
             page += 1
 
     def wait_for_required_checks(self, pr: int, required: list[str]) -> list[dict[str, Any]]:
-        self.command("pr", "checks", str(pr), "--repo", self.repository,
-                     "--required", "--watch", "--fail-fast", token="github",
-                     timeout=8 * 60)
-        return self.required_pr_checks(pr, required)
+        """Allow one minute for registration within the eight-minute CI budget."""
+        start = time.monotonic()
+        registration_deadline = start + 60
+        deadline = start + 8 * 60
+        while time.monotonic() < registration_deadline:
+            try:
+                self.command("pr", "checks", str(pr), "--repo", self.repository,
+                             "--required", "--watch", "--fail-fast", token="github",
+                             timeout=deadline - time.monotonic())
+                break
+            except ReleaseError as error:
+                # Before Actions registers a check, gh exits instead of watching.
+                # Retry only that diagnostic. A failed check or API error is final.
+                if not re.fullmatch(
+                    r"Command failed \(1\): gh: no (?:required )?checks reported on the '[^'\r\n]+' branch",
+                    str(error),
+                ):
+                    raise
+                time.sleep(max(0, min(5, registration_deadline - time.monotonic())))
+        else:
+            raise ReleaseError(f"Required checks did not register for PR #{pr} within 60 seconds")
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            raise ReleaseError(f"Required CI wait timed out for PR #{pr}")
+        return self.required_pr_checks(pr, required, timeout=remaining)
 
-    def required_pr_checks(self, pr: int, required: list[str]) -> list[dict[str, Any]]:
+    def required_pr_checks(self, pr: int, required: list[str], *,
+                           timeout: float | None = None) -> list[dict[str, Any]]:
         result = self.command("pr", "checks", str(pr), "--repo", self.repository,
                               "--required", "--json", "name,state,bucket,link,workflow",
-                              token="github")
+                              token="github", timeout=timeout)
         try:
             checks = json.loads(result)
         except json.JSONDecodeError as error:

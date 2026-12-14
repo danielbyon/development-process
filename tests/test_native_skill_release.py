@@ -316,6 +316,80 @@ class AuthorizationAndProtectionTests(unittest.TestCase):
                 release.validate_required_checks(checks, required)
 
 
+@patch.dict(os.environ, {"GITHUB_TOKEN": "fixture"})
+class RequiredCheckWaitTests(unittest.TestCase):
+    def setUp(self):
+        self.github = release.GitHub("owner/repo")
+        self.missing = subprocess.CompletedProcess(
+            [], 1, "", "no checks reported on the 'skill-release/prepare-v0.1.0-49185498327' branch\n",
+        )
+        self.passed = [{"name": "ci", "bucket": "pass", "state": "SUCCESS"}]
+        self.run = self.enterContext(patch.object(subprocess, "run"))
+        self.clock = self.enterContext(patch.object(release, "time"))
+        self.now = 100.0
+        self.clock.monotonic.side_effect = lambda: self.now
+        self.clock.sleep.side_effect = self.advance
+
+    def advance(self, seconds):
+        self.now += seconds
+
+    def test_delayed_registration_watches_then_verifies_with_remaining_budget(self):
+        def respond(command, **kwargs):
+            self.assertEqual(kwargs["env"]["GH_TOKEN"], "fixture")
+            self.assertEqual(command[:7], ["gh", "pr", "checks", "5", "--repo", "owner/repo", "--required"])
+            self.assertEqual(kwargs["timeout"], 580 - self.now)
+            if self.run.call_count <= 2:
+                return self.missing
+            if self.run.call_count == 3:
+                self.assertEqual(command[7:], ["--watch", "--fail-fast"])
+                self.advance(75)
+                return subprocess.CompletedProcess(command, 0, "", "")
+            self.assertEqual(command[7:], ["--json", "name,state,bucket,link,workflow"])
+            return subprocess.CompletedProcess(command, 0, json.dumps(self.passed), "")
+
+        self.run.side_effect = respond
+        self.assertEqual(self.github.wait_for_required_checks(5, ["ci"]), self.passed)
+        self.assertEqual(self.run.call_count, 4)
+        self.assertEqual(self.clock.sleep.call_count, 2)
+
+    def test_registration_timeout_blocks_without_watching_forever(self):
+        self.run.return_value = self.missing
+        with self.assertRaisesRegex(release.ReleaseError, "register"):
+            self.github.wait_for_required_checks(5, ["ci"])
+        self.assertEqual(self.now, 160)
+        self.assertEqual(self.run.call_count, 12)
+
+    def test_watch_failure_or_api_error_is_not_retried(self):
+        for detail in ("ci failed", "HTTP 403: forbidden"):
+            with self.subTest(detail=detail):
+                self.run.reset_mock()
+                self.run.return_value = subprocess.CompletedProcess([], 1, "", detail)
+                with self.assertRaisesRegex(release.ReleaseError, detail):
+                    self.github.wait_for_required_checks(5, ["ci"])
+                self.run.assert_called_once()
+                self.clock.sleep.assert_not_called()
+
+    def test_exhausted_watch_budget_blocks_before_final_query(self):
+        def slow_watch(command, **kwargs):
+            self.advance(kwargs["timeout"])
+            return subprocess.CompletedProcess(command, 0, "", "")
+
+        self.run.side_effect = slow_watch
+        with self.assertRaisesRegex(release.ReleaseError, "timed out"):
+            self.github.wait_for_required_checks(5, ["ci"])
+        self.run.assert_called_once()
+
+    def test_watch_success_cannot_override_skipped_final_check(self):
+        skipped = [{"name": "ci", "state": "SKIPPED", "bucket": "skipping"}]
+        self.run.side_effect = [
+            subprocess.CompletedProcess([], 0, "", ""),
+            subprocess.CompletedProcess([], 0, json.dumps(skipped), ""),
+        ]
+        with self.assertRaisesRegex(release.ReleaseError, "Required CI"):
+            self.github.wait_for_required_checks(5, ["ci"])
+        self.clock.sleep.assert_not_called()
+
+
 @patch.dict(os.environ, {"RELEASE_APP_ID": "19", "RELEASE_APP_SLUG": "release-app", "OPERATION": "draft"})
 class NativeEvidenceTests(unittest.TestCase):
     def _record(self) -> tuple[release.PreparedRevision, release.Version, dict]:
