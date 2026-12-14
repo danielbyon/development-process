@@ -132,7 +132,7 @@ jobs:
     needs: authorize
     if: needs.authorize.result == 'success'
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 55
     environment: release-administration
     permissions:
       actions: read

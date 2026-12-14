@@ -53,6 +53,14 @@ Promotion changes only `.agents/plugins/marketplace.json`; `.claude-plugin/marke
 
 GitHub's current production `main` ruleset has strict status checks disabled. The controller will refuse production mutations while this condition remains. Any production settings correction requires separate Owner authorization; this implementation does not change production settings or provision production credentials.
 
+#### Attestation availability
+
+ The controller runs `gh release verify <tag> --repo <repository> --format json` immediately after publication. Only the initial verification gate may retry. Retry eligibility requires exit status 1, empty standard output, and stderr exactly `no attestations for tag <tag> (sha1:<full target SHA>)`, with at most one trailing newline. The command names the validated repository and final tag; the controller compares the diagnostic's tag and full SHA with the already validated release target.
+
+That diagnostic is ambiguous. GitHub CLI can emit it for retrieval failures, so it does not prove that an attestation is absent or identify the underlying cause. The controller treats it only as eligibility for another read-only verification attempt. Every other distinguishable failure stops immediately. Successful output must include native verification evidence for the exact target before execution can continue.
+
+The controller waits ten seconds between eligible retries and enforces one five-minute monotonic deadline, including subprocess time. Each command timeout is capped by the time remaining. Catalog CI and the pre-merge promotion recheck retain independent single-attempt native verification. If the initial gate times out, the immutable release stays published and the catalog pin remains unchanged. Recovery requires a fresh authorized `publish` dispatch with the same full source SHA and final version; a GitHub workflow rerun is not recovery.
+
 ### 2b. Manual publication and D17 recovery
 
 The Releases UI cannot run controller preflight before the Owner selects **Publish release**. Publish the prepared draft, or create a release directly against the exact qualified candidate if no draft occupies the version. For direct creation, select the final tag and candidate from the merged preparation PR. The Owner may use GitHub’s Generate release notes option. The verifier looks up the unique App-authored preparation by tag and target, then checks the protected merge and its evidence. It never rewrites the Owner’s notes. Conflicting embedded evidence blocks this path.

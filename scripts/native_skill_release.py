@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import base64
+import binascii
 from dataclasses import dataclass
 import fnmatch
 import hashlib
@@ -33,6 +34,9 @@ METADATA_PATHS = (f"{PACKAGE}/plugin.json",) + tuple(
 )
 FINAL_VERSION = re.compile(r"^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$")
 SHA = re.compile(r"^[0-9a-f]{40}$")
+ATTESTATION_AVAILABILITY_BUDGET = 5 * 60
+ATTESTATION_RETRY_INTERVAL = 10
+NATIVE_VERIFY_COMMAND_TIMEOUT = 90
 RECORD_START = "<!-- native-skill-release-record-v1"
 RECORD_END = "native-skill-release-record-v1 -->"
 COMPATIBILITY_DISPOSITION = "reused Issue #56 and #59; no affected host contract changed"
@@ -826,13 +830,18 @@ class GitHub:
 
     def command(self, *args: str, token: str = "app", timeout: float | None = None,
                 check: bool = True) -> str:
+        result = self._command_result(*args, token=token, timeout=timeout, check=check)
+        return result.stdout.strip()
+
+    def _command_result(self, *args: str, token: str, timeout: float | None,
+                        check: bool) -> subprocess.CompletedProcess[str]:
+        """Run a scoped CLI command while retaining its status and captured output."""
         token_value = os.environ.get("APP_TOKEN" if token == "app" else "GITHUB_TOKEN")
         if not token_value:
             raise ReleaseError(f"Missing {token} token for GitHub CLI operation")
         env = os.environ.copy()
         env["GH_TOKEN"] = token_value
-        result = self.runner.run(["gh", *args], env=env, timeout=timeout, check=check)
-        return result.stdout.strip()
+        return self.runner.run(["gh", *args], env=env, timeout=timeout, check=check)
 
     def current_run(self, run_id: str) -> dict[str, Any]:
         return self.api(f"/repos/{self.repository}/actions/runs/{run_id}", token="github")
@@ -1074,12 +1083,144 @@ class GitHub:
             raise ReleaseError("GitHub did not return a published release for the catalog tag")
         return result
 
-    def verify_native_attestation(self, tag: str) -> str:
-        result = self.command("release", "verify", tag, "--repo", self.repository,
-                              "--format", "json", token="github", timeout=90)
-        if not json.loads(result):
-            raise ReleaseError("Native attestation verification returned no evidence")
-        return "gh release verify passed for " + tag
+    @staticmethod
+    def _validate_native_attestation_evidence(stdout: str, expected_sha: str) -> None:
+        """Bind successful gh verification output to its validated release target."""
+        try:
+            evidence = json.loads(stdout)
+            attestation = evidence.get("attestation") if isinstance(evidence, dict) else None
+            verification = evidence.get("verificationResult") if isinstance(evidence, dict) else None
+            bundle = attestation.get("bundle") if isinstance(attestation, dict) else None
+            envelope = bundle.get("dsseEnvelope") if isinstance(bundle, dict) else None
+            payload = envelope.get("payload") if isinstance(envelope, dict) else None
+            payload_type = envelope.get("payloadType") if isinstance(envelope, dict) else None
+            if (not isinstance(verification, dict) or not verification
+                    or not isinstance(payload, str)
+                    or payload_type != "application/vnd.in-toto+json"):
+                raise ValueError
+            statement = json.loads(base64.b64decode(payload, validate=True))
+        except (binascii.Error, json.JSONDecodeError, TypeError, ValueError):
+            raise ReleaseError(
+                "Native release verification returned malformed or incomplete evidence"
+            ) from None
+
+        predicate_type = statement.get("predicateType") if isinstance(statement, dict) else None
+        subjects = statement.get("subject") if isinstance(statement, dict) else None
+        if (not isinstance(predicate_type, str)
+                or not predicate_type.startswith("https://in-toto.io/attestation/release/")
+                or not isinstance(subjects, list) or not subjects):
+            raise ReleaseError("Native release verification returned contradictory evidence")
+
+        sha1_digests: list[str] = []
+        for subject in subjects:
+            digest = subject.get("digest") if isinstance(subject, dict) else None
+            if not isinstance(digest, dict):
+                raise ReleaseError("Native release verification returned contradictory evidence")
+            if "sha1" in digest:
+                value = digest["sha1"]
+                if not isinstance(value, str) or not SHA.fullmatch(value.lower()):
+                    raise ReleaseError("Native release verification returned contradictory evidence")
+                sha1_digests.append(value.lower())
+        if not sha1_digests or any(value != expected_sha for value in sha1_digests):
+            raise ReleaseError("Native release verification evidence does not match the expected target")
+
+    @staticmethod
+    def _is_exact_missing_attestation(result: subprocess.CompletedProcess[str],
+                                      tag: str, target_sha: str) -> bool:
+        diagnostic = f"no attestations for tag {tag} (sha1:{target_sha})"
+        return (result.returncode == 1 and result.stdout == ""
+                and result.stderr in {diagnostic, diagnostic + "\n"})
+
+    def verify_native_attestation(self, tag: str, target_sha: str, source_sha: str,
+                                  *, retry_availability: bool = False) -> str:
+        """Use gh's native verifier, retrying only its exact initial-gate diagnostic."""
+        if Version.from_tag(tag) is None or not SHA.fullmatch(target_sha):
+            raise ReleaseError("Native attestation verification needs an exact final tag and full target SHA")
+        if not SHA.fullmatch(source_sha):
+            raise ReleaseError("Native attestation verification needs the full preparation source SHA")
+
+        deadline = (time.monotonic() + ATTESTATION_AVAILABILITY_BUDGET
+                    if retry_availability else None)
+        attempts = 0
+        retry_count = 0
+
+        def availability_timeout() -> ReleaseError:
+            return ReleaseError(
+                f"Native attestation verification exceeded its five-minute availability budget for "
+                f"{self.repository} tag {tag} target {target_sha} after {attempts} attempts; "
+                f"{retry_count} exact retry-eligible diagnostic(s) were observed. That diagnostic "
+                "may conceal retrieval failures and does not prove attestation absence. The published "
+                "release remains intact and catalog promotion was not performed. Recover with a fresh "
+                f"authorized publish dispatch using source SHA {source_sha} and version {tag}."
+            )
+
+        while True:
+            remaining = deadline - time.monotonic() if deadline is not None else None
+            if remaining is not None and remaining <= 0:
+                raise availability_timeout()
+            command_timeout = (min(NATIVE_VERIFY_COMMAND_TIMEOUT, remaining)
+                               if remaining is not None else NATIVE_VERIFY_COMMAND_TIMEOUT)
+            attempts += 1
+            try:
+                result = self._command_result(
+                    "release", "verify", tag, "--repo", self.repository,
+                    "--format", "json", token="github", timeout=command_timeout,
+                    check=False,
+                )
+            except subprocess.TimeoutExpired:
+                if deadline is not None and time.monotonic() >= deadline:
+                    raise availability_timeout() from None
+                raise ReleaseError(
+                    f"Native gh release verification exceeded its {command_timeout:g}-second command timeout "
+                    f"for {self.repository} tag {tag} target {target_sha}"
+                ) from None
+            except OSError:
+                raise ReleaseError(
+                    f"Unable to start native gh release verification for {self.repository} "
+                    f"tag {tag} target {target_sha}"
+                ) from None
+            if not isinstance(result, subprocess.CompletedProcess):
+                raise ReleaseError("Native gh release verification returned an invalid process result")
+            if result.returncode == 0:
+                if deadline is not None and time.monotonic() >= deadline:
+                    raise availability_timeout()
+                self._validate_native_attestation_evidence(result.stdout, target_sha)
+                summary = f"gh release verify passed for {self.repository} {tag} at {target_sha}"
+                if retry_count:
+                    summary += (
+                        f" after {retry_count} retry-eligible diagnostic(s); the diagnostic does not "
+                        "establish the underlying cause"
+                    )
+                return summary
+
+            if self._is_exact_missing_attestation(result, tag, target_sha):
+                if deadline is None:
+                    raise ReleaseError(
+                        f"Native verification returned the exact missing-attestation diagnostic at a "
+                        f"single-attempt gate for {self.repository} tag {tag} target {target_sha}; "
+                        "no availability retry is permitted at this gate. The diagnostic does not "
+                        "establish the underlying cause."
+                    )
+                retry_count += 1
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    raise availability_timeout()
+                print(
+                    f"Native attestation check {attempts} for {self.repository} tag {tag} target "
+                    f"{target_sha} returned the exact retry-eligible CLI diagnostic. Its underlying "
+                    "cause is unknown; retrying within the bounded availability window.",
+                    file=sys.stderr,
+                )
+                time.sleep(min(ATTESTATION_RETRY_INTERVAL, remaining))
+                if time.monotonic() >= deadline:
+                    raise availability_timeout()
+                continue
+
+            raise ReleaseError(
+                f"Native attestation verification failed for {self.repository} tag {tag} target "
+                f"{target_sha} (exit status {result.returncode}); the result did not match the "
+                "exact retry-eligible diagnostic"
+            )
 
 
 CI_CONTEXT = "Validate committed PR integration diff"
@@ -1971,6 +2112,7 @@ class ReleaseController:
             release_id, tag, record["candidate_sha"],
             expected_preparation_pr=int(record["preparation_pr"]),
             expected_check_run=int(record["preparation_check_run"]),
+            retry_attestation_availability=True,
         )
         if verified["preparation_record"] != record:
             raise ReleaseError("Publication differs from the authorized preparation")
@@ -2132,7 +2274,9 @@ class ReleaseController:
 
     def verify_published(self, release_id: int, tag: str, target_sha: str,
                          *, expected_preparation_pr: int | None = None,
-                         expected_check_run: int | None = None) -> dict[str, Any]:
+                         expected_check_run: int | None = None,
+                         retry_attestation_availability: bool = False) -> dict[str, Any]:
+        """Validate a published release; only its operation's first gate may retry availability."""
         release = self.github.release(release_id)
         release["resolved_target_sha"] = self.github.resolve_tag(tag)
         if Version.from_tag(tag) is None:
@@ -2163,7 +2307,10 @@ class ReleaseController:
             raise ReleaseError("Published release preparation PR differs from this authorized run")
         if expected_check_run is not None and int(record["preparation_check_run"]) != expected_check_run:
             raise ReleaseError("Published release Check Run differs from this authorized run")
-        attestation = self.github.verify_native_attestation(tag)
+        attestation = self.github.verify_native_attestation(
+            tag, target_sha, record["source_sha"],
+            retry_availability=retry_attestation_availability,
+        )
         if not attestation:
             raise ReleaseError("Native release attestation verification returned no evidence")
         release["preparation_record"] = record
@@ -2286,7 +2433,9 @@ class ReleaseController:
     def _resume_publication(self, existing, source_sha, tag, required, run):
         """Resume promotion only. Never republish or infer the original UI actor."""
         target = self.github.resolve_tag(tag)
-        native = self.verify_published(existing["id"], tag, target)
+        native = self.verify_published(
+            existing["id"], tag, target, retry_attestation_availability=True,
+        )
         record = native["preparation_record"]
         if (os.environ["OPERATION"] != "publish" or record["source_sha"] != source_sha
                 or not self._verify_preparation_record(
@@ -2322,7 +2471,8 @@ class ReleaseController:
         main_sha, required = self.preflight()
         release = self.verify_published(release_id, tag, target_sha,
                                         expected_preparation_pr=preparation_pr,
-                                        expected_check_run=check_run_id)
+                                        expected_check_run=check_run_id,
+                                        retry_attestation_availability=True)
         record = release["preparation_record"]
         if not self._verify_preparation_record(
             record, preparation_pr, check_run_id, required, allow_durable_evidence=True,
@@ -2398,7 +2548,9 @@ class ReleaseController:
         target_sha = self.github.resolve_tag(tag)
         if source.get("head_sha") != target_sha:
             raise ReleaseError("Release relay ran from a different commit than the published tag")
-        verified = self.verify_published(release["id"], tag, target_sha)
+        verified = self.verify_published(
+            release["id"], tag, target_sha, retry_attestation_availability=True,
+        )
         record = verified["preparation_record"]
         if not self._verify_preparation_record(record, int(record["preparation_pr"]),
                                                int(record["preparation_check_run"]), required,

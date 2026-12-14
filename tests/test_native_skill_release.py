@@ -1,7 +1,10 @@
 """Exercise deterministic release preparation and fail-closed promotion guards."""
 from __future__ import annotations
 
+import base64
+import contextlib
 import importlib
+import io
 import json
 import os
 from pathlib import Path
@@ -15,6 +18,27 @@ from unittest.mock import Mock, patch
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 release = importlib.import_module("native_skill_release")
+
+
+def _native_attestation_evidence(target_sha: str) -> str:
+    statement = {
+        "_type": "https://in-toto.io/Statement/v1",
+        "subject": [{"name": "v1.2.3", "digest": {"sha1": target_sha}}],
+        "predicateType": "https://in-toto.io/attestation/release/v0.2",
+        "predicate": {},
+    }
+    payload = base64.b64encode(json.dumps(statement).encode()).decode()
+    return json.dumps({
+        "attestation": {
+            "bundle": {
+                "dsseEnvelope": {
+                    "payloadType": "application/vnd.in-toto+json",
+                    "payload": payload,
+                },
+            },
+        },
+        "verificationResult": {"signatureVerified": True},
+    })
 
 
 def git(root: Path, *args: str) -> str:
@@ -412,6 +436,158 @@ class AppCheckVisibilityTests(unittest.TestCase):
                 self.run.side_effect = [self.failure(404), self.listing(dict(proof, **{field: wrong}))]
                 with self.assertRaisesRegex(release.ReleaseError, "Invalid App publication"):
                     release._verify_publication_check(self.github, data, actor, False, created=True)
+
+
+@patch.dict(os.environ, {"GITHUB_TOKEN": "fixture"})
+class NativeAttestationVerificationTests(unittest.TestCase):
+    def setUp(self):
+        self.github = release.GitHub("owner/repo")
+        self.run = self.enterContext(patch.object(subprocess, "run"))
+        self.clock = self.enterContext(patch.object(release, "time"))
+        self.now = 100.0
+        self.clock.monotonic.side_effect = lambda: self.now
+        self.clock.sleep.side_effect = self.advance
+        self.tag = "v1.2.3"
+        self.target_sha = "a" * 40
+        self.source_sha = "b" * 40
+
+    def advance(self, seconds):
+        self.now += seconds
+
+    def _result(self, returncode=0, stdout=None, stderr=""):
+        if stdout is None and returncode == 0:
+            stdout = _native_attestation_evidence(self.target_sha)
+        return subprocess.CompletedProcess(["gh"], returncode, stdout, stderr)
+
+    def _verify(self, *, retry=True):
+        return self.github.verify_native_attestation(
+            self.tag, self.target_sha, self.source_sha,
+            retry_availability=retry,
+        )
+
+    def test_immediate_native_verification_succeeds_without_sleep(self):
+        self.run.return_value = self._result()
+
+        result = self._verify()
+
+        self.assertIn("gh release verify passed", result)
+        self.clock.sleep.assert_not_called()
+        command, kwargs = self.run.call_args
+        self.assertEqual(command[0], [
+            "gh", "release", "verify", self.tag, "--repo", "owner/repo", "--format", "json",
+        ])
+        self.assertEqual(kwargs["env"]["GH_TOKEN"], "fixture")
+        self.assertEqual(kwargs["timeout"], release.NATIVE_VERIFY_COMMAND_TIMEOUT)
+        self.assertFalse(kwargs["check"])
+
+    def test_exact_diagnostic_retries_then_succeeds_without_claiming_absence(self):
+        diagnostic = f"no attestations for tag {self.tag} (sha1:{self.target_sha})\n"
+        self.run.side_effect = [
+            self._result(1, "", diagnostic),
+            self._result(1, "", diagnostic),
+            self._result(),
+        ]
+        log = io.StringIO()
+
+        with contextlib.redirect_stderr(log):
+            result = self._verify()
+
+        self.assertIn("after 2 retry-eligible diagnostic(s)", result)
+        self.assertIn("does not establish the underlying cause", result)
+        self.assertEqual(log.getvalue().count("underlying cause is unknown"), 2)
+        self.assertEqual([call.args[0] for call in self.clock.sleep.call_args_list], [10, 10])
+        self.assertEqual([call.kwargs["timeout"] for call in self.run.call_args_list], [90, 90, 90])
+
+    def test_nonmatching_process_results_are_terminal_and_sanitized(self):
+        exact = f"no attestations for tag {self.tag} (sha1:{self.target_sha})\n"
+        cases = (
+            (2, "", exact),
+            (1, "unexpected stdout", exact),
+            (1, "", exact.replace(self.tag, "v9.9.9")),
+            (1, "", exact.replace(self.target_sha, "c" * 40)),
+            (1, "", exact + "extra\n"),
+            (1, "", "authorization failed: secret-token\n"),
+        )
+        for returncode, stdout, stderr in cases:
+            with self.subTest(returncode=returncode, stdout=stdout, stderr=stderr):
+                self.run.reset_mock()
+                self.run.return_value = self._result(returncode, stdout, stderr)
+                with self.assertRaisesRegex(release.ReleaseError, "did not match") as raised:
+                    self._verify()
+                self.assertNotIn("secret-token", str(raised.exception))
+                self.run.assert_called_once()
+                self.clock.sleep.assert_not_called()
+
+    def test_exact_diagnostic_at_independent_gate_does_not_retry(self):
+        diagnostic = f"no attestations for tag {self.tag} (sha1:{self.target_sha})\n"
+        self.run.return_value = self._result(1, "", diagnostic)
+
+        with self.assertRaisesRegex(release.ReleaseError, "single-attempt gate"):
+            self._verify(retry=False)
+
+        self.run.assert_called_once()
+        self.clock.sleep.assert_not_called()
+
+    def test_success_output_must_be_structured_and_match_the_expected_target(self):
+        wrong_target = _native_attestation_evidence("c" * 40)
+        cases = (
+            "",
+            "not json",
+            "[]",
+            '{"verified": true}',
+            wrong_target,
+            '{"attestation":{"bundle":{"dsseEnvelope":{"payloadType":"application/vnd.in-toto+json",'
+            '"payload":"%%%"}}},"verificationResult":{"signatureVerified":true}}',
+        )
+        for stdout in cases:
+            with self.subTest(stdout=stdout[:32]):
+                self.run.reset_mock()
+                self.run.return_value = self._result(0, stdout, "")
+                with self.assertRaises(release.ReleaseError):
+                    self._verify()
+                self.run.assert_called_once()
+                self.clock.sleep.assert_not_called()
+
+    def test_subprocess_time_counts_toward_deadline_and_final_timeout_is_clamped(self):
+        diagnostic = f"no attestations for tag {self.tag} (sha1:{self.target_sha})\n"
+        durations = [80, 80, 70, 40]
+
+        def respond(command, *, timeout, **kwargs):
+            duration = durations[self.run.call_count - 1]
+            if duration >= timeout:
+                self.advance(timeout)
+                raise subprocess.TimeoutExpired(command, timeout)
+            self.advance(duration)
+            return self._result(1, "", diagnostic)
+
+        self.run.side_effect = respond
+
+        with self.assertRaisesRegex(release.ReleaseError, "five-minute availability budget"):
+            self._verify()
+
+        self.assertEqual([call.kwargs["timeout"] for call in self.run.call_args_list], [90, 90, 90, 40])
+        self.assertEqual([call.args[0] for call in self.clock.sleep.call_args_list], [10, 10, 10])
+        self.assertEqual(self.now, 400.0)
+        self.assertEqual(self.run.call_count, 4)
+
+    def test_subprocess_timeout_before_deadline_is_terminal(self):
+        def timed_out(command, *, timeout, **kwargs):
+            self.advance(timeout)
+            raise subprocess.TimeoutExpired(command, timeout)
+
+        self.run.side_effect = timed_out
+
+        with self.assertRaisesRegex(release.ReleaseError, "90-second command timeout"):
+            self._verify()
+
+        self.run.assert_called_once()
+        self.clock.sleep.assert_not_called()
+
+    def test_invalid_tag_or_target_is_rejected_before_native_command(self):
+        for tag, target in (("v1.2.3-rc.1", self.target_sha), (self.tag, "a" * 39)):
+            with self.subTest(tag=tag, target=target), self.assertRaises(release.ReleaseError):
+                self.github.verify_native_attestation(tag, target, self.source_sha, retry_availability=True)
+        self.run.assert_not_called()
 
 
 @patch.dict(os.environ, {"GITHUB_TOKEN": "fixture"})
@@ -835,6 +1011,8 @@ class WorkflowBoundaryTests(unittest.TestCase):
         self.assertEqual(workflow["concurrency"]["queue"], "max")
         self.assertEqual(workflow["permissions"], {})
         jobs = workflow["jobs"]
+        self.assertEqual(jobs["authorize"]["timeout-minutes"], 10)
+        self.assertEqual(jobs["operate"]["timeout-minutes"], 55)
         self.assertEqual(jobs["operate"]["environment"], "release-administration")
         self.assertEqual(jobs["operate"]["permissions"]["contents"], "write")
         self.assertEqual(jobs["operate"]["permissions"]["pull-requests"], "read")
@@ -1154,6 +1332,7 @@ class ControlledGitHub(release.GitHub):
         self.root = root
         self.git = release.GitRepository(root)
         self.prs, self.releases, self.native, self.checks = {}, {}, {}, {}
+        self.attestation_retry_modes = []
         self.permissions = {"administration": "read", "checks": "write",
                             "pull_requests": "write", "metadata": "read"}
         self.owner = {"id": release.OWNER_ID}
@@ -1242,11 +1421,24 @@ class ControlledGitHub(release.GitHub):
 
     def command(self, *args, token="app", **kwargs):
         assert token == "github"
-        if args[:2] == ("release", "verify"):
-            assert args[-2:] == ("--format", "json")
-            return '{"verified": true}'
         assert args[:2] == ("pr", "checks")
         return json.dumps(self.checks[int(args[2])])
+
+    def _command_result(self, *args, token, timeout, check):
+        assert token == "github"
+        assert args == (
+            "release", "verify", args[2], "--repo", self.repository, "--format", "json",
+        )
+        target_sha = self.git.resolve(args[2])
+        return subprocess.CompletedProcess(
+            ["gh", *args], 0, _native_attestation_evidence(target_sha), "",
+        )
+
+    def verify_native_attestation(self, tag, target_sha, source_sha, *, retry_availability=False):
+        self.attestation_retry_modes.append(retry_availability)
+        return super().verify_native_attestation(
+            tag, target_sha, source_sha, retry_availability=retry_availability,
+        )
 
     def api(self, path, *, method="GET", body=None, token="app", check=True):
         if self.read_only:
@@ -1381,7 +1573,18 @@ class LifecycleTests(unittest.TestCase):
 
     def test_new_app_checks_can_lag_without_repeating_any_write(self):
         api = self.hub.api
+        verify_command = self.hub._command_result
         posts, missed = [], []
+        diagnostics = []
+
+        def diagnostic_once(*args, **kwargs):
+            if args[:2] == ("release", "verify") and not diagnostics:
+                tag = args[2]
+                target_sha = self.hub.git.resolve(tag)
+                diagnostic = f"no attestations for tag {tag} (sha1:{target_sha})\n"
+                diagnostics.append(diagnostic)
+                return subprocess.CompletedProcess(["gh", *args], 1, "", diagnostic)
+            return verify_command(*args, **kwargs)
 
         def delayed(path, **kwargs):
             if path.endswith(("/check-runs/302", "/check-runs/402")) and path not in missed:
@@ -1396,13 +1599,80 @@ class LifecycleTests(unittest.TestCase):
                     return {"total_count": 0, "check_runs": []}
             return result
 
-        with patch.object(self.hub, "api", side_effect=delayed), patch.object(release.time, "sleep") as sleep:
+        with (patch.object(self.hub, "api", side_effect=delayed),
+              patch.object(self.hub, "_command_result", side_effect=diagnostic_once) as native_verify,
+              patch.object(release.time, "sleep") as sleep,
+              patch.object(self.hub, "publish", wraps=self.hub.publish) as publish,
+              contextlib.redirect_stderr(io.StringIO())):
             result = self.controller.prepare("1.1.0", None, "publish")
         self.assertEqual(posts, [302, 402, 502])
         self.assertEqual(len(missed), 3)
-        sleep.assert_called_once_with(1)
+        self.assertEqual([call.args[0] for call in sleep.call_args_list], [10, 1])
+        self.assertEqual(len(diagnostics), 1)
+        self.assertEqual(native_verify.call_count, 4)
+        publish.assert_called_once()
         self.assertEqual(result["publication_actor"]["authorization_check"], 402)
         self.assertTrue(self.hub.prs[3]["merged_at"])
+        self.assertEqual(self.hub.attestation_retry_modes, [True, False, False])
+
+    def test_attestation_timeout_preserves_release_and_catalog_then_fresh_dispatch_recovers(self):
+        hub = self.hub
+        now = 100.0
+        diagnostic_tag = "v1.1.0"
+        catalog_before = (self.root / release.CATALOG).read_bytes()
+
+        def monotonic():
+            return now
+
+        def advance(seconds):
+            nonlocal now
+            now += seconds
+
+        def unavailable(*args, **kwargs):
+            tag = args[2]
+            target_sha = hub.git.resolve(tag)
+            diagnostic = f"no attestations for tag {tag} (sha1:{target_sha})\n"
+            return subprocess.CompletedProcess(["gh", *args], 1, "", diagnostic)
+
+        with (patch.object(release.time, "monotonic", side_effect=monotonic),
+              patch.object(release.time, "sleep", side_effect=advance),
+              patch.object(hub, "publish", wraps=hub.publish) as publish):
+            with (patch.object(hub, "_command_result", side_effect=unavailable) as native_calls,
+                  contextlib.redirect_stderr(io.StringIO())):
+                with self.assertRaisesRegex(
+                    release.ReleaseError, "five-minute availability budget",
+                ) as raised:
+                    self.controller.prepare("1.1.0", None, "publish")
+
+                published = next(item for item in hub.releases.values()
+                                 if item.get("tag_name") == diagnostic_tag)
+                record = release.parse_release_record(published["body"])
+                self.assertFalse(published["draft"])
+                self.assertTrue(published["immutable"])
+                self.assertIn(f"source SHA {record['source_sha']}", str(raised.exception))
+                self.assertIn("version v1.1.0", str(raised.exception))
+                self.assertNotIn("no attestations for tag", str(raised.exception))
+                self.assertEqual(native_calls.call_count, 30)
+                self.assertEqual(now, 400.0)
+                self.assertEqual(hub.attestation_retry_modes, [True])
+                self.assertEqual((self.root / release.CATALOG).read_bytes(), catalog_before)
+                self.assertFalse(any(
+                    pr.get("title") == "chore(catalog): promote v1.1.0"
+                    for pr in hub.prs.values()
+                ))
+
+            hub.start(45, "publish")
+            recovered = self.controller.prepare("1.1.0", record["source_sha"], "publish")
+
+        publish.assert_called_once()
+        self.assertEqual(recovered["publication_actor"]["route"], "promotion recovery")
+        self.assertEqual(hub.attestation_retry_modes, [True, True, False, False])
+        self.assertEqual(len([item for item in hub.releases.values()
+                              if item.get("tag_name") == diagnostic_tag]), 1)
+        self.assertEqual(
+            release._catalog_tag(json.loads((self.root / release.CATALOG).read_text())),
+            diagnostic_tag,
+        )
 
     def test_historical_merge_uses_existing_closeout_and_final_job(self):
         repo = "danielbyon/development-process"
@@ -1587,7 +1857,7 @@ class LifecycleTests(unittest.TestCase):
             with self.assertRaises(release.ReleaseError):
                 client.api("/installation/repositories")
             with self.assertRaises(release.ReleaseError):
-                client.verify_native_attestation("v1.0.0")
+                client.verify_native_attestation("v1.0.0", "a" * 40, "b" * 40)
             runner.run.assert_not_called()
         with patch.dict(os.environ, APP_TOKEN="app-test", GITHUB_TOKEN="job-test"):
             for response in ("", "invalid", "[]"):
@@ -1596,7 +1866,7 @@ class LifecycleTests(unittest.TestCase):
                     client.release(1)
                 self.assertEqual(runner.run.call_args.kwargs["env"]["GH_TOKEN"], "job-test")
             with self.assertRaises(release.ReleaseError):
-                client.verify_native_attestation("v1.0.0")
+                client.verify_native_attestation("v1.0.0", "a" * 40, "b" * 40)
             runner.run.return_value = subprocess.CompletedProcess([], 0, "null", "")
             for call in (client.rulesets, client.list_releases, client.list_pull_requests,
                          lambda: client.resolve_tag("v1.0.0"),
@@ -1946,6 +2216,7 @@ class LifecycleTests(unittest.TestCase):
         self.assertEqual(hub.prs[3]["state"], "open")
         result = self.controller.reconcile_published(*args)
         self.assertEqual(result["promotion"], "PASS")
+        self.assertEqual(hub.attestation_retry_modes[-2:], [True, False])
         self.assertEqual(len(hub.prs), 3)
         sealed = json.loads(hub.prs[3]["body"].split(release.PROMOTION_MARKER)[-1])
         self.assertEqual(sealed["head"], original_head)
@@ -2010,6 +2281,7 @@ class LifecycleTests(unittest.TestCase):
             with patch.dict(hub.native["actions/runs/46"], change), self.assertRaises(release.ReleaseError):
                 self.controller.handle_release_event("46")
         self.assertEqual(self.controller.handle_release_event("46")["promotion"], "PASS")
+        self.assertEqual(hub.attestation_retry_modes[-3:], [True, False, False])
         for key, change in (("actions/runs/46", {"triggering_actor": {"id": 1}}),
                             ("actions/runs/46", {"conclusion": "failure"}),
                             ("actions/runs/47", {"event": "push"})):
