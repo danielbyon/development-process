@@ -12,12 +12,20 @@ jobs:
   committed-pr-diff:
     name: Validate committed PR integration diff
     runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      actions: read
+      checks: read
+      attestations: read
+      contents: read
+      pull-requests: read
     steps:
       - name: Check out the synthetic merge commit
         uses: actions/checkout@v4
         with:
           ref: ${{ github.sha }}
           fetch-depth: 0
+          persist-credentials: false
 
       - name: Verify revision and check committed diff
         shell: bash
@@ -82,8 +90,32 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: Enforce forward-only release catalog promotions
+        env:
+          RELEASE_APP_ID: ${{ vars.RELEASE_APP_ID }}
+          RELEASE_APP_SLUG: ${{ vars.RELEASE_APP_SLUG }}
+          QUALIFIED_FIXTURE_SHA: ${{ vars.QUALIFIED_FIXTURE_SHA }}
+          RELEASE_COMPATIBILITY_HOLD: ${{ vars.RELEASE_COMPATIBILITY_HOLD }}
+          GITHUB_TOKEN: ${{ github.token }}
+          EXPECTED_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          EXPECTED_TEST_SHA: ${{ github.sha }}
+        run: >-
+          python3 scripts/native_skill_release.py validate-catalog-promotion
+          --base-sha "$EXPECTED_BASE_SHA"
+          --integration-sha "$EXPECTED_TEST_SHA"
+
       - name: Install Skill validation dependency
         run: python -m pip install -r requirements-ci.txt
+
+      - name: Validate exact release candidate
+        env:
+          HEAD_BRANCH: ${{ github.head_ref }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          if [[ "$HEAD_BRANCH" == skill-release/prepare-* ]]; then
+            python3 -I scripts/native_skill_release.py validate-candidate --base-sha "$BASE_SHA" --bridge "$HEAD_SHA"
+          fi
 
       - name: Run shipped Skill workflow contract checks
         env:
@@ -94,6 +126,11 @@ jobs:
         env:
           PYTHONSAFEPATH: "1"
         run: python3 -m unittest discover -s tests -p test_native_plugin.py -v
+
+      - name: Run native Skill release controller contracts
+        env:
+          PYTHONSAFEPATH: "1"
+        run: python3 -m unittest discover -s tests -p test_native_skill_release.py -v
 
       - name: Run primary-main fast-forward safety tests
         env:
