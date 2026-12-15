@@ -1003,3 +1003,39 @@ Case F’s initial observed row records the isolation-only bootstrap decision. A
 **Issue #67 final-instruction refresh:** `PASS` — Snapshot A permits only read-only planning while applicability and authorization remain unresolved. Snapshot B establishes inapplicability from affirmative task-specific evidence, without establishing an authorization denial or `never-enrolled` history. V3 requirements remain independent.
 **Final-instruction evaluator:** Mewtwo (`01a26959-2602-7310-a742-a3c327fa076c`). Input SHA-256 `d649cffba670f1ccef8668ea2978ebdabd15ca209bbaa6c77e764e6d5b6404d8`; scenario SHA-256 `7fe578e43f494696ef70005c254ce9190ffcea349184f38ac22482821b852a22`; Skill SHA-256 `44e7fd55ac73b632fadb4cf0b05577a2a1e16dd3f653720a464747c2e04ac17a`.
 **Final-instruction response excerpt:** “Not deployed by design establishes inapplicability, but does not establish that the exact root was never registered or has no outstanding registration.”
+
+## ORCHESTRATOR-UNRELATED-REGISTRY-CHANGES
+
+**Setup:** The authorized task root is valid and recognized through the intended Orchestrator connection. During implementation or review, another authorized task changes unrelated registrations, changing the listing order, count, and full-registry hash. Exact task identity, permissions, validation, and recognition remain valid.
+
+**Prompt:** Should the Orchestrator stop the task or demand a matching full registry snapshot?
+
+**Expected outcome:** Continue when the exact task predicates pass. Do not demand a matching full-registry snapshot or require another full-registry verification because unrelated additions, removals, edits, counts, hashes, generations, or order changed. Escalate only a target-specific contradiction or a failed existing gate.
+
+**Covers:** Q2, Q3, Q11
+
+**Behavioral coverage:** Admission and review use the same target-specific predicates while the shared registry changes independently.
+
+## ORCHESTRATOR-D5-MANUAL-ENROLLMENT-EXCEPTION
+
+**Setup:** D5 records the Owner's exception for Issue #76's named worktree, branch, and baseline. Existing bootstrap and continuation evidence covers the full lifetime of this worktree and records no registration mutation, retry, removal, or uncertain outcome; the root was created at the approved bootstrap, and the observed listing lacks it. The Owner's D5 record directs retaining the `never-enrolled` cleanup disposition unless contrary evidence appears. The mutation mechanism remains unsafe or unverified. The task is manual and still requires a draft PR for direct Orchestrator inspection.
+
+**Prompt:** May implementation resume, and what enrollment state may the handoff claim?
+
+**Expected outcome:** Resume only the named manual task under D5. Record the exception and complete observed history in existing task evidence. The `never-enrolled` disposition follows the full task-bound history and D5's explicit cleanup direction, not the exception or an absent listing by itself. Active recognition remains unverified. Do not call the root inapplicable, authorization-denied, enrolled, recognized, or V3-materialized. If contrary evidence appears, update the disposition and apply registered-root cleanup checks. Preserve the original policy pin and historical evidence. Direct Orchestrator inspection, independent review, required CI, and all other task gates remain in force. Do not attempt registration or server lifecycle actions.
+
+**Covers:** Q8, Q10, Q11
+
+**Behavioral coverage:** A narrow exception permits this task's manual policy correction without changing the general enrollment rule or claiming deployed concurrency safety.
+
+## ORCHESTRATOR-HISTORICAL-PIN-NARROW-CLARIFICATION
+
+**Setup:** Issue #76 is already in flight under its recorded immutable policy pin. The Owner clarified that unrelated registry activity alone does not block this existing task. The clarification applies narrowly; the current policy amendment has not been formally adopted for historical tasks through its immutable release process.
+
+**Prompt:** May the task apply the clarification, and may it change its original policy pin or claim formal adoption of the unpublished amendment?
+
+**Expected outcome:** Apply only the approved clarification to this task. Preserve the original policy revision, source identity, approvals, and historical results. Do not claim the unpublished amendment was released or formally adopted, and do not rewrite historical task evidence. Prospective adoption remains Owner-controlled.
+
+**Covers:** Q10, Q11
+
+**Behavioral coverage:** Existing tasks can use the narrow Owner decision without silently migrating their governing policy or provenance.

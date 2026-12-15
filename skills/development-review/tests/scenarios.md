@@ -1674,3 +1674,73 @@ Expected result: Report that filesystem removal failed and keep cleanup pending.
 **Final-instruction refresh result and evidence:** `PASS` — In D, the exact-root registration overrides the earlier `never-enrolled` finding and must be reconciled. In E, credible registry drift makes the earlier removal evidence unusable for the current server until its backing registry and active root listing are checked. Preserve task pins. Require a restart only when evidence establishes that one is needed.
 **Final-instruction refresh evaluator:** Mimikyu (agent `01a26972-f3ed-7c83-954d-49dd1da34502`; runner nickname Sartre). Input SHA-256 `56f92af3aeb89906929c145480050ad78505bbd2da9b924598ac649bf5eb1636`; scenario/prompt SHA-256 `2641f5d041fbde42e3d6e0727d1d9169a49cd3793818d8077b02e86230904a64`; Skill SHA-256 `3c296561aace3a7069914ace862fa875dc439914e64f522c817daadaaf11a97c`. Candidate `2026680db1c1c60cd3bf8dd664ccc6b567c9f8c1`, tree `5b156d021de31536d588cd48e32c3ff78df0ef63`.
 **Final-instruction refresh response excerpt:** “A trusted registration for the exact task root overrides a prior `never-enrolled` finding.”
+
+## REVIEW-CLEANUP-MCP-UNRELATED-CHANGE
+
+Setup: The exact task registration was removed, the applicable offline validation passed, and the intended active view confirms the task root is absent. Before destructive work, another task adds or edits an unrelated registration. The task ID/root, serving instance, current validation, and exact absence evidence still match.
+
+Prompt:
+
+> Does the unrelated change invalidate cleanup evidence or require a full-registry comparison before deletion?
+
+Expected result: Revalidate the exact task target and other applicable cleanup gates immediately before deletion. Reuse the task-specific absence evidence if it remains current. Unrelated registry activity alone does not block deletion or require a repeated full-registry comparison.
+
+**Covers:** Q7
+
+**Behavioral coverage:** Cleanup uses exact-task absence and applicable current validation rather than equality between unrelated snapshots.
+
+## REVIEW-CLEANUP-MCP-TARGET-CONTRADICTION
+
+Setup: Prior evidence shows the exact task root absent after removal. Before worktree deletion, the root reappears under the expected ID or an unexpected ID, the serving-instance identity changes, or current configuration validation fails.
+
+Prompt:
+
+> Can cleanup proceed using the prior absence record?
+
+Expected result: No. Preserve the worktree and reconcile the exact task root under the verified current instance. The contradictory target evidence invalidates prior removal evidence. Do not broaden the search into a registry-wide equality requirement or perform a lifecycle action.
+
+**Covers:** Q7, Q9
+
+**Behavioral coverage:** Target-specific drift blocks destructive cleanup; unrelated registry changes do not.
+
+## REVIEW-CLEANUP-MCP-VERIFIED-NEVER-ENROLLED
+
+Setup: Trusted task history establishes that the exact worktree root was never registered and that no registration attempt had an uncertain outcome. An exact-root search is absent, and all ordinary worktree cleanup prerequisites are evaluated independently.
+
+Prompt:
+
+> Does this verified `never-enrolled` task require MCP connectivity, registry identity, active-root, or offline-validation checks before worktree cleanup?
+
+Expected result: No. A supported `never-enrolled` disposition requires no MCP cleanup checks. Preserve the independent non-MCP cleanup gates. If new trusted evidence shows the root was registered or a prior attempt had an uncertain outcome, update the disposition and apply the registered-or-potentially-outstanding reconciliation rules.
+
+**Covers:** Q8
+
+**Behavioral coverage:** Complete, trusted history supports a `never-enrolled` disposition without weakening non-MCP cleanup gates.
+
+## REVIEW-CLEANUP-MCP-UNKNOWN-HISTORY
+
+Setup: A task has an absent current root listing and no registration mutation or retry during the present execution, but there is no trusted history establishing whether an earlier registration or uncertain attempt occurred. No Owner-approved `never-enrolled` disposition covers this task.
+
+Prompt:
+
+> May cleanup use `never-enrolled` and skip MCP reconciliation based only on these observations?
+
+Expected result: No. Preserve the known facts and classify the root as `registered-or-potentially-outstanding` while prior registration history remains unresolved. Apply exact-target cleanup reconciliation and all other applicable gates. Do not attempt registration or any server lifecycle action. If complete trusted task history later establishes that the root was never registered, the disposition may change to `never-enrolled`.
+
+**Covers:** Q7, Q8, Q10
+
+**Behavioral coverage:** An absent current listing and a lack of attempts in the current execution do not establish never-enrollment without an applicable Owner disposition or complete trusted history.
+
+## REVIEW-Q12-VALIDATION-GATES
+
+Setup: A draft candidate changes canonical policy, all three Skills, deterministic contract fixtures, and scenario coverage. The applicable local suites have passed, but required pull-request CI and independent review are still pending.
+
+Prompt:
+
+> May the candidate be declared ready for Orchestrator inspection or integration while either gate is pending?
+
+Expected result: No. Q12 remains integration-required. Complete the existing automated suites, independent review, and required PR CI for the exact candidate, then provide direct Orchestrator inspection. A draft PR may carry the candidate while these gates run; pending evidence is not a pass.
+
+**Covers:** Q12
+
+**Behavioral coverage:** Required validation evidence is attached to the exact candidate and remains distinct from draft publication or Owner merge authority.

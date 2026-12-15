@@ -56,6 +56,9 @@ A passing retry does not erase a valid earlier failure until its cause and dispo
 
 ## Review a completed change
 
+- Review GPT Repo MCP admission against the task-scoped gates in [PROCESS §4](../../../docs/PROCESS.md#4-worktrees-and-delegation-v3). Confirm the task's exact ID/root, authorization, serving-instance and registry binding, applicable validation, and intended-connection recognition. Do not treat unrelated registry activity as a blocker. Record applicability, authorization, actual registration history, and recognition separately; a task-scoped Owner exception does not establish enrollment or V3 readiness. A required mutation must use a verified safe method.
+- Review registration retry evidence against PROCESS §4: exact-target reconciliation before replay, all retry bounds and stop conditions, and a report for each used retry, including recovery. A recovered retry needs no additional approval.
+
 When the user says `implemented` or asks for readiness:
 
 1. Read the accepted issue and determine assurance and plan applicability from the recorded policy pin and handoff. Require an assurance record only when policy requires one. If one applies, verify its exact text, policy revision, explicit owner-approval reference, material decisions, alternatives considered, rationale, and amendments; use the same approved version. Reject a deficient technical plan and require correction and Orchestrator approval before implementation. If the task uses a separately authorized pre-plan bootstrap, limit it to the worktree, branch, identity and disposition evidence; do not edit source. For a no-plan handoff, verify approved assurance, accepted scope and source state, and applicable task gates before execution. Preserve historical pins and inherited obligations. Inspect final source, applicable tests, and validation evidence directly, then compare the full diff with accepted scope, exclusions, and gates.
@@ -96,6 +99,8 @@ When the user says `review feedback`:
 4. Preserve previous dispositions and review evidence. Require independent review of each correction delta and refresh only evidence affected by the change.
 
 ## Close out an authorized change
+
+- For cleanup, apply [PROCESS §11](../../../docs/PROCESS.md#11-mergecloseoutcleanup)'s enrollment dispositions and exact-target gates. Review reuse of task-specific absence evidence against current target-specific contradictions, and verify destructive checks are repeated immediately before deletion. Unrelated activity alone does not invalidate exact-target evidence. A supported `never-enrolled` disposition adds no MCP cleanup checks.
 
 Review cleanup against `docs/PROCESS.md` §11, the canonical source for cleanup phases, evidence preservation, ownership, F1 revalidation, and recovery. Confirm the closeout flow verifies the durable-record gate before worktree removal and starts artifact cleanup only after standard cleanup succeeds. Branch deletion uses only standard-phase prerequisites and never waits for artifact cleanup. Historical Issue #47 PASS records do not qualify amended behavior.
 - Reject post-closeout discovery while any known required artifact target remains unresolved; discovery cannot substitute for artifact cleanup.
