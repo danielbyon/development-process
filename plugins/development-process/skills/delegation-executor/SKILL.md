@@ -64,7 +64,7 @@ For approved tasks that require Xcode MCP, complete the canonical workflow in do
 
 ## MCP registration and delegation
 
-- Apply [PROCESS §4](../../../docs/PROCESS.md#4-worktrees-and-delegation-v3)'s task-scoped MCP predicates before enrollment. Compare the exact task ID/root, authorized permissions, serving-instance and registry binding, applicable offline validation, and intended-connection recognition. Treat unrelated registry changes as diagnostic. Preserve unrelated configuration and access permissions per mutation, use only a verified safe administration method, and leave an exact correct entry unchanged.
+- Apply [PROCESS §4](../../../../docs/PROCESS.md#4-worktrees-and-delegation-v3)'s task-scoped MCP predicates before enrollment. Compare the exact task ID/root, authorized permissions, serving-instance and registry binding, applicable offline validation, and intended-connection recognition. Treat unrelated registry changes as diagnostic. Preserve unrelated configuration and access permissions per mutation, use only a verified safe administration method, and leave an exact correct entry unchanged.
 - Follow PROCESS §4's conditional registration retry contract. Reconcile exact-target state and recheck mutation gates before replay; report any recovery or exhaustion to the Orchestrator/Owner. Do not retry deregistration or perform server lifecycle actions.
 - Record applicability, authorization, actual registration history, and recognition separately. A scoped Owner exception authorizes only the named manual task; it does not establish enrollment, active recognition, or Delegation v3 readiness. Preserve its direct Orchestrator inspection and other task gates.
 

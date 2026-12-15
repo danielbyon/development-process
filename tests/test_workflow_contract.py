@@ -292,6 +292,30 @@ class WorkflowContractTests(unittest.TestCase):
                 ):
                     self.assertIn(required.casefold(), section)
 
+        process_link = "../../../../docs/PROCESS.md"
+        linked_sections = {
+            "skills/delegation-executor/SKILL.md": [
+                f"[PROCESS §4]({process_link}#4-worktrees-and-delegation-v3)"
+            ],
+            "skills/development-orchestrator/SKILL.md": [
+                f"[PROCESS §4]({process_link}#4-worktrees-and-delegation-v3)"
+            ],
+            "skills/development-review/SKILL.md": [
+                f"[PROCESS §4]({process_link}#4-worktrees-and-delegation-v3)",
+                f"[PROCESS §11]({process_link}#11-mergecloseoutcleanup)",
+            ],
+        }
+        for skill_path, references in linked_sections.items():
+            path = current_path(skill_path)
+            content = path.read_text()
+            for reference in references:
+                with self.subTest(skill=skill_path, process_link=process_link):
+                    self.assertIn(reference, content)
+                    self.assertEqual(
+                        (path.parent / process_link).resolve(),
+                        ROOT / "docs" / "PROCESS.md",
+                    )
+
     def test_mcp_registry_enrollment_uses_task_scoped_predicates(self) -> None:
         contract = self._registry_concurrency_contract()
         target = contract["target"]
