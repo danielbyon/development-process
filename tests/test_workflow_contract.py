@@ -242,6 +242,360 @@ class WorkflowContractTests(unittest.TestCase):
                 with self.subTest(path=contract["path"], heading=contract["heading"], required=required):
                     self.assertIn(required.casefold(), section)
 
+    def _registry_concurrency_contract(self) -> dict[str, object]:
+        fixture = json.loads(
+            (ROOT / "tests" / "fixtures" / "workflow_contract.json").read_text()
+        )
+        return fixture["worktree_enrollment_contract"]["registry_concurrency"]
+
+    def test_mcp_registry_categories_and_source_contracts(self) -> None:
+        contract = self._registry_concurrency_contract()
+        retry_limits = contract["retry_limits"]
+        self.assertEqual(
+            retry_limits,
+            {
+                "maximum_total_attempts": 3,
+                "maximum_retries": 2,
+                "delay_seconds": 5,
+                "stop_on_success": True,
+                "fresh_task_reconciliation_before_retry": True,
+                "reconciliation_after_delay": True,
+                "immediate_prewrite_revalidation": True,
+                "resolved_outcome_and_exact_absence_required": True,
+                "report_used_retries": True,
+                "report_every_terminal_retry_outcome": True,
+                "report_retry_blocked_by_changed_prerequisites": True,
+                "additional_approval_after_recovery": False,
+                "deregistration_retries": False,
+            },
+        )
+
+        q_categories = contract["q_categories"]
+        category_sets = [set(values) for values in q_categories.values()]
+        all_categories = set().union(*category_sets)
+        self.assertEqual(all_categories, {f"Q{number}" for number in range(1, 19)})
+        self.assertEqual(sum(map(len, category_sets)), len(all_categories))
+        self.assertEqual(
+            set(q_categories["integration_required"]),
+            {f"Q{number}" for number in range(1, 13)} | {"Q18"},
+        )
+        self.assertEqual(q_categories["release_required"], ["Q13"])
+        self.assertEqual(q_categories["exploratory"], ["Q14"])
+        self.assertEqual(q_categories["excluded"], ["Q15", "Q16", "Q17"])
+
+        for source_contract in contract["source_contracts"]:
+            section = self._markdown_section(
+                current_path(source_contract["path"]).read_text(),
+                source_contract["heading"],
+                source_contract["end_heading"],
+            )
+            for required in source_contract["required"]:
+                with self.subTest(
+                    path=source_contract["path"],
+                    heading=source_contract["heading"],
+                    required=required,
+                ):
+                    self.assertIn(required.casefold(), section)
+
+        process_link = "../../../../docs/PROCESS.md"
+        linked_sections = {
+            "skills/delegation-executor/SKILL.md": [
+                f"[PROCESS §4]({process_link}#4-worktrees-and-delegation-v3)"
+            ],
+            "skills/development-orchestrator/SKILL.md": [
+                f"[PROCESS §4]({process_link}#4-worktrees-and-delegation-v3)"
+            ],
+            "skills/development-review/SKILL.md": [
+                f"[PROCESS §4]({process_link}#4-worktrees-and-delegation-v3)",
+                f"[PROCESS §11]({process_link}#11-mergecloseoutcleanup)",
+            ],
+        }
+        for skill_path, references in linked_sections.items():
+            path = current_path(skill_path)
+            content = path.read_text()
+            for reference in references:
+                with self.subTest(skill=skill_path, process_link=process_link):
+                    self.assertIn(reference, content)
+                    self.assertEqual(
+                        (path.parent / process_link).resolve(),
+                        ROOT / "docs" / "PROCESS.md",
+                    )
+
+    def test_mcp_registry_enrollment_uses_task_scoped_predicates(self) -> None:
+        contract = self._registry_concurrency_contract()
+        target = contract["target"]
+        unrelated_handling = contract["unrelated_change_handling"]
+        self.assertEqual(
+            unrelated_handling[
+                "task_specific_reconciliations_due_to_unrelated_activity"
+            ],
+            0,
+        )
+        self.assertEqual(
+            unrelated_handling[
+                "full_registry_reconciliations_due_to_unrelated_activity"
+            ],
+            0,
+        )
+        self.assertFalse(
+            unrelated_handling["owner_intervention_due_to_unrelated_activity"]
+        )
+
+        def task_entries(entries: list[dict[str, str]]) -> list[dict[str, str]]:
+            return [
+                entry
+                for entry in entries
+                if entry.get("repo_id") == target["repo_id"]
+                or entry.get("root") == target["root"]
+            ]
+
+        changed_diagnostics: set[str] = set()
+        for case in contract["enrollment_cases"]:
+            with self.subTest(enrollment_case=case["id"]):
+                before = task_entries(case["before"])
+                after = task_entries(case["after"])
+                if case["expected"] == "ALLOW":
+                    self.assertEqual(before, [target])
+                    self.assertEqual(after, [target])
+                    self.assertTrue(all(case["gates"].values()))
+                    # A full-snapshot equality check would reject this valid case.
+                    self.assertNotEqual(case["before"], case["after"])
+                    self.assertEqual(task_entries(case["before"]), [target])
+                    changed_diagnostics.update(case["diagnostic_changes"])
+                else:
+                    self.assertEqual(case["expected"], "BLOCK")
+                    self.assertTrue(after != [target] or not all(case["gates"].values()))
+        self.assertEqual(
+            changed_diagnostics,
+            set(unrelated_handling["diagnostic_dimensions"]),
+        )
+
+    def test_mcp_registry_cleanup_revalidates_the_exact_target(self) -> None:
+        contract = self._registry_concurrency_contract()
+        unrelated_handling = contract["unrelated_change_handling"]
+        allowed_validation_bases = set(
+            unrelated_handling["allowed_validation_bases"]
+        )
+        self.assertFalse(unrelated_handling["full_registry_equality_required"])
+
+        for case in contract["cleanup_cases"]:
+            with self.subTest(cleanup_case=case["id"]):
+                self.assertTrue(case["binding_rechecked_immediately_before_deletion"])
+                if case["expected"] == "ALLOW_AFTER_OTHER_GATES":
+                    self.assertTrue(case["target_absent"])
+                    self.assertFalse(case["unexpected_id_for_root"])
+                    self.assertTrue(case["serving_instance_same"])
+                    self.assertTrue(case["registry_binding_same"])
+                    self.assertTrue(case["current_validation_valid"])
+                    self.assertIn(case["validation_basis"], allowed_validation_bases)
+                    self.assertTrue(case["configuration_valid"])
+                    self.assertTrue(case["authorization_valid"])
+                    self.assertTrue(case["active_absence_verified"])
+                    self.assertTrue(case["worktree_identity_same"])
+                    self.assertTrue(case["unrelated_changed"])
+                    self.assertTrue(case["prior_evidence_reusable"])
+                    self.assertFalse(case["whole_registry_equality_required"])
+                    if case["id"] == "unrelated-change-before-delete":
+                        self.assertEqual(
+                            set(case["diagnostic_changes"]),
+                            set(unrelated_handling["diagnostic_dimensions"]),
+                        )
+                else:
+                    self.assertFalse(case["prior_evidence_reusable"])
+                    blockers = (
+                        not case["target_absent"],
+                        case["unexpected_id_for_root"],
+                        not case["serving_instance_same"],
+                        not case["registry_binding_same"],
+                        not case["current_validation_valid"],
+                        case["validation_basis"] not in allowed_validation_bases,
+                        not case["configuration_valid"],
+                        not case["authorization_valid"],
+                        not case["active_absence_verified"],
+                        not case["worktree_identity_same"],
+                    )
+                    self.assertTrue(any(blockers))
+
+    def test_mcp_registration_retries_require_safe_replay(self) -> None:
+        contract = self._registry_concurrency_contract()
+        retry_limits = contract["retry_limits"]
+
+        for case in contract["retry_cases"]:
+            with self.subTest(retry_case=case["id"]):
+                self.assertLessEqual(
+                    case["attempts"], retry_limits["maximum_total_attempts"]
+                )
+                self.assertEqual(
+                    case["retries_used"], max(case["attempts"] - 1, 0)
+                )
+                self.assertLessEqual(case["delay_count"], retry_limits["maximum_retries"])
+                self.assertEqual(
+                    case["delay_count"], len(case["retry_delays_seconds"])
+                )
+                self.assertEqual(
+                    case["retry_delays_seconds"],
+                    [retry_limits["delay_seconds"]] * case["delay_count"],
+                )
+                if case["delay_count"]:
+                    self.assertTrue(case["reconciled_after_delay"])
+                if case["retries_used"]:
+                    self.assertEqual(case["delay_count"], case["retries_used"])
+                    self.assertTrue(case["immediate_prewrite_revalidation"])
+                    self.assertTrue(case["exact_target_absent_before_write"])
+                    self.assertTrue(case["prior_outcome_resolved"])
+                    self.assertTrue(case["mutation_safety_verified"])
+                    self.assertTrue(case["safe_replay"])
+                    self.assertTrue(case["reported"])
+                    self.assertTrue(case["retry_disposition_reported"])
+                    self.assertEqual(
+                        case["reported_retry_attempts"],
+                        list(range(2, case["attempts"] + 1)),
+                    )
+                else:
+                    self.assertEqual(case["reported_retry_attempts"], [])
+                if case["expected"] == "STOP_SUCCESS":
+                    self.assertEqual(case["attempts"], 1)
+                    self.assertFalse(case["reported"])
+                elif case["expected"] == "STOP_SUCCESS_REPORT_RETRY":
+                    self.assertTrue(case["reported"])
+                    self.assertFalse(case["approval_after_recovery"])
+                    self.assertGreater(case["attempts"], 1)
+                    self.assertEqual(case["success_on_attempt"], case["attempts"])
+                    self.assertIn(
+                        case["failure_class"], {"transient", "unclassified"}
+                    )
+                elif case["expected"] == "BLOCK_NO_REPLAY":
+                    self.assertIn(
+                        case["failure_class"], {"transient", "unclassified"}
+                    )
+                    self.assertFalse(case["safe_replay"])
+                    self.assertEqual(case["attempts"], 1)
+                elif case["expected"] == "STOP_PERMANENT":
+                    self.assertEqual(case["failure_class"], "permanent")
+                    self.assertEqual(case["attempts"], 1)
+                elif case["expected"] == "REPORT_FAILURE":
+                    self.assertEqual(
+                        case["attempts"], retry_limits["maximum_total_attempts"]
+                    )
+                    self.assertEqual(case["delay_count"], retry_limits["maximum_retries"])
+                    self.assertTrue(case["reported"])
+                    self.assertFalse(case["fourth_attempt"])
+                elif case["expected"] == "STOP_AFTER_RETRY_PERMANENT":
+                    self.assertEqual(case["attempts"], 2)
+                    self.assertEqual(case["terminal_failure_class"], "permanent")
+                    self.assertEqual(case["reported_retry_attempts"], [2])
+                elif case["expected"] == "STOP_AFTER_RETRY_UNRESOLVED":
+                    self.assertEqual(case["attempts"], 2)
+                    self.assertEqual(case["terminal_failure_class"], "unclassified")
+                    self.assertFalse(case["terminal_outcome_resolved"])
+                    self.assertTrue(case["reported"])
+                    self.assertEqual(case["reported_retry_attempts"], [2])
+                elif case["expected"] in {
+                    "NO_WRITE_VERIFY_RECOGNITION",
+                    "BLOCK_MUTATION",
+                }:
+                    self.assertEqual(case["attempts"], 0)
+                    self.assertFalse(case["safe_replay"])
+                    if case["expected"] == "NO_WRITE_VERIFY_RECOGNITION":
+                        self.assertTrue(case["exact_entry_already_correct"])
+                    else:
+                        self.assertFalse(case["mutation_safety_verified"])
+                elif case["expected"] == "NO_DUPLICATE_AFTER_RETRY_CHECK":
+                    self.assertEqual(case["attempts"], 1)
+                    self.assertTrue(case["target_correct_after_delay"])
+                    self.assertFalse(case["immediate_prewrite_revalidation"])
+                    self.assertTrue(case["reported"])
+                    self.assertTrue(case["retry_disposition_reported"])
+                elif case["expected"] == "BLOCK_AFTER_DELAY_RECONCILIATION":
+                    self.assertEqual(case["attempts"], 1)
+                    self.assertTrue(case["prerequisite_changed_during_delay"])
+                    self.assertFalse(case["immediate_prewrite_revalidation"])
+                    self.assertTrue(case["reported"])
+                    self.assertTrue(case["retry_disposition_reported"])
+
+    def test_registry_mutation_interleavings_block_unverified_publication(self) -> None:
+        contract = self._registry_concurrency_contract()["mutation_interleavings"]
+        evidence = contract["source_evidence"]
+        self.assertEqual(evidence["repository"], "danielbyon/gpt-repo-mcp")
+        self.assertEqual(
+            evidence["revision"], "b56152e61af15f9367e02fe33243821b1afa752e"
+        )
+        self.assertEqual(evidence["documentation"], "docs/CONFIGURATION_PUBLICATION.md:69-70")
+        self.assertEqual(evidence["source_add"], "src/cli/connect-gpt.ts:289-309")
+        self.assertEqual(evidence["source_remove"], "src/cli/connect-gpt.ts:335-357")
+        self.assertEqual(evidence["whole_document_publisher"], "src/config/store.ts:72-78")
+        self.assertEqual(evidence["documented_behavior"], "last-writer-wins")
+        self.assertEqual(evidence["deployed_instance_identity"], "unverified")
+        self.assertFalse(evidence["deployed_concurrency_qualified"])
+        self.assertFalse(evidence["server_mutations_performed"])
+        self.assertEqual(
+            evidence["expected_disposition"], "BLOCK_WRITES_UNTIL_VERIFIED"
+        )
+
+        policy = (ROOT / "docs" / "PROCESS.md").read_text()
+        mutation_section = self._markdown_section(
+            policy,
+            "4. Worktrees and Delegation v3",
+            "5. Validation and coverage",
+        )
+        self.assertIn("for add/add and add/remove interleavings", mutation_section.casefold())
+        self.assertIn("block registry writes", mutation_section)
+
+        for case in contract["cases"]:
+            with self.subTest(interleaving=case["id"]):
+                self.assertTrue(case["both_independently_authorized"])
+                self.assertEqual(case["expected"], "BLOCK_BOTH_WRITES")
+                if case["id"] == "add-add-lost-update":
+                    first_output = set(case["writer_a_output"])
+                    final_state = set(case["final_after_writer_b"])
+                else:
+                    first_output = set(case["writer_add_output"])
+                    final_state = set(case["final_after_writer_remove"])
+                self.assertTrue(case["lost_entries"])
+                self.assertTrue(set(case["lost_entries"]) <= first_output)
+                self.assertTrue(set(case["lost_entries"]).isdisjoint(final_state))
+
+    def test_cleanup_instructions_do_not_retain_registry_wide_invalidation(self) -> None:
+        operative_paths = (
+            ROOT / "docs" / "PROCESS.md",
+            ROOT / "plugins" / "development-process" / "skills" / "delegation-executor" / "SKILL.md",
+            ROOT / "plugins" / "development-process" / "skills" / "development-orchestrator" / "SKILL.md",
+            ROOT / "plugins" / "development-process" / "skills" / "development-review" / "SKILL.md",
+        )
+        legacy_rules = (
+            "unless contrary evidence or credible drift",
+            "Credible drift in the running server or backing registry invalidates prior removal evidence",
+        )
+        for path in operative_paths:
+            content = path.read_text()
+            for legacy_rule in legacy_rules:
+                with self.subTest(path=path, legacy_rule=legacy_rule):
+                    self.assertNotIn(legacy_rule.casefold(), content.casefold())
+
+    def test_mcp_registry_scenarios_cover_integration_obligations(self) -> None:
+        contract = self._registry_concurrency_contract()
+        covered = set()
+        for scenario in contract["scenario_cases"]:
+            content = current_path(scenario["path"]).read_text()
+            headings = [
+                line
+                for line in content.splitlines()
+                if line == f"## {scenario['id']}"
+            ]
+            with self.subTest(scenario=scenario["id"], heading="present exactly once"):
+                self.assertEqual(len(headings), 1)
+            if len(headings) != 1:
+                continue
+            section = self._markdown_heading_block(content, scenario["id"])
+            for required in scenario["required"]:
+                with self.subTest(scenario=scenario["id"], required=required):
+                    self.assertIn(required.casefold(), section.casefold())
+            covered.update(scenario["covers"])
+        self.assertTrue(
+            {f"Q{number}" for number in range(1, 13)} | {"Q18"}
+            <= covered
+        )
+
     def test_worktree_enrollment_contract_fails_closed_across_policy_and_skills(self) -> None:
         fixture = json.loads(
             (ROOT / "tests" / "fixtures" / "workflow_contract.json").read_text()
@@ -258,6 +612,7 @@ class WorkflowContractTests(unittest.TestCase):
                 "scoped_exceptions_do_not_waive_v3_or_inspection",
                 "actual_enrollment_history_drives_cleanup",
                 "historical_pins_and_prospective_adoption_are_preserved",
+                "narrow_existing_session_clarification_is_recorded",
                 "native_compatibility_evidence_is_reused",
             },
         )
@@ -406,7 +761,7 @@ class WorkflowContractTests(unittest.TestCase):
                 "published_unpublished_identity_mismatch",
                 "inspection_attribution_is_accurate",
                 "unexpected_registration_overrides_history",
-                "credible_drift_invalidates_removal",
+                "backing_registry_identity_change_requires_reconciliation",
             },
         )
 
