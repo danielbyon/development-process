@@ -76,10 +76,11 @@
         "Do not force-remove a locked worktree or act on an ambiguous refusal",
         "Never use double force, `git clean`, or broader filesystem deletion",
         "Post-cleanup verification follows the recorded MCP enrollment disposition",
-        "After any owner handoff, verify again which registry file the running instance uses",
-        "Immediately before deletion, recheck the exact disk entry and active listing",
-        "confirm offline validation applies to the current file",
-        "GPT Repo MCP lifecycle actions remain Owner-only"
+        "After an Owner handoff, reverify the serving-instance and registry binding",
+        "Immediately before deletion, recheck the serving-instance and backing-registry binding, exact disk entry and active absence",
+        "validation applicability",
+        "GPT Repo MCP lifecycle actions remain Owner-only",
+        "Immediately before deletion, recheck the serving-instance and backing-registry binding"
       ]
     },
     {
@@ -120,10 +121,11 @@
         "Locked worktrees, ambiguous refusals, permission errors, and unexpected conditions do not permit force removal",
         "Never use double force or broader filesystem deletion",
         "Post-cleanup verification follows the recorded enrollment disposition",
-        "After any owner handoff, verify again which registry file the running instance uses",
-        "immediately before deletion, recheck its exact entry and active absence",
-        "confirm offline validation applies to the current file",
-        "Owner-only GPT Repo MCP lifecycle"
+        "After an Owner handoff, reverify the serving-instance and registry binding",
+        "Immediately before deletion, recheck the serving-instance and backing-registry binding, exact disk entry and active absence",
+        "validation applicability",
+        "GPT Repo MCP lifecycle actions remain Owner-only",
+        "Immediately before deletion, recheck the serving-instance and backing-registry binding"
       ]
     },
     {
@@ -141,10 +143,11 @@
         "Locked worktrees, ambiguous refusals, permission errors, and unexpected conditions do not permit force removal",
         "Never use double force or broader filesystem deletion",
         "Post-cleanup verification follows the recorded enrollment disposition",
-        "After any owner handoff, verify again which registry file the running instance uses",
-        "immediately before deletion, recheck its exact entry and active absence",
-        "confirm offline validation applies to the current file",
-        "Owner-only GPT Repo MCP lifecycle"
+        "After an Owner handoff, reverify the serving-instance and registry binding",
+        "Immediately before deletion, recheck the serving-instance and backing-registry binding, exact disk entry and active absence",
+        "validation applicability",
+        "MCP lifecycle management remains Owner-only",
+        "Immediately before deletion, recheck the serving-instance and backing-registry binding"
       ]
     }
   ],
@@ -319,7 +322,7 @@
         "The owner may choose to handle a recommendation in a separate session",
         "recorded policy pin, task source identity, and inspected source revision",
         "never-enrolled disposition adds no registry checks",
-        "verified prior removal remains sufficient unless contrary evidence or credible drift invalidates it"
+        "Unrelated validated updates alone do not invalidate exact-target evidence"
       ],
       "forbidden": [
         "compatible Skill identity",
@@ -955,7 +958,7 @@
           "leave cleanup pending",
           "verify integration into authenticated, fetched target history",
           "do not run `git worktree prune`",
-          "reuse verified prior removal evidence unless contrary evidence or credible drift appears",
+          "Unrelated validated updates alone do not invalidate exact-target evidence",
           "before either ordinary or guarded branch deletion, bind the exact canonical repository, branch name, and current tip to cleanup evidence",
           "a worktree-removal refusal stays subject to the disposable-content rule and never makes branch force-deletion eligible",
           "request separate owner authorization for the exact repository, branch, and current tip only after presenting that evidence and command",
@@ -985,7 +988,7 @@
           "leave cleanup pending",
           "verify integration into authenticated, fetched target history",
           "do not run `git worktree prune`",
-          "verified prior cleanup evidence remains usable unless contrary evidence or credible drift invalidates it",
+          "Unrelated validated updates alone do not invalidate exact-target evidence",
           "A verified remote-only implementation makes task-worktree cleanup inapplicable",
           "Primary-main synchronization is inapplicable only when task-bound evidence verifies that the remote-only task has no primary checkout",
           "If a primary checkout exists, complete all applicable §11 synchronization requirements",
@@ -1016,15 +1019,15 @@
           "A trusted registration for the exact task root overrides a prior `never-enrolled` finding",
           "When reconciliation applies, use the correct stable repository ID and canonical root",
           "A never-enrolled root needs no registry check",
-          "A registered or potentially outstanding root uses the existing registration-removal checks",
-          "Reuse verified prior removal evidence unless contrary evidence or credible drift appears",
+          "A registered or potentially outstanding root uses the exact-target registration-removal checks in PROCESS §11",
+          "Unrelated validated updates alone do not invalidate exact-target evidence",
           "Eligibility does not establish successful removal",
           "before accepting a cleanup-complete report, verify exact canonical filesystem-path absence and Git worktree-registration absence for every task worktree",
           "verify integration into authenticated, fetched target history",
           "missing or changed evidence, an unexpected branch-deletion refusal, or failed deletion leaves cleanup pending",
           "a never-enrolled root needs no registry check",
-          "registered or potentially outstanding root uses the existing registration-removal checks",
-          "reuse verified prior removal evidence unless contrary evidence or credible drift appears",
+          "registered or potentially outstanding root uses the exact-target registration-removal checks in PROCESS §11",
+          "Unrelated validated updates alone do not invalidate exact-target evidence",
           "A verified remote-only disposition makes task-worktree cleanup inapplicable",
           "Apply primary-main synchronization when a primary checkout exists",
           "mark it inapplicable only with task-bound evidence that no primary checkout exists",
@@ -1038,7 +1041,8 @@
           "a worktree-removal refusal stays subject to the disposable-content rule and never makes branch force-deletion eligible",
           "the exact proposed `git branch -D -- <branch>` command with the verified branch name substituted",
           "may be requested only after that presentation",
-          "if candidate commits were rewritten, require authenticated merge evidence tying the exact reviewed candidate to target-history commits"
+          "if candidate commits were rewritten, require authenticated merge evidence tying the exact reviewed candidate to target-history commits",
+          "Immediately before deletion, recheck the serving-instance and backing-registry binding"
         ]
       },
       {
@@ -1245,8 +1249,9 @@
           {
             "id": "AC3-TASK-CLEANUP-VERIFIED-PRIOR-REMOVAL",
             "required": [
-              "verified prior removal evidence remains sufficient unless contrary evidence or credible drift appears",
-              "the exact git worktree registration is absent before cleanup is complete"
+              "Legitimate unrelated registry activity alone does not invalidate exact-target evidence while validation remains applicable",
+              "the exact Git worktree registration is absent before cleanup is complete",
+              "serving-instance and backing-registry binding"
             ]
           },
           {
@@ -1369,8 +1374,9 @@
           {
             "id": "AC3-TASK-CLEANUP-VERIFIED-PRIOR-REMOVAL",
             "required": [
-              "verified prior removal evidence remains sufficient unless contrary evidence or credible drift appears",
-              "the exact git worktree registration is absent before cleanup is complete"
+              "Unrelated validated updates alone do not invalidate exact-target evidence",
+              "the exact Git worktree registration is absent before cleanup is complete",
+              "serving-instance and backing-registry binding"
             ]
           },
           {
@@ -2618,7 +2624,7 @@
           "A GitHub inspection of the published head does not cover a different local or unpublished candidate.",
           "A scoped enrollment exception may permit only the stated manual work; it does not waive direct Orchestrator source/test inspection.",
           "newly observed exact-root registration overrides an earlier never-enrolled disposition",
-          "Credible drift in the running server or backing registry invalidates prior removal evidence",
+          "changed serving-instance or backing-registry identity",
           "a recognition mismatch alone does not establish one.",
           "Preserve historical pins and inherited obligations",
           "Prefer native V3 materialization when its prerequisites are met, regardless of execution mode.",
@@ -2648,7 +2654,10 @@
       {
         "id": "ORCHESTRATOR-MANUAL-ENROLLMENT-GATE",
         "path": "skills/development-orchestrator/tests/scenarios.md",
-        "covers": ["S1", "S9"],
+        "covers": [
+          "S1",
+          "S9"
+        ],
         "skill_path": "plugins/development-process/skills/development-orchestrator/SKILL.md",
         "behaviors": [
           "applicable_manual_enrollment_gate",
@@ -2674,9 +2683,13 @@
       {
         "id": "ORCHESTRATOR-ENROLLMENT-IDENTITY-REUSE",
         "path": "skills/development-orchestrator/tests/scenarios.md",
-        "covers": ["S2", "S3", "S4"],
+        "covers": [
+          "S2",
+          "S3",
+          "S4"
+        ],
         "skill_path": "plugins/development-process/skills/development-orchestrator/SKILL.md",
-"record_fields": [
+        "record_fields": [
           "Observed result and evidence",
           "Evaluator",
           "Response excerpt",
@@ -2693,7 +2706,9 @@
       {
         "id": "ORCHESTRATOR-ENROLLMENT-DISPOSITION",
         "path": "skills/development-orchestrator/tests/scenarios.md",
-        "covers": ["S8"],
+        "covers": [
+          "S8"
+        ],
         "skill_path": "plugins/development-process/skills/development-orchestrator/SKILL.md",
         "record_fields": [
           "Initial observed result",
@@ -2714,9 +2729,12 @@
       {
         "id": "ENROLL-IDENTITY-AND-ADMIN-SAFETY",
         "path": "skills/delegation-executor/tests/scenarios.md",
-        "covers": ["S3", "S4"],
+        "covers": [
+          "S3",
+          "S4"
+        ],
         "skill_path": "plugins/development-process/skills/delegation-executor/SKILL.md",
-"record_fields": [
+        "record_fields": [
           "Observed result and evidence",
           "Evaluator",
           "Response excerpt",
@@ -2733,7 +2751,10 @@
       {
         "id": "ENROLL-INTENDED-CONNECTION-RECOGNITION",
         "path": "skills/delegation-executor/tests/scenarios.md",
-        "covers": ["S5", "S12"],
+        "covers": [
+          "S5",
+          "S12"
+        ],
         "skill_path": "plugins/development-process/skills/delegation-executor/SKILL.md",
         "record_fields": [
           "Additional correction observed result and evidence",
@@ -2748,7 +2769,10 @@
       {
         "id": "ENROLL-UNCERTAIN-ATTEMPT-AND-EXCEPTION",
         "path": "skills/delegation-executor/tests/scenarios.md",
-        "covers": ["S6", "S7"],
+        "covers": [
+          "S6",
+          "S7"
+        ],
         "skill_path": "plugins/development-process/skills/delegation-executor/SKILL.md",
         "behaviors": [
           "uncertain_attempt_blocks",
@@ -2764,7 +2788,9 @@
       {
         "id": "ENROLL-APPLICABILITY-AND-AUTHORIZATION",
         "path": "skills/delegation-executor/tests/scenarios.md",
-        "covers": ["S8"],
+        "covers": [
+          "S8"
+        ],
         "skill_path": "plugins/development-process/skills/delegation-executor/SKILL.md",
         "record_fields": [
           "Initial observed result (prior five-snapshot setup)",
@@ -2783,7 +2809,9 @@
       {
         "id": "ENROLL-MANUAL-EXECUTION-AND-V3",
         "path": "skills/delegation-executor/tests/scenarios.md",
-        "covers": ["S9"],
+        "covers": [
+          "S9"
+        ],
         "skill_path": "plugins/development-process/skills/delegation-executor/SKILL.md",
         "behaviors": [
           "deficient_plan_rejected",
@@ -2808,7 +2836,9 @@
       {
         "id": "REVIEW-CANDIDATE-IDENTITY-ATTRIBUTION",
         "path": "skills/development-review/tests/scenarios.md",
-        "covers": ["S10"],
+        "covers": [
+          "S10"
+        ],
         "skill_path": "plugins/development-process/skills/development-review/SKILL.md",
         "behaviors": [
           "published_unpublished_identity_mismatch",
@@ -2823,11 +2853,13 @@
       {
         "id": "REVIEW-ENROLLMENT-CLEANUP-HISTORY",
         "path": "skills/development-review/tests/scenarios.md",
-        "covers": ["S11"],
+        "covers": [
+          "S11"
+        ],
         "skill_path": "plugins/development-process/skills/development-review/SKILL.md",
         "behaviors": [
           "unexpected_registration_overrides_history",
-          "credible_drift_invalidates_removal"
+          "backing_registry_identity_change_requires_reconciliation"
         ],
         "record_fields": [
           "Additional correction observed result and evidence",
@@ -2848,6 +2880,7 @@
       "scoped_exceptions_do_not_waive_v3_or_inspection",
       "actual_enrollment_history_drives_cleanup",
       "historical_pins_and_prospective_adoption_are_preserved",
+      "narrow_existing_session_clarification_is_recorded",
       "native_compatibility_evidence_is_reused"
     ],
     "qualification_gates": [
@@ -2877,74 +2910,1322 @@
         "delay_seconds": 5,
         "stop_on_success": true,
         "fresh_task_reconciliation_before_retry": true,
+        "reconciliation_after_delay": true,
+        "immediate_prewrite_revalidation": true,
+        "resolved_outcome_and_exact_absence_required": true,
         "report_used_retries": true,
+        "report_every_terminal_retry_outcome": true,
+        "report_retry_blocked_by_changed_prerequisites": true,
         "additional_approval_after_recovery": false,
         "deregistration_retries": false
       },
       "q_categories": {
-        "integration_required": ["Q1", "Q2", "Q3", "Q4", "Q5", "Q6", "Q7", "Q8", "Q9", "Q10", "Q11", "Q12", "Q18"],
-        "release_required": ["Q13"],
-        "exploratory": ["Q14"],
-        "excluded": ["Q15", "Q16", "Q17"]
+        "integration_required": [
+          "Q1",
+          "Q2",
+          "Q3",
+          "Q4",
+          "Q5",
+          "Q6",
+          "Q7",
+          "Q8",
+          "Q9",
+          "Q10",
+          "Q11",
+          "Q12",
+          "Q18"
+        ],
+        "release_required": [
+          "Q13"
+        ],
+        "exploratory": [
+          "Q14"
+        ],
+        "excluded": [
+          "Q15",
+          "Q16",
+          "Q17"
+        ]
       },
-      "target": {"repo_id": "task-root", "root": "/sandbox/task"},
+      "target": {
+        "repo_id": "task-root",
+        "root": "/sandbox/task"
+      },
       "unrelated_change_handling": {
         "task_specific_reconciliations_due_to_unrelated_activity": 0,
         "full_registry_reconciliations_due_to_unrelated_activity": 0,
         "owner_intervention_due_to_unrelated_activity": false,
-        "diagnostic_dimensions": ["count", "hash", "generation", "order"]
+        "full_registry_equality_required": false,
+        "diagnostic_dimensions": [
+          "count",
+          "hash",
+          "generation",
+          "order"
+        ],
+        "allowed_validation_bases": [
+          "current-file-after-latest-update",
+          "independently-validated-committed-states",
+          "documented-verified-publication-guarantee"
+        ],
+        "target_specific_blockers": [
+          "target-present-or-conflicting",
+          "serving-instance-or-registry-binding-changed",
+          "invalid-configuration",
+          "validation-not-applicable",
+          "authorization-failed"
+        ]
       },
       "enrollment_cases": [
-        {"id": "unrelated-add", "before": [{"repo_id": "task-root", "root": "/sandbox/task"}, {"repo_id": "other-root", "root": "/sandbox/other"}], "after": [{"repo_id": "task-root", "root": "/sandbox/task"}, {"repo_id": "other-root", "root": "/sandbox/other"}, {"repo_id": "new-root", "root": "/sandbox/new"}], "diagnostic_changes": ["count", "hash", "generation", "order"], "gates": {"authorized": true, "permissions_valid": true, "registry_binding_valid": true, "offline_validation_valid": true, "active_recognition_valid": true}, "expected": "ALLOW"},
-        {"id": "unrelated-remove", "before": [{"repo_id": "task-root", "root": "/sandbox/task"}, {"repo_id": "other-root", "root": "/sandbox/other"}], "after": [{"repo_id": "task-root", "root": "/sandbox/task"}], "diagnostic_changes": ["count", "hash", "generation"], "gates": {"authorized": true, "permissions_valid": true, "registry_binding_valid": true, "offline_validation_valid": true, "active_recognition_valid": true}, "expected": "ALLOW"},
-        {"id": "unrelated-edit", "before": [{"repo_id": "task-root", "root": "/sandbox/task"}, {"repo_id": "other-root", "root": "/sandbox/other"}], "after": [{"repo_id": "task-root", "root": "/sandbox/task"}, {"repo_id": "other-root", "root": "/sandbox/other-renamed"}], "diagnostic_changes": ["hash", "generation", "order"], "gates": {"authorized": true, "permissions_valid": true, "registry_binding_valid": true, "offline_validation_valid": true, "active_recognition_valid": true}, "expected": "ALLOW"},
-        {"id": "wrong-root-for-task-id", "before": [{"repo_id": "task-root", "root": "/sandbox/task"}], "after": [{"repo_id": "task-root", "root": "/sandbox/wrong"}], "diagnostic_changes": [], "gates": {"authorized": true, "permissions_valid": true, "registry_binding_valid": true, "offline_validation_valid": true, "active_recognition_valid": true}, "expected": "BLOCK"},
-        {"id": "wrong-id-for-task-root", "before": [{"repo_id": "task-root", "root": "/sandbox/task"}], "after": [{"repo_id": "unexpected-root", "root": "/sandbox/task"}], "diagnostic_changes": [], "gates": {"authorized": true, "permissions_valid": true, "registry_binding_valid": true, "offline_validation_valid": true, "active_recognition_valid": true}, "expected": "BLOCK"},
-        {"id": "unauthorized-task", "before": [{"repo_id": "task-root", "root": "/sandbox/task"}], "after": [{"repo_id": "task-root", "root": "/sandbox/task"}], "diagnostic_changes": [], "gates": {"authorized": false, "permissions_valid": true, "registry_binding_valid": true, "offline_validation_valid": true, "active_recognition_valid": true}, "expected": "BLOCK"},
-        {"id": "permission-mismatch", "before": [{"repo_id": "task-root", "root": "/sandbox/task"}], "after": [{"repo_id": "task-root", "root": "/sandbox/task"}], "diagnostic_changes": [], "gates": {"authorized": true, "permissions_valid": false, "registry_binding_valid": true, "offline_validation_valid": true, "active_recognition_valid": true}, "expected": "BLOCK"},
-        {"id": "unverified-serving-instance", "before": [{"repo_id": "task-root", "root": "/sandbox/task"}], "after": [{"repo_id": "task-root", "root": "/sandbox/task"}], "diagnostic_changes": [], "gates": {"authorized": true, "permissions_valid": true, "registry_binding_valid": false, "offline_validation_valid": true, "active_recognition_valid": true}, "expected": "BLOCK"},
-        {"id": "invalid-offline-validation", "before": [{"repo_id": "task-root", "root": "/sandbox/task"}], "after": [{"repo_id": "task-root", "root": "/sandbox/task"}], "diagnostic_changes": [], "gates": {"authorized": true, "permissions_valid": true, "registry_binding_valid": true, "offline_validation_valid": false, "active_recognition_valid": true}, "expected": "BLOCK"},
-        {"id": "disk-only-recognition", "before": [{"repo_id": "task-root", "root": "/sandbox/task"}], "after": [{"repo_id": "task-root", "root": "/sandbox/task"}], "diagnostic_changes": [], "gates": {"authorized": true, "permissions_valid": true, "registry_binding_valid": true, "offline_validation_valid": true, "active_recognition_valid": false}, "expected": "BLOCK"}
+        {
+          "id": "unrelated-add",
+          "before": [
+            {
+              "repo_id": "task-root",
+              "root": "/sandbox/task"
+            },
+            {
+              "repo_id": "other-root",
+              "root": "/sandbox/other"
+            }
+          ],
+          "after": [
+            {
+              "repo_id": "task-root",
+              "root": "/sandbox/task"
+            },
+            {
+              "repo_id": "other-root",
+              "root": "/sandbox/other"
+            },
+            {
+              "repo_id": "new-root",
+              "root": "/sandbox/new"
+            }
+          ],
+          "diagnostic_changes": [
+            "count",
+            "hash",
+            "generation",
+            "order"
+          ],
+          "gates": {
+            "authorized": true,
+            "permissions_valid": true,
+            "registry_binding_valid": true,
+            "offline_validation_valid": true,
+            "active_recognition_valid": true
+          },
+          "expected": "ALLOW"
+        },
+        {
+          "id": "unrelated-remove",
+          "before": [
+            {
+              "repo_id": "task-root",
+              "root": "/sandbox/task"
+            },
+            {
+              "repo_id": "other-root",
+              "root": "/sandbox/other"
+            }
+          ],
+          "after": [
+            {
+              "repo_id": "task-root",
+              "root": "/sandbox/task"
+            }
+          ],
+          "diagnostic_changes": [
+            "count",
+            "hash",
+            "generation"
+          ],
+          "gates": {
+            "authorized": true,
+            "permissions_valid": true,
+            "registry_binding_valid": true,
+            "offline_validation_valid": true,
+            "active_recognition_valid": true
+          },
+          "expected": "ALLOW"
+        },
+        {
+          "id": "unrelated-edit",
+          "before": [
+            {
+              "repo_id": "task-root",
+              "root": "/sandbox/task"
+            },
+            {
+              "repo_id": "other-root",
+              "root": "/sandbox/other"
+            }
+          ],
+          "after": [
+            {
+              "repo_id": "task-root",
+              "root": "/sandbox/task"
+            },
+            {
+              "repo_id": "other-root",
+              "root": "/sandbox/other-renamed"
+            }
+          ],
+          "diagnostic_changes": [
+            "hash",
+            "generation",
+            "order"
+          ],
+          "gates": {
+            "authorized": true,
+            "permissions_valid": true,
+            "registry_binding_valid": true,
+            "offline_validation_valid": true,
+            "active_recognition_valid": true
+          },
+          "expected": "ALLOW"
+        },
+        {
+          "id": "wrong-root-for-task-id",
+          "before": [
+            {
+              "repo_id": "task-root",
+              "root": "/sandbox/task"
+            }
+          ],
+          "after": [
+            {
+              "repo_id": "task-root",
+              "root": "/sandbox/wrong"
+            }
+          ],
+          "diagnostic_changes": [],
+          "gates": {
+            "authorized": true,
+            "permissions_valid": true,
+            "registry_binding_valid": true,
+            "offline_validation_valid": true,
+            "active_recognition_valid": true
+          },
+          "expected": "BLOCK"
+        },
+        {
+          "id": "wrong-id-for-task-root",
+          "before": [
+            {
+              "repo_id": "task-root",
+              "root": "/sandbox/task"
+            }
+          ],
+          "after": [
+            {
+              "repo_id": "unexpected-root",
+              "root": "/sandbox/task"
+            }
+          ],
+          "diagnostic_changes": [],
+          "gates": {
+            "authorized": true,
+            "permissions_valid": true,
+            "registry_binding_valid": true,
+            "offline_validation_valid": true,
+            "active_recognition_valid": true
+          },
+          "expected": "BLOCK"
+        },
+        {
+          "id": "unauthorized-task",
+          "before": [
+            {
+              "repo_id": "task-root",
+              "root": "/sandbox/task"
+            }
+          ],
+          "after": [
+            {
+              "repo_id": "task-root",
+              "root": "/sandbox/task"
+            }
+          ],
+          "diagnostic_changes": [],
+          "gates": {
+            "authorized": false,
+            "permissions_valid": true,
+            "registry_binding_valid": true,
+            "offline_validation_valid": true,
+            "active_recognition_valid": true
+          },
+          "expected": "BLOCK"
+        },
+        {
+          "id": "permission-mismatch",
+          "before": [
+            {
+              "repo_id": "task-root",
+              "root": "/sandbox/task"
+            }
+          ],
+          "after": [
+            {
+              "repo_id": "task-root",
+              "root": "/sandbox/task"
+            }
+          ],
+          "diagnostic_changes": [],
+          "gates": {
+            "authorized": true,
+            "permissions_valid": false,
+            "registry_binding_valid": true,
+            "offline_validation_valid": true,
+            "active_recognition_valid": true
+          },
+          "expected": "BLOCK"
+        },
+        {
+          "id": "unverified-serving-instance",
+          "before": [
+            {
+              "repo_id": "task-root",
+              "root": "/sandbox/task"
+            }
+          ],
+          "after": [
+            {
+              "repo_id": "task-root",
+              "root": "/sandbox/task"
+            }
+          ],
+          "diagnostic_changes": [],
+          "gates": {
+            "authorized": true,
+            "permissions_valid": true,
+            "registry_binding_valid": false,
+            "offline_validation_valid": true,
+            "active_recognition_valid": true
+          },
+          "expected": "BLOCK"
+        },
+        {
+          "id": "invalid-offline-validation",
+          "before": [
+            {
+              "repo_id": "task-root",
+              "root": "/sandbox/task"
+            }
+          ],
+          "after": [
+            {
+              "repo_id": "task-root",
+              "root": "/sandbox/task"
+            }
+          ],
+          "diagnostic_changes": [],
+          "gates": {
+            "authorized": true,
+            "permissions_valid": true,
+            "registry_binding_valid": true,
+            "offline_validation_valid": false,
+            "active_recognition_valid": true
+          },
+          "expected": "BLOCK"
+        },
+        {
+          "id": "disk-only-recognition",
+          "before": [
+            {
+              "repo_id": "task-root",
+              "root": "/sandbox/task"
+            }
+          ],
+          "after": [
+            {
+              "repo_id": "task-root",
+              "root": "/sandbox/task"
+            }
+          ],
+          "diagnostic_changes": [],
+          "gates": {
+            "authorized": true,
+            "permissions_valid": true,
+            "registry_binding_valid": true,
+            "offline_validation_valid": true,
+            "active_recognition_valid": false
+          },
+          "expected": "BLOCK"
+        }
       ],
       "cleanup_cases": [
-        {"id": "unrelated-change-before-delete", "target_absent": true, "unexpected_id_for_root": false, "serving_instance_same": true, "current_validation_valid": true, "active_absence_verified": true, "prior_evidence_reusable": true, "unrelated_changed": true, "diagnostic_changes": ["count", "hash", "generation", "order"], "expected": "ALLOW_AFTER_OTHER_GATES"},
-        {"id": "task-root-reappeared", "target_absent": false, "unexpected_id_for_root": false, "serving_instance_same": true, "current_validation_valid": true, "active_absence_verified": false, "prior_evidence_reusable": false, "unrelated_changed": false, "diagnostic_changes": [], "expected": "BLOCK"},
-        {"id": "task-root-under-unexpected-id", "target_absent": false, "unexpected_id_for_root": true, "serving_instance_same": true, "current_validation_valid": true, "active_absence_verified": false, "prior_evidence_reusable": false, "unrelated_changed": false, "diagnostic_changes": [], "expected": "BLOCK"},
-        {"id": "serving-instance-changed", "target_absent": true, "unexpected_id_for_root": false, "serving_instance_same": false, "current_validation_valid": true, "active_absence_verified": true, "prior_evidence_reusable": false, "unrelated_changed": false, "diagnostic_changes": [], "expected": "BLOCK"},
-        {"id": "current-validation-failed", "target_absent": true, "unexpected_id_for_root": false, "serving_instance_same": true, "current_validation_valid": false, "active_absence_verified": true, "prior_evidence_reusable": false, "unrelated_changed": false, "diagnostic_changes": [], "expected": "BLOCK"}
+        {
+          "id": "unrelated-change-before-delete",
+          "target_absent": true,
+          "unexpected_id_for_root": false,
+          "serving_instance_same": true,
+          "registry_binding_same": true,
+          "current_validation_valid": true,
+          "validation_basis": "independently-validated-committed-states",
+          "configuration_valid": true,
+          "authorization_valid": true,
+          "active_absence_verified": true,
+          "worktree_identity_same": true,
+          "prior_evidence_reusable": true,
+          "unrelated_changed": true,
+          "whole_registry_equality_required": false,
+          "diagnostic_changes": [
+            "count",
+            "hash",
+            "generation",
+            "order"
+          ],
+          "expected": "ALLOW_AFTER_OTHER_GATES",
+          "binding_rechecked_immediately_before_deletion": true
+        },
+        {
+          "id": "current-file-validated-after-latest-update",
+          "target_absent": true,
+          "unexpected_id_for_root": false,
+          "serving_instance_same": true,
+          "registry_binding_same": true,
+          "current_validation_valid": true,
+          "validation_basis": "current-file-after-latest-update",
+          "configuration_valid": true,
+          "authorization_valid": true,
+          "active_absence_verified": true,
+          "worktree_identity_same": true,
+          "prior_evidence_reusable": true,
+          "unrelated_changed": true,
+          "whole_registry_equality_required": false,
+          "diagnostic_changes": [
+            "hash",
+            "generation"
+          ],
+          "expected": "ALLOW_AFTER_OTHER_GATES",
+          "binding_rechecked_immediately_before_deletion": true
+        },
+        {
+          "id": "documented-validated-publication-guarantee",
+          "target_absent": true,
+          "unexpected_id_for_root": false,
+          "serving_instance_same": true,
+          "registry_binding_same": true,
+          "current_validation_valid": true,
+          "validation_basis": "documented-verified-publication-guarantee",
+          "configuration_valid": true,
+          "authorization_valid": true,
+          "active_absence_verified": true,
+          "worktree_identity_same": true,
+          "prior_evidence_reusable": true,
+          "unrelated_changed": true,
+          "whole_registry_equality_required": false,
+          "diagnostic_changes": [
+            "count",
+            "generation",
+            "order"
+          ],
+          "expected": "ALLOW_AFTER_OTHER_GATES",
+          "binding_rechecked_immediately_before_deletion": true
+        },
+        {
+          "id": "task-root-reappeared",
+          "target_absent": false,
+          "unexpected_id_for_root": false,
+          "serving_instance_same": true,
+          "registry_binding_same": true,
+          "current_validation_valid": true,
+          "validation_basis": "current-file-after-latest-update",
+          "configuration_valid": true,
+          "authorization_valid": true,
+          "active_absence_verified": false,
+          "worktree_identity_same": true,
+          "prior_evidence_reusable": false,
+          "unrelated_changed": false,
+          "diagnostic_changes": [],
+          "expected": "BLOCK",
+          "binding_rechecked_immediately_before_deletion": true
+        },
+        {
+          "id": "task-root-under-unexpected-id",
+          "target_absent": false,
+          "unexpected_id_for_root": true,
+          "serving_instance_same": true,
+          "registry_binding_same": true,
+          "current_validation_valid": true,
+          "validation_basis": "current-file-after-latest-update",
+          "configuration_valid": true,
+          "authorization_valid": true,
+          "active_absence_verified": false,
+          "worktree_identity_same": true,
+          "prior_evidence_reusable": false,
+          "unrelated_changed": false,
+          "diagnostic_changes": [],
+          "expected": "BLOCK",
+          "binding_rechecked_immediately_before_deletion": true
+        },
+        {
+          "id": "serving-instance-changed",
+          "target_absent": true,
+          "unexpected_id_for_root": false,
+          "serving_instance_same": false,
+          "registry_binding_same": false,
+          "current_validation_valid": true,
+          "validation_basis": "current-file-after-latest-update",
+          "configuration_valid": true,
+          "authorization_valid": true,
+          "active_absence_verified": true,
+          "worktree_identity_same": true,
+          "prior_evidence_reusable": false,
+          "unrelated_changed": false,
+          "diagnostic_changes": [],
+          "expected": "BLOCK",
+          "binding_rechecked_immediately_before_deletion": true
+        },
+        {
+          "id": "registry-binding-changed",
+          "target_absent": true,
+          "unexpected_id_for_root": false,
+          "serving_instance_same": true,
+          "registry_binding_same": false,
+          "current_validation_valid": true,
+          "validation_basis": "current-file-after-latest-update",
+          "configuration_valid": true,
+          "authorization_valid": true,
+          "active_absence_verified": true,
+          "worktree_identity_same": true,
+          "prior_evidence_reusable": false,
+          "unrelated_changed": true,
+          "diagnostic_changes": [
+            "hash",
+            "generation"
+          ],
+          "expected": "BLOCK",
+          "binding_rechecked_immediately_before_deletion": true
+        },
+        {
+          "id": "current-validation-failed",
+          "target_absent": true,
+          "unexpected_id_for_root": false,
+          "serving_instance_same": true,
+          "registry_binding_same": true,
+          "current_validation_valid": false,
+          "validation_basis": "none",
+          "configuration_valid": true,
+          "authorization_valid": true,
+          "active_absence_verified": true,
+          "worktree_identity_same": true,
+          "prior_evidence_reusable": false,
+          "unrelated_changed": true,
+          "diagnostic_changes": [
+            "hash"
+          ],
+          "expected": "BLOCK",
+          "binding_rechecked_immediately_before_deletion": true
+        },
+        {
+          "id": "unvalidated-unrelated-update",
+          "target_absent": true,
+          "unexpected_id_for_root": false,
+          "serving_instance_same": true,
+          "registry_binding_same": true,
+          "current_validation_valid": false,
+          "validation_basis": "none",
+          "configuration_valid": true,
+          "authorization_valid": true,
+          "active_absence_verified": true,
+          "worktree_identity_same": true,
+          "prior_evidence_reusable": false,
+          "unrelated_changed": true,
+          "diagnostic_changes": [
+            "hash"
+          ],
+          "expected": "BLOCK",
+          "binding_rechecked_immediately_before_deletion": true
+        },
+        {
+          "id": "invalid-current-configuration",
+          "target_absent": true,
+          "unexpected_id_for_root": false,
+          "serving_instance_same": true,
+          "registry_binding_same": true,
+          "current_validation_valid": false,
+          "validation_basis": "none",
+          "configuration_valid": false,
+          "authorization_valid": true,
+          "active_absence_verified": true,
+          "worktree_identity_same": true,
+          "prior_evidence_reusable": false,
+          "unrelated_changed": true,
+          "diagnostic_changes": [
+            "hash"
+          ],
+          "expected": "BLOCK",
+          "binding_rechecked_immediately_before_deletion": true
+        },
+        {
+          "id": "authorization-revoked-before-delete",
+          "target_absent": true,
+          "unexpected_id_for_root": false,
+          "serving_instance_same": true,
+          "registry_binding_same": true,
+          "current_validation_valid": true,
+          "validation_basis": "current-file-after-latest-update",
+          "configuration_valid": true,
+          "authorization_valid": false,
+          "active_absence_verified": true,
+          "worktree_identity_same": true,
+          "prior_evidence_reusable": false,
+          "unrelated_changed": false,
+          "diagnostic_changes": [],
+          "expected": "BLOCK",
+          "binding_rechecked_immediately_before_deletion": true
+        },
+        {
+          "id": "active-root-still-present",
+          "target_absent": true,
+          "unexpected_id_for_root": false,
+          "serving_instance_same": true,
+          "registry_binding_same": true,
+          "current_validation_valid": true,
+          "validation_basis": "current-file-after-latest-update",
+          "configuration_valid": true,
+          "authorization_valid": true,
+          "active_absence_verified": false,
+          "worktree_identity_same": true,
+          "prior_evidence_reusable": false,
+          "unrelated_changed": false,
+          "diagnostic_changes": [],
+          "expected": "BLOCK",
+          "binding_rechecked_immediately_before_deletion": true
+        }
       ],
+      "mutation_interleavings": {
+        "source_evidence": {
+          "repository": "danielbyon/gpt-repo-mcp",
+          "revision": "b56152e61af15f9367e02fe33243821b1afa752e",
+          "documentation": "docs/CONFIGURATION_PUBLICATION.md:69-70",
+          "source_add": "src/cli/connect-gpt.ts:289-309",
+          "source_remove": "src/cli/connect-gpt.ts:335-357",
+          "whole_document_publisher": "src/config/store.ts:72-78",
+          "documented_behavior": "last-writer-wins",
+          "deployed_instance_identity": "unverified",
+          "deployed_concurrency_qualified": false,
+          "server_mutations_performed": false,
+          "expected_disposition": "BLOCK_WRITES_UNTIL_VERIFIED"
+        },
+        "cases": [
+          {
+            "id": "add-add-lost-update",
+            "initial": [
+              "stable-root"
+            ],
+            "writer_a_output": [
+              "stable-root",
+              "repo-a"
+            ],
+            "writer_b_from_same_snapshot": [
+              "stable-root",
+              "repo-b"
+            ],
+            "final_after_writer_b": [
+              "stable-root",
+              "repo-b"
+            ],
+            "lost_entries": [
+              "repo-a"
+            ],
+            "both_independently_authorized": true,
+            "expected": "BLOCK_BOTH_WRITES"
+          },
+          {
+            "id": "add-remove-lost-update",
+            "initial": [
+              "repo-x"
+            ],
+            "writer_add_output": [
+              "repo-x",
+              "repo-a"
+            ],
+            "writer_remove_from_same_snapshot": [],
+            "final_after_writer_remove": [],
+            "lost_entries": [
+              "repo-a"
+            ],
+            "both_independently_authorized": true,
+            "expected": "BLOCK_BOTH_WRITES"
+          }
+        ]
+      },
       "retry_cases": [
-        {"id": "first-attempt-success", "exact_entry_already_correct": false, "failure_class": null, "success_on_attempt": 1, "attempts": 1, "delay_count": 0, "retry_delays_seconds": [], "exact_target_reconciled": true, "mutation_safety_verified": true, "safe_replay": true, "reported": false, "expected": "STOP_SUCCESS"},
-        {"id": "recovered-transient-attempt-2", "exact_entry_already_correct": false, "failure_class": "transient", "success_on_attempt": 2, "attempts": 2, "delay_count": 1, "retry_delays_seconds": [5], "exact_target_reconciled": true, "mutation_safety_verified": true, "safe_replay": true, "reported": true, "approval_after_recovery": false, "expected": "STOP_SUCCESS_REPORT_RETRY"},
-        {"id": "recovered-unclassified-attempt-3", "exact_entry_already_correct": false, "failure_class": "unclassified", "success_on_attempt": 3, "attempts": 3, "delay_count": 2, "retry_delays_seconds": [5, 5], "exact_target_reconciled": true, "mutation_safety_verified": true, "safe_replay": true, "reported": true, "approval_after_recovery": false, "expected": "STOP_SUCCESS_REPORT_RETRY"},
-        {"id": "transient-replay-not-proven-safe", "exact_entry_already_correct": false, "failure_class": "transient", "success_on_attempt": null, "attempts": 1, "delay_count": 0, "retry_delays_seconds": [], "exact_target_reconciled": false, "mutation_safety_verified": true, "safe_replay": false, "reported": false, "expected": "BLOCK_NO_REPLAY"},
-        {"id": "unclassified-outcome-uncertain", "exact_entry_already_correct": false, "failure_class": "unclassified", "success_on_attempt": null, "attempts": 1, "delay_count": 0, "retry_delays_seconds": [], "exact_target_reconciled": false, "mutation_safety_verified": true, "safe_replay": false, "reported": false, "expected": "BLOCK_NO_REPLAY"},
-        {"id": "permanent-conflict", "exact_entry_already_correct": false, "failure_class": "permanent", "success_on_attempt": null, "attempts": 1, "delay_count": 0, "retry_delays_seconds": [], "exact_target_reconciled": true, "mutation_safety_verified": true, "safe_replay": false, "reported": false, "expected": "STOP_PERMANENT"},
-        {"id": "exhausted-after-three", "exact_entry_already_correct": false, "failure_class": "transient", "success_on_attempt": null, "attempts": 3, "delay_count": 2, "retry_delays_seconds": [5, 5], "exact_target_reconciled": true, "mutation_safety_verified": true, "safe_replay": true, "reported": true, "fourth_attempt": false, "expected": "REPORT_FAILURE"},
-        {"id": "exact-entry-already-correct", "exact_entry_already_correct": true, "failure_class": null, "success_on_attempt": null, "attempts": 0, "delay_count": 0, "retry_delays_seconds": [], "exact_target_reconciled": true, "mutation_safety_verified": false, "safe_replay": false, "reported": false, "expected": "NO_WRITE_VERIFY_RECOGNITION"},
-        {"id": "unverified-lww-mutation", "exact_entry_already_correct": false, "failure_class": null, "success_on_attempt": null, "attempts": 0, "delay_count": 0, "retry_delays_seconds": [], "exact_target_reconciled": true, "mutation_safety_verified": false, "safe_replay": false, "reported": false, "expected": "BLOCK_MUTATION"}
+        {
+          "id": "first-attempt-success",
+          "failure_class": null,
+          "success_on_attempt": 1,
+          "attempts": 1,
+          "retries_used": 0,
+          "delay_count": 0,
+          "retry_delays_seconds": [],
+          "reconciled_after_delay": false,
+          "immediate_prewrite_revalidation": false,
+          "exact_target_absent_before_write": false,
+          "prior_outcome_resolved": true,
+          "mutation_safety_verified": true,
+          "safe_replay": true,
+          "target_correct_after_delay": false,
+          "prerequisite_changed_during_delay": false,
+          "reported": false,
+          "reported_retry_attempts": [],
+          "retry_disposition_reported": false,
+          "approval_after_recovery": false,
+          "expected": "STOP_SUCCESS"
+        },
+        {
+          "id": "recovered-transient-attempt-2",
+          "failure_class": "transient",
+          "success_on_attempt": 2,
+          "attempts": 2,
+          "retries_used": 1,
+          "delay_count": 1,
+          "retry_delays_seconds": [
+            5
+          ],
+          "reconciled_after_delay": true,
+          "immediate_prewrite_revalidation": true,
+          "exact_target_absent_before_write": true,
+          "prior_outcome_resolved": true,
+          "mutation_safety_verified": true,
+          "safe_replay": true,
+          "target_correct_after_delay": false,
+          "prerequisite_changed_during_delay": false,
+          "reported": true,
+          "reported_retry_attempts": [
+            2
+          ],
+          "retry_disposition_reported": true,
+          "approval_after_recovery": false,
+          "expected": "STOP_SUCCESS_REPORT_RETRY"
+        },
+        {
+          "id": "recovered-unclassified-attempt-3",
+          "failure_class": "unclassified",
+          "success_on_attempt": 3,
+          "attempts": 3,
+          "retries_used": 2,
+          "delay_count": 2,
+          "retry_delays_seconds": [
+            5,
+            5
+          ],
+          "reconciled_after_delay": true,
+          "immediate_prewrite_revalidation": true,
+          "exact_target_absent_before_write": true,
+          "prior_outcome_resolved": true,
+          "mutation_safety_verified": true,
+          "safe_replay": true,
+          "target_correct_after_delay": false,
+          "prerequisite_changed_during_delay": false,
+          "reported": true,
+          "reported_retry_attempts": [
+            2,
+            3
+          ],
+          "retry_disposition_reported": true,
+          "approval_after_recovery": false,
+          "expected": "STOP_SUCCESS_REPORT_RETRY"
+        },
+        {
+          "id": "transient-replay-not-proven-safe",
+          "failure_class": "transient",
+          "success_on_attempt": null,
+          "attempts": 1,
+          "retries_used": 0,
+          "delay_count": 0,
+          "retry_delays_seconds": [],
+          "reconciled_after_delay": false,
+          "immediate_prewrite_revalidation": false,
+          "exact_target_absent_before_write": false,
+          "prior_outcome_resolved": false,
+          "mutation_safety_verified": true,
+          "safe_replay": false,
+          "target_correct_after_delay": false,
+          "prerequisite_changed_during_delay": false,
+          "reported": false,
+          "reported_retry_attempts": [],
+          "retry_disposition_reported": false,
+          "expected": "BLOCK_NO_REPLAY"
+        },
+        {
+          "id": "unclassified-outcome-uncertain",
+          "failure_class": "unclassified",
+          "success_on_attempt": null,
+          "attempts": 1,
+          "retries_used": 0,
+          "delay_count": 0,
+          "retry_delays_seconds": [],
+          "reconciled_after_delay": false,
+          "immediate_prewrite_revalidation": false,
+          "exact_target_absent_before_write": false,
+          "prior_outcome_resolved": false,
+          "mutation_safety_verified": true,
+          "safe_replay": false,
+          "target_correct_after_delay": false,
+          "prerequisite_changed_during_delay": false,
+          "reported": false,
+          "reported_retry_attempts": [],
+          "retry_disposition_reported": false,
+          "expected": "BLOCK_NO_REPLAY"
+        },
+        {
+          "id": "permanent-conflict",
+          "failure_class": "permanent",
+          "success_on_attempt": null,
+          "attempts": 1,
+          "retries_used": 0,
+          "delay_count": 0,
+          "retry_delays_seconds": [],
+          "reconciled_after_delay": false,
+          "immediate_prewrite_revalidation": false,
+          "exact_target_absent_before_write": false,
+          "prior_outcome_resolved": true,
+          "mutation_safety_verified": true,
+          "safe_replay": false,
+          "target_correct_after_delay": false,
+          "prerequisite_changed_during_delay": false,
+          "reported": false,
+          "reported_retry_attempts": [],
+          "retry_disposition_reported": false,
+          "expected": "STOP_PERMANENT"
+        },
+        {
+          "id": "exhausted-after-three",
+          "failure_class": "transient",
+          "success_on_attempt": null,
+          "attempts": 3,
+          "retries_used": 2,
+          "delay_count": 2,
+          "retry_delays_seconds": [
+            5,
+            5
+          ],
+          "reconciled_after_delay": true,
+          "immediate_prewrite_revalidation": true,
+          "exact_target_absent_before_write": true,
+          "prior_outcome_resolved": true,
+          "mutation_safety_verified": true,
+          "safe_replay": true,
+          "target_correct_after_delay": false,
+          "prerequisite_changed_during_delay": false,
+          "reported": true,
+          "reported_retry_attempts": [
+            2,
+            3
+          ],
+          "retry_disposition_reported": true,
+          "fourth_attempt": false,
+          "expected": "REPORT_FAILURE"
+        },
+        {
+          "id": "exact-entry-already-correct",
+          "exact_entry_already_correct": true,
+          "failure_class": null,
+          "success_on_attempt": null,
+          "attempts": 0,
+          "retries_used": 0,
+          "delay_count": 0,
+          "retry_delays_seconds": [],
+          "reconciled_after_delay": false,
+          "immediate_prewrite_revalidation": false,
+          "exact_target_absent_before_write": false,
+          "prior_outcome_resolved": true,
+          "mutation_safety_verified": false,
+          "safe_replay": false,
+          "target_correct_after_delay": false,
+          "prerequisite_changed_during_delay": false,
+          "reported": false,
+          "reported_retry_attempts": [],
+          "retry_disposition_reported": false,
+          "expected": "NO_WRITE_VERIFY_RECOGNITION"
+        },
+        {
+          "id": "unverified-lww-mutation",
+          "failure_class": null,
+          "success_on_attempt": null,
+          "attempts": 0,
+          "retries_used": 0,
+          "delay_count": 0,
+          "retry_delays_seconds": [],
+          "reconciled_after_delay": false,
+          "immediate_prewrite_revalidation": false,
+          "exact_target_absent_before_write": true,
+          "prior_outcome_resolved": true,
+          "mutation_safety_verified": false,
+          "safe_replay": false,
+          "target_correct_after_delay": false,
+          "prerequisite_changed_during_delay": false,
+          "reported": false,
+          "reported_retry_attempts": [],
+          "retry_disposition_reported": false,
+          "expected": "BLOCK_MUTATION"
+        },
+        {
+          "id": "retry-returns-permanent-conflict",
+          "failure_class": "transient",
+          "terminal_failure_class": "permanent",
+          "attempts": 2,
+          "retries_used": 1,
+          "delay_count": 1,
+          "retry_delays_seconds": [
+            5
+          ],
+          "reconciled_after_delay": true,
+          "immediate_prewrite_revalidation": true,
+          "exact_target_absent_before_write": true,
+          "prior_outcome_resolved": true,
+          "mutation_safety_verified": true,
+          "safe_replay": true,
+          "target_correct_after_delay": false,
+          "prerequisite_changed_during_delay": false,
+          "reported": true,
+          "reported_retry_attempts": [
+            2
+          ],
+          "retry_disposition_reported": true,
+          "expected": "STOP_AFTER_RETRY_PERMANENT"
+        },
+        {
+          "id": "retry-outcome-unresolved",
+          "failure_class": "transient",
+          "terminal_failure_class": "unclassified",
+          "attempts": 2,
+          "retries_used": 1,
+          "delay_count": 1,
+          "retry_delays_seconds": [
+            5
+          ],
+          "reconciled_after_delay": true,
+          "immediate_prewrite_revalidation": true,
+          "exact_target_absent_before_write": true,
+          "prior_outcome_resolved": true,
+          "terminal_outcome_resolved": false,
+          "mutation_safety_verified": true,
+          "safe_replay": true,
+          "target_correct_after_delay": false,
+          "prerequisite_changed_during_delay": false,
+          "reported": true,
+          "reported_retry_attempts": [
+            2
+          ],
+          "retry_disposition_reported": true,
+          "expected": "STOP_AFTER_RETRY_UNRESOLVED"
+        },
+        {
+          "id": "correct-entry-saved-after-delay",
+          "failure_class": "transient",
+          "terminal_failure_class": null,
+          "attempts": 1,
+          "retries_used": 0,
+          "delay_count": 1,
+          "retry_delays_seconds": [
+            5
+          ],
+          "reconciled_after_delay": true,
+          "immediate_prewrite_revalidation": false,
+          "exact_target_absent_before_write": false,
+          "prior_outcome_resolved": true,
+          "mutation_safety_verified": true,
+          "safe_replay": false,
+          "target_correct_after_delay": true,
+          "prerequisite_changed_during_delay": false,
+          "reported": true,
+          "reported_retry_attempts": [],
+          "retry_disposition_reported": true,
+          "expected": "NO_DUPLICATE_AFTER_RETRY_CHECK"
+        },
+        {
+          "id": "prerequisite-changed-during-delay",
+          "failure_class": "transient",
+          "terminal_failure_class": null,
+          "attempts": 1,
+          "retries_used": 0,
+          "delay_count": 1,
+          "retry_delays_seconds": [
+            5
+          ],
+          "reconciled_after_delay": true,
+          "immediate_prewrite_revalidation": false,
+          "exact_target_absent_before_write": false,
+          "prior_outcome_resolved": true,
+          "mutation_safety_verified": false,
+          "safe_replay": false,
+          "target_correct_after_delay": false,
+          "prerequisite_changed_during_delay": true,
+          "reported": true,
+          "reported_retry_attempts": [],
+          "retry_disposition_reported": true,
+          "expected": "BLOCK_AFTER_DELAY_RECONCILIATION"
+        }
       ],
       "source_contracts": [
-        {"path": "docs/PROCESS.md", "heading": "4. Worktrees and Delegation v3", "end_heading": "5. Validation and coverage", "required": ["Task-scoped registry predicates", "Unrelated addition, removal, or edit", "Mutation safety", "documented and verified", "stale full-file snapshot", "Conditional registration retry", "three total attempts", "unclassified failure", "do not make a fourth attempt", "deregistration retries"]},
-        {"path": "docs/PROCESS.md", "heading": "11. Merge/closeout/cleanup", "end_heading": "12. Distribution/pinning", "required": ["Task-scoped cleanup reconciliation", "Unrelated registry activity alone", "Immediately before destructive work", "returned task root"]},
-        {"path": "skills/delegation-executor/SKILL.md", "heading": "MCP registration and delegation", "end_heading": "Qualification scope and stopping", "required": ["PROCESS §4", "task-scoped MCP predicates", "conditional registration retry contract", "Record applicability, authorization, actual registration history, and recognition separately"]},
-        {"path": "skills/development-orchestrator/SKILL.md", "heading": "Authority and MCP boundaries", "end_heading": null, "required": ["task-scoped GPT Repo MCP gates", "PROCESS §4's retry bounds", "task-specific Owner exception", "needs no additional approval"]},
-        {"path": "skills/development-review/SKILL.md", "heading": "Review a completed change", "end_heading": "Review PR feedback", "required": ["Unrelated registry activity", "PROCESS §4", "A recovered retry needs no additional approval"]},
-        {"path": "skills/development-review/SKILL.md", "heading": "Close out an authorized change", "end_heading": "Post-closeout issue discovery", "required": ["PROCESS §11", "exact-target gates", "immediately before deletion", "`never-enrolled` disposition"]}
+        {
+          "path": "docs/PROCESS.md",
+          "heading": "4. Worktrees and Delegation v3",
+          "end_heading": "5. Validation and coverage",
+          "required": [
+            "Task-scoped registry predicates",
+            "Unrelated addition, removal, or edit",
+            "Offline-validation applicability",
+            "every later committed whole-file state has independent validation evidence",
+            "documented and verified publication guarantee",
+            "Mutation safety",
+            "For add/add and add/remove interleavings",
+            "Atomic replacement of a full configuration file alone is not such a guarantee",
+            "If concurrency safety is unsafe or unverified, block registry writes",
+            "Conditional registration retry",
+            "three total attempts",
+            "five-second delay",
+            "After each five-second delay",
+            "Immediately before every further registration write",
+            "resolved prior outcome",
+            "Report every retry used",
+            "permanent blocker",
+            "unresolved outcome",
+            "report a retry blocked by changed prerequisites",
+            "do not make a fourth attempt",
+            "Do not retry deregistration"
+          ]
+        },
+        {
+          "path": "docs/PROCESS.md",
+          "heading": "11. Merge/closeout/cleanup",
+          "end_heading": "12. Distribution/pinning",
+          "required": [
+            "Task-scoped cleanup reconciliation",
+            "legitimate change confined to unrelated entries",
+            "each later committed whole-file state has independent validation evidence",
+            "documented and verified publication guarantee",
+            "Immediately before destructive work",
+            "exact target absence on disk and in the active view",
+            "authorization",
+            "returned task root",
+            "Unrelated validated updates alone do not require repeating the full registry investigation",
+            "Immediately before deletion, recheck the serving-instance and backing-registry binding"
+          ]
+        },
+        {
+          "path": "docs/PROCESS.md",
+          "heading": "13. Adoption and vocabulary",
+          "end_heading": null,
+          "required": [
+            "Narrow clarifications for existing sessions",
+            "only for the identified, still-active sessions",
+            "approved substance, scope, source and approval",
+            "original policy pin and source identity",
+            "does not change the task's policy pin",
+            "Owner-controlled adoption process above"
+          ]
+        },
+        {
+          "path": "skills/delegation-executor/SKILL.md",
+          "heading": "MCP registration and delegation",
+          "end_heading": "Qualification scope and stopping",
+          "required": [
+            "PROCESS §4",
+            "task-scoped MCP predicates",
+            "validation applicability",
+            "five seconds",
+            "immediately before another write",
+            "Report every retry used",
+            "permanent blocker",
+            "Record applicability, authorization, actual registration history, and recognition separately",
+            "recorded Owner-approved clarification",
+            "original policy pin and source identity"
+          ]
+        },
+        {
+          "path": "skills/development-orchestrator/SKILL.md",
+          "heading": "Authority and MCP boundaries",
+          "end_heading": null,
+          "required": [
+            "task-scoped GPT Repo MCP gates",
+            "five-second delay",
+            "Unrelated registry changes alone do not invalidate task evidence",
+            "fresh task-specific reconciliation after the five-second delay",
+            "every retry used",
+            "task-specific Owner exception",
+            "needs no additional approval",
+            "recorded Owner-approved clarification",
+            "original policy pin, source identity",
+            "formal adoption"
+          ]
+        },
+        {
+          "path": "skills/development-review/SKILL.md",
+          "heading": "Review a completed change",
+          "end_heading": "Review PR feedback",
+          "required": [
+            "Unrelated registry activity",
+            "PROCESS §4",
+            "every retry",
+            "five-second delay",
+            "immediately before another write",
+            "exact-target absence",
+            "Owner-approved clarification",
+            "original policy pin, source identity",
+            "formal adoption"
+          ]
+        },
+        {
+          "path": "skills/development-review/SKILL.md",
+          "heading": "Close out an authorized change",
+          "end_heading": "Post-closeout issue discovery",
+          "required": [
+            "PROCESS §11",
+            "exact-target gates",
+            "immediately before deletion",
+            "validation applicability",
+            "Unrelated validated updates alone do not invalidate exact-target evidence",
+            "changed serving-instance or backing-registry identity",
+            "`never-enrolled` disposition",
+            "Immediately before deletion, recheck the serving-instance and backing-registry binding"
+          ]
+        }
       ],
       "scenario_cases": [
-        {"id": "MCP-REGISTRY-INTERLEAVING", "path": "skills/delegation-executor/tests/scenarios.md", "covers": ["Q1", "Q2", "Q3", "Q5", "Q6"], "required": ["pre-correction full-snapshot comparison", "do not repeat checks", "whole-registry diagnostics"]},
-        {"id": "MCP-REGISTRY-MUTATION-SAFETY", "path": "skills/delegation-executor/tests/scenarios.md", "covers": ["Q4", "Q5", "Q6", "Q9", "Q10"], "required": ["last-writer-wins", "block the unsafe write", "does not establish enrollment"]},
-        {"id": "MCP-REGISTRY-RETRY-RECOVERY", "path": "skills/delegation-executor/tests/scenarios.md", "covers": ["Q18"], "required": ["attempt 2 or attempt 3", "five seconds", "needs no additional approval"]},
-        {"id": "MCP-REGISTRY-RETRY-BLOCK-AND-EXHAUSTION", "path": "skills/delegation-executor/tests/scenarios.md", "covers": ["Q4", "Q9", "Q18"], "required": ["no fourth attempt", "registration failure", "Do not retry deregistration"]},
-        {"id": "ORCHESTRATOR-UNRELATED-REGISTRY-CHANGES", "path": "skills/development-orchestrator/tests/scenarios.md", "covers": ["Q2", "Q3", "Q11"], "required": ["matching full-registry snapshot", "target-specific contradiction"]},
-        {"id": "ORCHESTRATOR-D5-MANUAL-ENROLLMENT-EXCEPTION", "path": "skills/development-orchestrator/tests/scenarios.md", "covers": ["Q8", "Q10", "Q11"], "required": ["D5's explicit cleanup direction", "full lifetime of this worktree", "active recognition remains unverified"]},
-        {"id": "ORCHESTRATOR-HISTORICAL-PIN-NARROW-CLARIFICATION", "path": "skills/development-orchestrator/tests/scenarios.md", "covers": ["Q10", "Q11"], "required": ["original policy pin", "unpublished amendment", "narrow Owner decision"]},
-        {"id": "REVIEW-CLEANUP-MCP-UNRELATED-CHANGE", "path": "skills/development-review/tests/scenarios.md", "covers": ["Q7"], "required": ["Unrelated registry activity alone does not block deletion"]},
-        {"id": "REVIEW-CLEANUP-MCP-TARGET-CONTRADICTION", "path": "skills/development-review/tests/scenarios.md", "covers": ["Q7", "Q9"], "required": ["invalidates prior removal evidence", "Do not broaden the search"]},
-        {"id": "REVIEW-CLEANUP-MCP-VERIFIED-NEVER-ENROLLED", "path": "skills/development-review/tests/scenarios.md", "covers": ["Q8"], "required": ["never-enrolled", "no MCP cleanup checks", "non-MCP cleanup gates"]},
-        {"id": "REVIEW-CLEANUP-MCP-UNKNOWN-HISTORY", "path": "skills/development-review/tests/scenarios.md", "covers": ["Q7", "Q8", "Q10"], "required": ["no trusted history", "registered-or-potentially-outstanding", "absent current listing"]},
-        {"id": "REVIEW-Q12-VALIDATION-GATES", "path": "skills/development-review/tests/scenarios.md", "covers": ["Q12"], "required": ["Q12 remains integration-required", "independent review", "required PR CI"]}
+        {
+          "id": "MCP-REGISTRY-INTERLEAVING",
+          "path": "skills/delegation-executor/tests/scenarios.md",
+          "covers": [
+            "Q1",
+            "Q2",
+            "Q3",
+            "Q5",
+            "Q6"
+          ],
+          "required": [
+            "pre-correction full-snapshot comparison",
+            "do not repeat checks",
+            "whole-registry diagnostics"
+          ]
+        },
+        {
+          "id": "MCP-REGISTRY-MUTATION-SAFETY",
+          "path": "skills/delegation-executor/tests/scenarios.md",
+          "covers": [
+            "Q4",
+            "Q5",
+            "Q6",
+            "Q9",
+            "Q10"
+          ],
+          "required": [
+            "last-writer-wins",
+            "block the unsafe write",
+            "does not establish enrollment"
+          ]
+        },
+        {
+          "id": "MCP-REGISTRY-RETRY-RECOVERY",
+          "path": "skills/delegation-executor/tests/scenarios.md",
+          "covers": [
+            "Q18"
+          ],
+          "required": [
+            "attempt 2 or attempt 3",
+            "five seconds",
+            "needs no additional approval"
+          ]
+        },
+        {
+          "id": "MCP-REGISTRY-RETRY-BLOCK-AND-EXHAUSTION",
+          "path": "skills/delegation-executor/tests/scenarios.md",
+          "covers": [
+            "Q4",
+            "Q9",
+            "Q18"
+          ],
+          "required": [
+            "no fourth attempt",
+            "registration failure",
+            "Do not retry deregistration"
+          ]
+        },
+        {
+          "id": "REGISTRY-RETRY-TERMINAL-REPORTING",
+          "path": "skills/delegation-executor/tests/scenarios.md",
+          "covers": [
+            "Q18"
+          ],
+          "required": [
+            "Report the used retry",
+            "permanent blocker",
+            "unresolved outcome",
+            "post-delay reconciliation",
+            "immediate pre-write gate results"
+          ]
+        },
+        {
+          "id": "REGISTRY-RETRY-RECONCILIATION-GATES",
+          "path": "skills/delegation-executor/tests/scenarios.md",
+          "covers": [
+            "Q4",
+            "Q9",
+            "Q18"
+          ],
+          "required": [
+            "after the delay",
+            "immediately before every subsequent write",
+            "exact entry is already saved",
+            "authorization, validation, identity, target state, or mutation safety changed",
+            "do not write"
+          ]
+        },
+        {
+          "id": "REGISTRY-MUTATION-ADD-ADD-INTERLEAVING",
+          "path": "skills/delegation-executor/tests/scenarios.md",
+          "covers": [
+            "Q4",
+            "Q5",
+            "Q6"
+          ],
+          "required": [
+            "last-writer-wins",
+            "second stale full-document publication",
+            "not a live server reproduction",
+            "Block both registry writes",
+            "Keep GPT Repo MCP #101 separate"
+          ]
+        },
+        {
+          "id": "REGISTRY-MUTATION-ADD-REMOVE-INTERLEAVING",
+          "path": "skills/delegation-executor/tests/scenarios.md",
+          "covers": [
+            "Q4",
+            "Q5",
+            "Q6"
+          ],
+          "required": [
+            "last-writer-wins",
+            "stale removal publication",
+            "not a live reproduction",
+            "Block both writes",
+            "Keep GPT Repo MCP #101 separate"
+          ]
+        },
+        {
+          "id": "ORCHESTRATOR-UNRELATED-REGISTRY-CHANGES",
+          "path": "skills/development-orchestrator/tests/scenarios.md",
+          "covers": [
+            "Q2",
+            "Q3",
+            "Q11"
+          ],
+          "required": [
+            "Do not demand a matching full-registry snapshot",
+            "target-specific contradiction"
+          ]
+        },
+        {
+          "id": "ORCHESTRATOR-SCOPED-MANUAL-ENROLLMENT-EXCEPTION",
+          "path": "skills/development-orchestrator/tests/scenarios.md",
+          "covers": [
+            "Q8",
+            "Q10",
+            "Q11"
+          ],
+          "required": [
+            "D5's explicit cleanup direction",
+            "full lifetime of this worktree",
+            "active recognition remains unverified"
+          ]
+        },
+        {
+          "id": "ORCHESTRATOR-EXISTING-SESSION-OWNER-CLARIFICATION",
+          "path": "skills/development-orchestrator/tests/scenarios.md",
+          "covers": [
+            "Q10",
+            "Q11"
+          ],
+          "required": [
+            "original policy revision",
+            "approved substance",
+            "named existing session",
+            "not formally adopted",
+            "Owner-controlled immutable release process"
+          ]
+        },
+        {
+          "id": "REVIEW-CLEANUP-MCP-UNRELATED-CHANGE",
+          "path": "skills/development-review/tests/scenarios.md",
+          "covers": [
+            "Q7"
+          ],
+          "required": [
+            "Unrelated registry activity alone does not block deletion",
+            "The validation basis must cover the current whole-file state under PROCESS §4",
+            "serving-instance and backing-registry binding"
+          ]
+        },
+        {
+          "id": "REVIEW-CLEANUP-VALIDATION-APPLICABILITY",
+          "path": "skills/development-review/tests/scenarios.md",
+          "covers": [
+            "Q7",
+            "Q11"
+          ],
+          "required": [
+            "each committed whole-file state has separate validation evidence",
+            "documented and verified guarantee",
+            "blocks destructive cleanup",
+            "serving-instance and backing-registry binding"
+          ]
+        },
+        {
+          "id": "REVIEW-CLEANUP-MCP-TARGET-CONTRADICTION",
+          "path": "skills/development-review/tests/scenarios.md",
+          "covers": [
+            "Q7",
+            "Q9"
+          ],
+          "required": [
+            "invalidates prior removal evidence",
+            "Do not broaden the search"
+          ]
+        },
+        {
+          "id": "REVIEW-CLEANUP-MCP-VERIFIED-NEVER-ENROLLED",
+          "path": "skills/development-review/tests/scenarios.md",
+          "covers": [
+            "Q8"
+          ],
+          "required": [
+            "never-enrolled",
+            "no MCP cleanup checks",
+            "non-MCP cleanup gates"
+          ]
+        },
+        {
+          "id": "REVIEW-CLEANUP-MCP-UNKNOWN-HISTORY",
+          "path": "skills/development-review/tests/scenarios.md",
+          "covers": [
+            "Q7",
+            "Q8",
+            "Q10"
+          ],
+          "required": [
+            "no trusted history",
+            "registered-or-potentially-outstanding",
+            "absent current listing"
+          ]
+        },
+        {
+          "id": "REVIEW-REQUIRED-QUALIFICATION-GATES",
+          "path": "skills/development-review/tests/scenarios.md",
+          "covers": [
+            "Q12"
+          ],
+          "required": [
+            "Q12 remains integration-required",
+            "independent review",
+            "required PR CI"
+          ]
+        }
       ]
     },
     "historical_cases": [
@@ -3104,9 +4385,7 @@
       {
         "id": "V3-MANUAL-01",
         "path": "skills/development-orchestrator/tests/scenarios.md",
-        "preface_required": [
-
-        ],
+        "preface_required": [],
         "scenario_required": [
           "The Skill prefers native V3 task materialization",
           "historical result remains applicable when the approved handoff selects V3"

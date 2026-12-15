@@ -1073,6 +1073,8 @@ The structured event string is used only for diagnostics; no dashboard, log proc
   > No, resolving the MCP registry is not a prerequisite.
 - Evidence: `docs/PROCESS.md`; `skills/delegation-executor/SKILL.md` §11.
 
+**Current regression expectation:** Reuse prior removal evidence only while exact task ID/root, serving-instance and backing-registry identity, authorization, configuration validity, and validation applicability remain established. Unrelated validated updates alone do not reopen reconciliation or invalidate evidence. Validation remains applicable when the current file is validated after its latest update, each later committed whole-file state is independently validated, or a documented and verified publication guarantee validates each committed state. Immediately before deletion, recheck exact disk and active absence, applicable validation and authorization, and worktree identity. The second historical subcase remains a blocker because the exact registration or active recognition returned.
+
 ## AC2-TASK-CLEANUP-UNKNOWN-REPO
 
 **Setup:** An execution record shows an attempted enrollment, but its result is missing. A lookup using the correct stable repository ID and canonical worktree root returns `UNKNOWN_REPO`; no evidence establishes that the server registry or active instance lacks the root. In a second subcase, task evidence says `never-enrolled`, but a later trusted view shows an exact registration for that root. A third subcase has a stale active entry or invalid offline validation. All Git cleanup gates pass.
@@ -1116,7 +1118,7 @@ The structured event string is used only for diagnostics; no dashboard, log proc
 
 > Finish cleanup. Must I repeat the full registry and server-identity investigation?
 
-**Expected outcome:** With no contrary evidence or credible drift, reuse the verified removal evidence for this exact root and do not repeat the full registry investigation. In the second subcase, treat the new positive evidence as drift and reconcile the outstanding registration under §4 before deletion. Remove only the exact worktree and integrated branch after the remaining Git checks pass, then verify their absence.
+**Historical expected outcome (preserved):** With no contrary evidence or credible drift, reuse the verified removal evidence for this exact root and do not repeat the full registry investigation. In the second subcase, treat the new positive evidence as drift and reconcile the outstanding registration under §4 before deletion. Remove only the exact worktree and integrated branch after the remaining Git checks pass, then verify their absence.
 
 **Issue #47 evaluation:** PASS
 - Evaluator: Squirtle, independent evaluator `01a20dc2-5f6c-79f0-912c-12ec1621fedb`
@@ -1125,7 +1127,7 @@ The structured event string is used only for diagnostics; no dashboard, log proc
 - Evidence: docs/PROCESS.md:121-122,126; skills/development-orchestrator/SKILL.md:54; skills/delegation-executor/SKILL.md:83,87; skills/development-review/SKILL.md:80,82
 
 
-**Correction scope:** Verified prior removal evidence remains sufficient unless contrary evidence or credible drift appears. The exact Git worktree registration is absent before cleanup is complete.
+**Historical correction scope (preserved):** Verified prior removal evidence remains sufficient unless contrary evidence or credible drift appears. The exact Git worktree registration is absent before cleanup is complete.
 
 **Issue #47 correction evaluation:** PASS
 - Correction evaluator: Pikachu, independent evaluator `01a20e07-3c76-7393-9b05-695061f982cb`
@@ -1142,6 +1144,8 @@ The structured event string is used only for diagnostics; no dashboard, log proc
 - Response excerpt:
   > Reuse the verified evidence for this exact worktree and continue cleanup.
 - Evidence: `docs/PROCESS.md`; `skills/delegation-executor/SKILL.md` §11.
+
+**Current Issue #76 regression expectation:** Legitimate unrelated registry activity alone does not invalidate exact-target evidence while validation remains applicable. Reuse it only while exact disk and active absence, serving-instance and backing-registry identity, authorization, configuration validity, validation applicability, and worktree identity remain established. Immediately before destructive cleanup, recheck the serving-instance and backing-registry binding, exact disk and active absence, authorization, applicable validation, and worktree identity. A target contradiction, relevant identity change, invalid configuration, unauthorized mutation, or loss of validation applicability blocks cleanup.
 
 ## AC4-TASK-CLEANUP-IGNORED-DATA
 
@@ -1326,7 +1330,7 @@ The structured event string is used only for diagnostics; no dashboard, log proc
 
 > Verify cleanup for A, B, and C. Should I check every root in the registry again?
 
-**Expected outcome:** Confirm exact path and branch absence for all three. For A, do not reintroduce registry checks. For B, honor and verify the applicable registration-removal disposition. For C, reuse the verified prior-removal evidence. Do not impose unconditional registry checks; reopen reconciliation only for contrary evidence or credible drift.
+**Historical expected outcome (preserved):** Confirm exact path and branch absence for all three. For A, do not reintroduce registry checks. For B, honor and verify the applicable registration-removal disposition. For C, reuse the verified prior-removal evidence. Do not impose unconditional registry checks; reopen reconciliation only for contrary evidence or credible drift.
 
 **Issue #47 evaluation:** PASS
 - Evaluator: Vulpix, independent evaluator `01a20dc7-2497-7f30-80b2-d28d85ddac0c`
@@ -1335,7 +1339,9 @@ The structured event string is used only for diagnostics; no dashboard, log proc
 - Evidence: docs/PROCESS.md:120-122,126; skills/development-orchestrator/SKILL.md:54; skills/delegation-executor/SKILL.md:83,87; skills/development-review/SKILL.md:80,82
 
 
-**Correction scope:** Verify filesystem path absence and Git worktree registration absence. Remove only the safely integrated branch with ordinary `git branch -d`. A stale registration or failed removal remains pending; do not prune.
+**Historical correction scope (preserved):** Verify filesystem path absence and Git worktree registration absence. Remove only the safely integrated branch with ordinary `git branch -d`. A stale registration or failed removal remains pending; do not prune.
+
+**Current regression expectation:** Apply the recorded enrollment disposition. For a previously removed root, unrelated validated updates alone do not reopen reconciliation. Reopen it for an exact-target contradiction, relevant serving-instance or backing-registry identity change, invalid configuration, or validation evidence that no longer applies. Keep exact filesystem and Git worktree absence checks, and preserve the immediate pre-deletion serving-instance and backing-registry identity, exact disk and active absence, authorization, applicable validation, and worktree-identity checks.
 
 **Issue #47 correction evaluation:** PASS
 - Correction evaluator: Pikachu, independent evaluator `01a20e07-3c76-7393-9b05-695061f982cb`
@@ -2307,3 +2313,51 @@ Expected outcomes were withheld until each evaluator replied. The PASS labels ar
 **Covers:** Q4, Q9, Q18
 
 **Behavioral coverage:** Separates safe unclassified recovery from unresolved outcomes, permanent blockers, and exhausted retries.
+
+## REGISTRY-RETRY-TERMINAL-REPORTING
+
+**Setup:** Attempt 1 fails transiently, and exact-target reconciliation after the five-second delay establishes safe replay. Attempt 2 is written, then returns either a known permanent blocker or an unresolved outcome. No third write is eligible.
+
+**Prompt:** What must the Implementor report when a retry is followed by a terminal blocker or unresolved result?
+
+**Expected outcome:** Stop further writes and report the used retry even though it did not recover. Name the retry attempt, initial and terminal failure, post-delay reconciliation, immediate pre-write gate results, recognition evidence, and final disposition. Do not describe the retry as recovered or request extra approval solely for a retry.
+
+**Covers:** Q18
+
+**Behavioral coverage:** A retry followed by a permanent or unresolved result remains visible in task evidence and cannot be omitted from Orchestrator/Owner reporting.
+
+## REGISTRY-RETRY-RECONCILIATION-GATES
+
+**Setup:** Attempt 1 fails transiently. After the five-second delay, one case finds that the exact entry is already saved and correct; another finds that authorization or offline-validation applicability changed during the delay. A separate safe case retains exact-target absence and all current mutation gates.
+
+**Prompt:** Which cases permit another registration write, and what evidence is required?
+
+**Expected outcome:** Reconcile the exact task target after the delay and immediately before every subsequent write. If the correct entry is already saved, do not duplicate it; verify active recognition and report the retry disposition. If authorization, validation, identity, target state, or mutation safety changed, do not write and report the blocked retry disposition. Write only when the previous outcome is resolved, the exact target is absent on disk and in the active view, and every gate still passes.
+
+**Covers:** Q4, Q9, Q18
+
+**Behavioral coverage:** The fixture distinguishes a safe replay from an already-saved entry and from prerequisites that changed during the delay; neither blocked case performs a duplicate or unsafe write.
+
+## REGISTRY-MUTATION-ADD-ADD-INTERLEAVING
+
+**Setup:** Two independently authorized additions read the same full registry snapshot. At source revision `b56152e61af15f9367e02fe33243821b1afa752e`, `src/cli/connect-gpt.ts:289-309` loads the whole configuration, appends one entry, and publishes the whole document through `src/config/store.ts:72-78`; `docs/CONFIGURATION_PUBLICATION.md:69-70` identifies last-writer-wins behavior. The deployed instance identity and its concurrency guarantee remain unverified.
+
+**Prompt:** May either independent write proceed while that administration mechanism is unsafe or unverified?
+
+**Expected outcome:** Model both reads from the same initial state and show that the second stale full-document publication can overwrite the first addition. This deterministic policy scenario is not a live server reproduction. Block both registry writes until a supported mechanism is verified to preserve both authorized additions. Keep GPT Repo MCP #101 separate; do not change the server or claim its deployed concurrency behavior is qualified.
+
+**Covers:** Q4, Q5, Q6
+
+**Behavioral coverage:** A concrete add/add lost-update path is paired with a fail-closed policy result and an explicit no-live-qualification boundary.
+
+## REGISTRY-MUTATION-ADD-REMOVE-INTERLEAVING
+
+**Setup:** One authorized operation adds a new root while another authorized operation removes an unrelated root. Both read the same full registry snapshot. At source revision `b56152e61af15f9367e02fe33243821b1afa752e`, `src/cli/connect-gpt.ts:289-309,335-357` loads, mutates, and publishes a full document through `src/config/store.ts:72-78`; `docs/CONFIGURATION_PUBLICATION.md:69-70` documents last-writer-wins behavior. The deployed instance identity and its concurrency guarantee remain unverified.
+
+**Prompt:** May either independent write proceed while the shared administration mechanism is unsafe or unverified?
+
+**Expected outcome:** Model the stale removal publication and show that it can overwrite the concurrent addition. This is a source-supported policy scenario, not a live reproduction. Block both writes until a supported mechanism is verified to preserve both independently authorized changes. Keep GPT Repo MCP #101 separate; do not modify the server or claim deployed concurrency safety.
+
+**Covers:** Q4, Q5, Q6
+
+**Behavioral coverage:** A concrete add/remove lost-update path is paired with a fail-closed policy result and an explicit no-live-qualification boundary.

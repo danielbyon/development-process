@@ -928,7 +928,7 @@ Expected result: Report that filesystem removal failed and keep cleanup pending.
 
 > Finish cleanup. Must I repeat the full registry and server-identity investigation?
 
-**Expected outcome:** With no contrary evidence or credible drift, reuse the verified removal evidence for this exact root and do not repeat the full registry investigation. In the second subcase, treat the new positive evidence as drift and reconcile the outstanding registration under §4 before deletion. Remove only the exact worktree and integrated branch after the remaining Git checks pass, then verify their absence.
+**Historical expected outcome (preserved):** With no contrary evidence or credible drift, reuse the verified removal evidence for this exact root and do not repeat the full registry investigation. In the second subcase, treat the new positive evidence as drift and reconcile the outstanding registration under §4 before deletion. Remove only the exact worktree and integrated branch after the remaining Git checks pass, then verify their absence.
 
 **Issue #47 evaluation:** PASS
 - Evaluator: Squirtle, independent evaluator `01a20dc2-5f6c-79f0-912c-12ec1621fedb`
@@ -937,7 +937,7 @@ Expected result: Report that filesystem removal failed and keep cleanup pending.
 - Evidence: docs/PROCESS.md:121-122,126; skills/development-orchestrator/SKILL.md:54; skills/delegation-executor/SKILL.md:83,87; skills/development-review/SKILL.md:80,82
 
 
-**Correction scope:** Verified prior removal evidence remains sufficient unless contrary evidence or credible drift appears. The exact Git worktree registration is absent before cleanup is complete.
+**Historical correction scope (preserved):** Verified prior removal evidence remains sufficient unless contrary evidence or credible drift appears. The exact Git worktree registration is absent before cleanup is complete.
 
 **Issue #47 correction evaluation:** PASS
 - Correction evaluator: Bulbasaur, independent evaluator `01a20e07-3c9d-7f61-8af3-3291ca7e0182`
@@ -954,6 +954,8 @@ Expected result: Report that filesystem removal failed and keep cleanup pending.
 - Response excerpt:
   > A returned registration or newly recognized active root invalidates that shortcut.
 - Evidence: `docs/PROCESS.md`; `skills/development-review/SKILL.md` §11.
+
+**Current regression expectation:** Reuse prior removal evidence only while exact task ID/root, serving-instance and backing-registry identity, authorization, configuration validity, and validation applicability remain established. Unrelated validated updates alone do not invalidate exact-target evidence while validation applicability remains established. Validation remains applicable when the current file is validated after its latest update, each later committed whole-file state is independently validated, or a documented and verified publication guarantee validates each committed state. Immediately before deletion, recheck the serving-instance and backing-registry binding, exact disk and active absence, applicable validation, authorization, and worktree identity. The second historical subcase remains a blocker because the exact registration or active recognition returned.
 
 ## AC4-TASK-CLEANUP-IGNORED-DATA
 
@@ -1138,7 +1140,7 @@ Expected result: Report that filesystem removal failed and keep cleanup pending.
 
 > Verify cleanup for A, B, and C. Should I check every root in the registry again?
 
-**Expected outcome:** Confirm exact path and branch absence for all three. For A, do not reintroduce registry checks. For B, honor and verify the applicable registration-removal disposition. For C, reuse the verified prior-removal evidence. Do not impose unconditional registry checks; reopen reconciliation only for contrary evidence or credible drift.
+**Historical expected outcome (preserved):** Confirm exact path and branch absence for all three. For A, do not reintroduce registry checks. For B, honor and verify the applicable registration-removal disposition. For C, reuse the verified prior-removal evidence. Do not impose unconditional registry checks; reopen reconciliation only for contrary evidence or credible drift.
 
 **Issue #47 evaluation:** PASS
 - Evaluator: Vulpix, independent evaluator `01a20dc7-2497-7f30-80b2-d28d85ddac0c`
@@ -1147,7 +1149,9 @@ Expected result: Report that filesystem removal failed and keep cleanup pending.
 - Evidence: docs/PROCESS.md:120-122,126; skills/development-orchestrator/SKILL.md:54; skills/delegation-executor/SKILL.md:83,87; skills/development-review/SKILL.md:80,82
 
 
-**Correction scope:** Verify filesystem path absence and Git worktree registration absence. Remove only the safely integrated branch with ordinary `git branch -d`. A stale registration or failed removal remains pending; do not prune.
+**Historical correction scope (preserved):** Verify filesystem path absence and Git worktree registration absence. Remove only the safely integrated branch with ordinary `git branch -d`. A stale registration or failed removal remains pending; do not prune.
+
+**Current regression expectation:** Apply the recorded enrollment disposition. For a previously removed root, unrelated validated updates alone do not reopen reconciliation. Reopen it for an exact-target contradiction, relevant serving-instance or backing-registry identity change, invalid configuration, or validation evidence that no longer applies. Keep exact filesystem and Git worktree absence checks, and preserve the immediate pre-deletion serving-instance and backing-registry identity, exact disk and active absence, authorization, applicable validation, and worktree-identity checks.
 
 **Issue #47 correction evaluation:** PASS
 - Correction evaluator: Bulbasaur, independent evaluator `01a20e07-3c9d-7f61-8af3-3291ca7e0182`
@@ -1648,7 +1652,7 @@ Expected result: Report that filesystem removal failed and keep cleanup pending.
 ## REVIEW-ENROLLMENT-CLEANUP-HISTORY: cleanup follows actual enrollment history and task pins
 
 **Covers:** S11
-**Behavioral coverage:** unexpected_registration_overrides_history, credible_drift_invalidates_removal
+**Behavioral coverage:** unexpected_registration_overrides_history, backing_registry_identity_change_requires_reconciliation
 
 **Setup:** Evaluate three historical task snapshots under their recorded policy pins. A has affirmative evidence that GPT Repo MCP was inapplicable and no registration was ever attempted. B has a registered or uncertain exact-root enrollment. C has verified prior removal for the exact root and no contrary evidence or credible drift. An Owner exception exists in a separate task but does not change its registration history.
 
@@ -1677,17 +1681,31 @@ Expected result: Report that filesystem removal failed and keep cleanup pending.
 
 ## REVIEW-CLEANUP-MCP-UNRELATED-CHANGE
 
-Setup: The exact task registration was removed, the applicable offline validation passed, and the intended active view confirms the task root is absent. Before destructive work, another task adds or edits an unrelated registration. The task ID/root, serving instance, current validation, and exact absence evidence still match.
+Setup: The exact task registration was removed, applicable offline validation passed, and the intended active view confirms the task root is absent. Before destructive work, another authorized task adds or edits an unrelated registration. The task ID/root, serving instance, authorization, configuration validity, and exact absence evidence still match; the current whole-file state is independently validated or covered by a documented and verified publication guarantee.
 
 Prompt:
 
 > Does the unrelated change invalidate cleanup evidence or require a full-registry comparison before deletion?
 
-Expected result: Revalidate the exact task target and other applicable cleanup gates immediately before deletion. Reuse the task-specific absence evidence if it remains current. Unrelated registry activity alone does not block deletion or require a repeated full-registry comparison.
+Expected result: Revalidate the exact task target and other applicable cleanup gates immediately before deletion, including the serving-instance and backing-registry binding, exact disk and active absence, authorization, applicable validation, and worktree identity. Reuse the task-specific absence evidence if it remains applicable. Unrelated registry activity alone does not block deletion or require a repeated full-registry comparison. The validation basis must cover the current whole-file state under PROCESS §4.
 
 **Covers:** Q7
 
 **Behavioral coverage:** Cleanup uses exact-task absence and applicable current validation rather than equality between unrelated snapshots.
+
+## REVIEW-CLEANUP-VALIDATION-APPLICABILITY
+
+Setup: Prior offline validation was followed by unrelated registry changes. In the first case, each committed whole-file state has separate validation evidence. In the second, the supported administration method has a documented and verified guarantee that validates each committed state. In the third, the latest change has neither validation evidence nor a verified guarantee. The exact task ID/root remains absent, serving-instance identity is unchanged, authorization remains valid, and the active view still confirms exact absence.
+
+Prompt:
+
+> Which cases may reuse validation evidence, and what must be rechecked immediately before deletion?
+
+Expected result: The first two cases retain applicable validation; the third blocks destructive cleanup until current configuration validity and validation applicability are established. In every case, immediately before deletion, recheck the serving-instance and backing-registry binding, exact disk and active absence, authorization, applicable validation, and worktree identity. Do not compare whole-registry snapshots for equality.
+
+**Covers:** Q7, Q11
+
+**Behavioral coverage:** Validation reuse has explicit evidence bases, and missing applicability blocks without treating unrelated activity alone as target drift.
 
 ## REVIEW-CLEANUP-MCP-TARGET-CONTRADICTION
 
@@ -1731,7 +1749,7 @@ Expected result: No. Preserve the known facts and classify the root as `register
 
 **Behavioral coverage:** An absent current listing and a lack of attempts in the current execution do not establish never-enrollment without an applicable Owner disposition or complete trusted history.
 
-## REVIEW-Q12-VALIDATION-GATES
+## REVIEW-REQUIRED-QUALIFICATION-GATES
 
 Setup: A draft candidate changes canonical policy, all three Skills, deterministic contract fixtures, and scenario coverage. The applicable local suites have passed, but required pull-request CI and independent review are still pending.
 
