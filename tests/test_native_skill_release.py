@@ -1,7 +1,10 @@
 """Exercise deterministic release preparation and fail-closed promotion guards."""
 from __future__ import annotations
 
+import base64
+import contextlib
 import importlib
+import io
 import json
 import os
 from pathlib import Path
@@ -15,6 +18,59 @@ from unittest.mock import Mock, patch
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 release = importlib.import_module("native_skill_release")
+
+
+def _native_attestation_evidence(
+    target_sha: str,
+    *,
+    repository: str = "owner/repo",
+    release_id: int = 71,
+    tag: str = "v1.2.3",
+    predicate_type: str = "https://in-toto.io/attestation/release/v0.2",
+) -> str:
+    purl = f"pkg:github/{repository}@{tag}"
+    release_id_field = "releaseId" if predicate_type.endswith("/v0.1") else "databaseId"
+    statement = {
+        "_type": "https://in-toto.io/Statement/v1",
+        "subject": [{"uri": purl, "digest": {"sha1": target_sha}}, {"name": "release-assets.zip", "digest": {"sha256": "b" * 64}}],
+        "predicateType": predicate_type,
+        "predicate": {
+            "ownerId": "123456",
+            "purl": purl,
+            release_id_field: str(release_id),
+            "repository": repository,
+            "repositoryId": "987654321",
+            "tag": tag,
+        },
+    }
+    payload = base64.b64encode(json.dumps(statement).encode()).decode()
+    return json.dumps({
+        "attestation": {
+            "bundle": {
+                "dsseEnvelope": {
+                    "payloadType": "application/vnd.in-toto+json",
+                    "payload": payload,
+                },
+            },
+        },
+        "verificationResult": {
+            "signature": {
+                "certificate": {
+                    "certificateIssuer": "CN=sigstore-intermediate,O=sigstore.dev",
+                    "subjectAlternativeName": (
+                        f"https://github.com/{repository}/.github/workflows/release.yml@refs/tags/{tag}"
+                    ),
+                    "issuer": "https://token.actions.githubusercontent.com",
+                },
+            },
+            "verifiedTimestamps": [{
+                "type": "Tlog",
+                "uri": "https://rekor.sigstore.dev",
+                "timestamp": "2026-12-14T12:00:00Z",
+            }],
+            "statement": statement,
+        },
+    })
 
 
 def git(root: Path, *args: str) -> str:
@@ -412,6 +468,483 @@ class AppCheckVisibilityTests(unittest.TestCase):
                 self.run.side_effect = [self.failure(404), self.listing(dict(proof, **{field: wrong}))]
                 with self.assertRaisesRegex(release.ReleaseError, "Invalid App publication"):
                     release._verify_publication_check(self.github, data, actor, False, created=True)
+
+
+@patch.dict(os.environ, {"GITHUB_TOKEN": "fixture"})
+class NativeAttestationVerificationTests(unittest.TestCase):
+    def setUp(self):
+        self.github = release.GitHub("owner/repo")
+        self.run = self.enterContext(patch.object(subprocess, "run"))
+        self.clock = self.enterContext(patch.object(release, "time"))
+        self.now = 100.0
+        self.clock.monotonic.side_effect = lambda: self.now
+        self.clock.sleep.side_effect = self.advance
+        self.tag = "v1.2.3"
+        self.release_id = 71
+        self.target_sha = "a" * 40
+        self.source_sha = "b" * 40
+
+    def advance(self, seconds):
+        self.now += seconds
+
+    def _result(self, returncode=0, stdout=None, stderr=""):
+        if stdout is None and returncode == 0:
+            stdout = _native_attestation_evidence(
+                self.target_sha, repository=self.github.repository,
+                release_id=self.release_id, tag=self.tag,
+            )
+        return subprocess.CompletedProcess(["gh"], returncode, stdout, stderr)
+
+    def _verify(self, *, retry=True, timeout_recovery="publish"):
+        return self.github.verify_native_attestation(
+            self.release_id, self.tag, self.target_sha, self.source_sha,
+            retry_availability=retry,
+            timeout_recovery=timeout_recovery if retry else None,
+            preparation_pr=2,
+            check_run_id=302,
+        )
+
+    def test_immediate_native_verification_succeeds_without_sleep(self):
+        self.run.return_value = self._result()
+
+        result = self._verify()
+
+        self.assertIn("gh release verify passed", result)
+        self.clock.sleep.assert_not_called()
+        command, kwargs = self.run.call_args
+        self.assertEqual(command[0], [
+            "gh", "release", "verify", self.tag, "--repo", "owner/repo", "--format", "json",
+        ])
+        self.assertEqual(kwargs["env"]["GH_TOKEN"], "fixture")
+        self.assertEqual(kwargs["timeout"], release.NATIVE_VERIFY_COMMAND_TIMEOUT)
+        self.assertFalse(kwargs["check"])
+
+    def test_exact_diagnostic_retries_then_succeeds_without_claiming_absence(self):
+        diagnostic = f"no attestations for tag {self.tag} (sha1:{self.target_sha})\n"
+        self.run.side_effect = [
+            self._result(1, "", diagnostic),
+            self._result(1, "", diagnostic),
+            self._result(),
+        ]
+        log = io.StringIO()
+
+        with contextlib.redirect_stderr(log):
+            result = self._verify()
+
+        self.assertIn("after 2 retry-eligible diagnostic(s)", result)
+        self.assertIn("does not establish the underlying cause", result)
+        self.assertEqual(log.getvalue().count("underlying cause is unknown"), 2)
+        self.assertEqual([call.args[0] for call in self.clock.sleep.call_args_list], [10, 10])
+        self.assertEqual([call.kwargs["timeout"] for call in self.run.call_args_list], [90, 90, 90])
+
+    def test_nonmatching_process_results_are_terminal_and_sanitized(self):
+        exact = f"no attestations for tag {self.tag} (sha1:{self.target_sha})\n"
+        cases = (
+            (2, "", exact),
+            (1, "unexpected stdout", exact),
+            (1, "", exact.replace(self.tag, "v9.9.9")),
+            (1, "", exact.replace(self.target_sha, "c" * 40)),
+            (1, "", exact + "extra\n"),
+            (1, "", "authorization failed: secret-token\n"),
+        )
+        for returncode, stdout, stderr in cases:
+            with self.subTest(returncode=returncode, stdout=stdout, stderr=stderr):
+                self.run.reset_mock()
+                self.run.return_value = self._result(returncode, stdout, stderr)
+                with self.assertRaisesRegex(release.ReleaseError, "did not match") as raised:
+                    self._verify()
+                self.assertNotIn("secret-token", str(raised.exception))
+                self.run.assert_called_once()
+                self.clock.sleep.assert_not_called()
+
+    def test_exact_diagnostic_at_independent_gate_does_not_retry(self):
+        diagnostic = f"no attestations for tag {self.tag} (sha1:{self.target_sha})\n"
+        self.run.return_value = self._result(1, "", diagnostic)
+
+        with self.assertRaisesRegex(release.ReleaseError, "single-attempt gate"):
+            self._verify(retry=False)
+
+        self.run.assert_called_once()
+        self.clock.sleep.assert_not_called()
+
+    def test_invalid_release_and_retry_route_identities_are_rejected_before_cli(self):
+        invalid_calls = (
+            lambda: self.github.verify_native_attestation(
+                0, self.tag, self.target_sha, self.source_sha,
+                retry_availability=True, timeout_recovery="publish",
+            ),
+            lambda: self._verify(timeout_recovery=None),
+            lambda: self.github.verify_native_attestation(
+                self.release_id, self.tag, self.target_sha, self.source_sha,
+                retry_availability=False, timeout_recovery="publish",
+            ),
+            lambda: self.github.verify_native_attestation(
+                self.release_id, self.tag, self.target_sha, self.source_sha,
+                retry_availability=True, timeout_recovery="reconcile",
+            ),
+        )
+        messages = (
+            "exact positive release ID",
+            "authorized recovery route",
+            "requires availability retries",
+            "exact preparation PR and Check Run IDs",
+        )
+        for call, message in zip(invalid_calls, messages, strict=True):
+            with self.subTest(message=message), self.assertRaisesRegex(release.ReleaseError, message):
+                call()
+        self.run.assert_not_called()
+
+    def test_success_evidence_must_bind_each_native_release_identity_field(self):
+        legacy_predicate = "https://in-toto.io/attestation/release/v0.1"
+        cases = (
+            ("missing repository", None, False, lambda statement: statement["predicate"].pop("repository")),
+            ("contradictory repository", None, False, lambda statement: statement["predicate"].update(repository="attacker/repo")),
+            ("missing v0.2 database ID", None, False, lambda statement: statement["predicate"].pop("databaseId")),
+            ("contradictory v0.2 database ID", None, False, lambda statement: statement["predicate"].update(databaseId=str(self.release_id + 1))),
+            ("missing current v0.1 database ID", legacy_predicate, True, lambda statement: statement["predicate"].pop("databaseId")),
+            ("contradictory current v0.1 database ID", legacy_predicate, True, lambda statement: statement["predicate"].update(databaseId=str(self.release_id + 1))),
+            ("missing legacy v0.1 release ID", legacy_predicate, False, lambda statement: statement["predicate"].pop("releaseId")),
+            ("contradictory legacy v0.1 release ID", legacy_predicate, False, lambda statement: statement["predicate"].update(releaseId=str(self.release_id + 1))),
+            ("missing final tag", None, False, lambda statement: statement["predicate"].pop("tag")),
+            ("contradictory final tag", None, False, lambda statement: statement["predicate"].update(tag="v9.9.9")),
+            ("missing PURL", None, False, lambda statement: statement["predicate"].pop("purl")),
+            ("contradictory PURL", None, False, lambda statement: statement["predicate"].update(purl="pkg:github/attacker/repo@v9.9.9")),
+            ("missing release-tag subject URI", None, False, lambda statement: statement["subject"][0].pop("uri")),
+            ("contradictory release-tag subject URI", None, False, lambda statement: statement["subject"][0].update(uri="pkg:github/attacker/repo@v9.9.9")),
+            ("missing target digest", None, False, lambda statement: statement["subject"][0]["digest"].pop("sha1")),
+            ("truncated target digest", None, False, lambda statement: statement["subject"][0]["digest"].update(sha1=self.target_sha[:-1])),
+            ("contradictory target digest", None, False, lambda statement: statement["subject"][0]["digest"].update(sha1="0" * 40 if self.target_sha != "0" * 40 else "1" * 40)),
+        )
+        for case, predicate_type, current_schema, corrupt in cases:
+            with self.subTest(case=case):
+                fixture_options = {} if predicate_type is None else {"predicate_type": predicate_type}
+                evidence = _native_attestation_evidence(
+                    self.target_sha, repository=self.github.repository,
+                    release_id=self.release_id, tag=self.tag,
+                    **fixture_options,
+                )
+                output = json.loads(evidence)
+                envelope = output["attestation"]["bundle"]["dsseEnvelope"]
+                statement = json.loads(base64.b64decode(envelope["payload"]))
+                if current_schema:
+                    repository_id = str(self.release_id + 1000)
+                    statement["predicate"].update(
+                        ownerId="398027", repositoryId=repository_id,
+                        releaseId=repository_id, databaseId=str(self.release_id),
+                    )
+                corrupt(statement)
+                envelope["payload"] = base64.b64encode(json.dumps(statement).encode("utf-8")).decode("ascii")
+                self.run.return_value = self._result(0, json.dumps(output), "")
+                with self.assertRaises(release.ReleaseError):
+                    self._verify()
+                self.run.assert_called_once()
+                self.clock.sleep.assert_not_called()
+                self.run.reset_mock()
+
+    def test_unsupported_predicate_type_cannot_supply_release_identity(self):
+        output = json.loads(self._result().stdout)
+        envelope = output["attestation"]["bundle"]["dsseEnvelope"]
+        statement = json.loads(base64.b64decode(envelope["payload"]))
+        statement["predicateType"] = "https://attacker.invalid/attestation/release/v99"
+        statement["predicate"]["databaseId"] = str(self.release_id)
+        envelope["payload"] = base64.b64encode(json.dumps(statement).encode()).decode()
+        self.run.return_value = self._result(0, json.dumps(output), "")
+
+        with self.assertRaisesRegex(release.ReleaseError, "contradictory evidence"):
+            self._verify()
+
+        self.run.assert_called_once()
+        self.clock.sleep.assert_not_called()
+
+
+
+    def test_native_release_tag_and_asset_subjects_are_accepted(self):
+        predicate_type = "https://in-toto.io/attestation/release/v0.1"
+        evidence = _native_attestation_evidence(
+            self.target_sha, repository=self.github.repository,
+            release_id=self.release_id, tag=self.tag,
+            predicate_type=predicate_type,
+        )
+        output = json.loads(evidence)
+        statement = json.loads(base64.b64decode(
+            output["attestation"]["bundle"]["dsseEnvelope"]["payload"],
+        ))
+        repository_id = str(self.release_id + 1000)
+        statement["predicate"].update(
+            ownerId="398027", repositoryId=repository_id,
+            releaseId=repository_id, databaseId=str(self.release_id),
+        )
+        subjects = statement["subject"]
+        self.assertEqual(len(subjects), 2)
+        self.assertEqual(set(subjects[0]), {"uri", "digest"})
+        self.assertEqual(set(subjects[1]), {"name", "digest"})
+        self.assertEqual(subjects[0]["uri"], f"pkg:github/{self.github.repository}@{self.tag}")
+        self.assertEqual(subjects[0]["digest"]["sha1"], self.target_sha)
+        envelope = output["attestation"]["bundle"]["dsseEnvelope"]
+        envelope["payload"] = base64.b64encode(json.dumps(statement).encode("utf-8")).decode("ascii")
+        self.run.return_value = self._result(0, json.dumps(output), "")
+        self.assertIn("gh release verify passed", self._verify())
+        self.run.assert_called_once()
+
+
+    def test_timestamp_parser_overflow_and_os_errors_fail_closed(self):
+        for exception_type in (TypeError, OverflowError, OSError):
+            with self.subTest(exception=exception_type.__name__):
+                self.run.return_value = self._result()
+
+                def fail_parse(_value):
+                    raise exception_type("sensitive malformed timestamp")
+
+                parser = type("TimestampParser", (), {"fromisoformat": staticmethod(fail_parse)})
+                with patch.object(release, "datetime", parser):
+                    with self.assertRaisesRegex(release.ReleaseError, "malformed or incomplete evidence") as raised:
+                        self._verify()
+                self.assertNotIn("sensitive malformed timestamp", str(raised.exception))
+                self.run.assert_called_once()
+                self.clock.sleep.assert_not_called()
+                self.run.reset_mock()
+
+
+
+
+    def test_bundle_payload_and_native_result_statement_each_bind_identity(self):
+        output = json.loads(self._result().stdout)
+        payload = output["attestation"]["bundle"]["dsseEnvelope"]["payload"]
+        statement = json.loads(base64.b64decode(payload))
+        statement["predicate"]["repository"] = "other/repo"
+        output["verificationResult"]["statement"] = statement
+        self.run.return_value = self._result(0, json.dumps(output), "")
+        with self.assertRaisesRegex(release.ReleaseError, "expected release identity"):
+            self._verify()
+
+        output = json.loads(self._result().stdout)
+        envelope = output["attestation"]["bundle"]["dsseEnvelope"]
+        statement = json.loads(base64.b64decode(envelope["payload"]))
+        statement["predicate"]["databaseId"] = "72"
+        envelope["payload"] = base64.b64encode(json.dumps(statement).encode()).decode()
+        self.run.return_value = self._result(0, json.dumps(output), "")
+        with self.assertRaisesRegex(release.ReleaseError, "expected release identity"):
+            self._verify()
+
+    def test_success_requires_native_signature_and_timestamp_evidence(self):
+        for failure in (
+            "missing signature", "missing certificate",
+            "missing verified timestamps", "empty verified timestamps",
+        ):
+            with self.subTest(failure=failure):
+                output = json.loads(self._result().stdout)
+                verification = output["verificationResult"]
+                if failure == "missing signature":
+                    verification.pop("signature")
+                elif failure == "missing certificate":
+                    verification["signature"].pop("certificate")
+                elif failure == "missing verified timestamps":
+                    verification.pop("verifiedTimestamps")
+                else:
+                    verification["verifiedTimestamps"] = []
+                self.run.return_value = self._result(0, json.dumps(output), "")
+                with self.assertRaisesRegex(release.ReleaseError, "malformed or incomplete evidence"):
+                    self._verify()
+                self.run.assert_called_once()
+                self.clock.sleep.assert_not_called()
+                self.run.reset_mock()
+
+    def test_malformed_native_certificate_and_timestamp_evidence_fails_closed(self):
+        malformed = {
+            "certificate placeholder": lambda output: output["verificationResult"]["signature"].update(
+                certificate={"placeholder": True}),
+            "certificate issuer has wrong type": lambda output: output["verificationResult"]["signature"][
+                "certificate"].update(certificateIssuer=None),
+            "certificate SAN has wrong shape": lambda output: output["verificationResult"]["signature"][
+                "certificate"].update(subjectAlternativeName={"value": "https://example.invalid"}),
+            "certificate SAN is empty": lambda output: output["verificationResult"]["signature"][
+                "certificate"].update(subjectAlternativeName=" "),
+            "null timestamp": lambda output: output["verificationResult"]["verifiedTimestamps"].__setitem__(0, None),
+            "timestamp without fields": lambda output: output["verificationResult"]["verifiedTimestamps"].__setitem__(
+                0, {}),
+            "timestamp with invalid date": lambda output: output["verificationResult"]["verifiedTimestamps"][
+                0].update(timestamp="not a timestamp"),
+            "timestamp without timezone": lambda output: output["verificationResult"]["verifiedTimestamps"][
+                0].update(timestamp="2026-12-14T12:00:00"),
+        }
+        for case, corrupt in malformed.items():
+            with self.subTest(case=case):
+                output = json.loads(self._result().stdout)
+                corrupt(output)
+                self.run.return_value = self._result(0, json.dumps(output), "")
+                with self.assertRaisesRegex(release.ReleaseError, "malformed or incomplete evidence"):
+                    self._verify()
+                self.run.assert_called_once()
+                self.clock.sleep.assert_not_called()
+                self.run.reset_mock()
+
+    def test_legacy_release_predicate_binds_its_release_id_field(self):
+        evidence = _native_attestation_evidence(
+            self.target_sha, repository=self.github.repository,
+            release_id=self.release_id, tag=self.tag,
+            predicate_type="https://in-toto.io/attestation/release/v0.1",
+        )
+        self.run.return_value = self._result(0, evidence, "")
+        self.assertIn("gh release verify passed", self._verify())
+
+    def test_malformed_subprocess_json_text_fails_closed(self):
+        self.run.return_value = self._result(0, "not JSON", "")
+        with self.assertRaisesRegex(release.ReleaseError, "malformed or incomplete evidence"):
+            self._verify()
+        self.run.assert_called_once()
+        self.clock.sleep.assert_not_called()
+
+    def test_non_text_subprocess_output_fails_closed(self):
+        self.run.return_value = subprocess.CompletedProcess(["gh"], 0, object(), "")
+        with self.assertRaisesRegex(release.ReleaseError, "malformed or incomplete evidence"):
+            self._verify()
+        self.run.assert_called_once()
+        self.clock.sleep.assert_not_called()
+
+    def test_malformed_subprocess_text_decoding_fails_closed(self):
+        self.run.side_effect = UnicodeDecodeError("utf-8", b"\xff", 0, 1, "invalid start byte")
+        with self.assertRaisesRegex(release.ReleaseError, "malformed text output") as raised:
+            self._verify()
+        self.assertNotIn("invalid start byte", str(raised.exception))
+        self.run.assert_called_once()
+        self.clock.sleep.assert_not_called()
+
+    def test_malformed_decoded_attestation_payload_fails_closed(self):
+        output = json.loads(self._result().stdout)
+        envelope = output["attestation"]["bundle"]["dsseEnvelope"]
+        envelope["payload"] = base64.b64encode(b"\xff").decode()
+        self.run.return_value = self._result(0, json.dumps(output), "")
+        with self.assertRaisesRegex(release.ReleaseError, "malformed or incomplete evidence"):
+            self._verify()
+        self.run.assert_called_once()
+        self.clock.sleep.assert_not_called()
+
+    def test_non_object_decoded_attestation_payload_fails_closed(self):
+        output = json.loads(self._result().stdout)
+        envelope = output["attestation"]["bundle"]["dsseEnvelope"]
+        envelope["payload"] = base64.b64encode(b"[]").decode()
+        self.run.return_value = self._result(0, json.dumps(output), "")
+
+        with self.assertRaisesRegex(release.ReleaseError, "malformed or incomplete evidence"):
+            self._verify()
+
+        self.run.assert_called_once()
+        self.clock.sleep.assert_not_called()
+
+    def test_malformed_base64_attestation_payload_fails_closed(self):
+        output = json.loads(self._result().stdout)
+        envelope = output["attestation"]["bundle"]["dsseEnvelope"]
+        envelope["payload"] = "%%%"
+        self.run.return_value = self._result(0, json.dumps(output), "")
+        with self.assertRaisesRegex(release.ReleaseError, "malformed or incomplete evidence"):
+            self._verify()
+        self.run.assert_called_once()
+        self.clock.sleep.assert_not_called()
+
+    def test_success_return_after_deadline_is_rejected_before_evidence_processing(self):
+        def late_success(*args, **kwargs):
+            self.now = 400.0
+            return self._result()
+
+        self.run.side_effect = late_success
+        with patch.object(
+            release.GitHub, "_validate_native_attestation_evidence",
+        ) as validate, self.assertRaisesRegex(release.ReleaseError, "five-minute availability budget"):
+            self._verify()
+        validate.assert_not_called()
+        self.run.assert_called_once()
+
+    def test_deadline_exhausted_during_evidence_processing_rejects_success(self):
+        def process_evidence(*args):
+            self.advance(200)
+
+        self.run.return_value = self._result()
+        with patch.object(
+            release.GitHub, "_validate_native_attestation_evidence", side_effect=process_evidence,
+        ) as validate:
+            def respond(command, **kwargs):
+                self.advance(199)
+                return self._result()
+
+            self.run.side_effect = respond
+            with self.assertRaisesRegex(release.ReleaseError, "five-minute availability budget"):
+                self._verify()
+        validate.assert_called_once()
+        self.run.assert_called_once()
+
+    def test_retry_sleep_uses_deadline_remaining_after_diagnostic_logging(self):
+        diagnostic = f"no attestations for tag {self.tag} (sha1:{self.target_sha})\n"
+        self.run.return_value = self._result(1, "", diagnostic)
+
+        def slow_log(*args, **kwargs):
+            self.advance(295)
+
+        with patch("builtins.print", side_effect=slow_log):
+            with self.assertRaisesRegex(release.ReleaseError, "five-minute availability budget"):
+                self._verify()
+
+        self.assertEqual([call.args[0] for call in self.clock.sleep.call_args_list], [5])
+        self.assertEqual(self.now, 400.0)
+        self.run.assert_called_once()
+
+    def test_retry_stops_when_diagnostic_logging_exhausts_deadline(self):
+        diagnostic = f"no attestations for tag {self.tag} (sha1:{self.target_sha})\n"
+        self.run.return_value = self._result(1, "", diagnostic)
+
+        def slow_log(*args, **kwargs):
+            self.advance(300)
+
+        with patch("builtins.print", side_effect=slow_log):
+            with self.assertRaisesRegex(release.ReleaseError, "five-minute availability budget"):
+                self._verify()
+
+        self.clock.sleep.assert_not_called()
+        self.assertEqual(self.now, 400.0)
+        self.run.assert_called_once()
+
+    def test_subprocess_time_counts_toward_deadline_and_final_timeout_is_clamped(self):
+        diagnostic = f"no attestations for tag {self.tag} (sha1:{self.target_sha})\n"
+        durations = [80, 80, 70, 40]
+
+        def respond(command, *, timeout, **kwargs):
+            duration = durations[self.run.call_count - 1]
+            if duration >= timeout:
+                self.advance(timeout)
+                raise subprocess.TimeoutExpired(command, timeout)
+            self.advance(duration)
+            return self._result(1, "", diagnostic)
+
+        self.run.side_effect = respond
+
+        with self.assertRaisesRegex(release.ReleaseError, "five-minute availability budget"):
+            self._verify()
+
+        self.assertEqual([call.kwargs["timeout"] for call in self.run.call_args_list], [90, 90, 90, 40])
+        self.assertEqual([call.args[0] for call in self.clock.sleep.call_args_list], [10, 10, 10])
+        self.assertEqual(self.now, 400.0)
+        self.assertEqual(self.run.call_count, 4)
+
+    def test_subprocess_timeout_before_deadline_is_terminal(self):
+        def timed_out(command, *, timeout, **kwargs):
+            self.advance(timeout)
+            raise subprocess.TimeoutExpired(command, timeout)
+
+        self.run.side_effect = timed_out
+
+        with self.assertRaisesRegex(release.ReleaseError, "90-second command timeout"):
+            self._verify()
+
+        self.run.assert_called_once()
+        self.clock.sleep.assert_not_called()
+
+    def test_invalid_tag_or_target_is_rejected_before_native_command(self):
+        for tag, target in (("v1.2.3-rc.1", self.target_sha), (self.tag, "a" * 39)):
+            with self.subTest(tag=tag, target=target), self.assertRaises(release.ReleaseError):
+                self.github.verify_native_attestation(
+                    self.release_id, tag, target, self.source_sha,
+                    retry_availability=True, timeout_recovery="publish",
+                )
+        self.run.assert_not_called()
 
 
 @patch.dict(os.environ, {"GITHUB_TOKEN": "fixture"})
@@ -835,6 +1368,8 @@ class WorkflowBoundaryTests(unittest.TestCase):
         self.assertEqual(workflow["concurrency"]["queue"], "max")
         self.assertEqual(workflow["permissions"], {})
         jobs = workflow["jobs"]
+        self.assertEqual(jobs["authorize"]["timeout-minutes"], 10)
+        self.assertEqual(jobs["operate"]["timeout-minutes"], 55)
         self.assertEqual(jobs["operate"]["environment"], "release-administration")
         self.assertEqual(jobs["operate"]["permissions"]["contents"], "write")
         self.assertEqual(jobs["operate"]["permissions"]["pull-requests"], "read")
@@ -1154,6 +1689,9 @@ class ControlledGitHub(release.GitHub):
         self.root = root
         self.git = release.GitRepository(root)
         self.prs, self.releases, self.native, self.checks = {}, {}, {}, {}
+        self.attestation_retry_modes = []
+        self.attestation_recovery_modes = []
+        self._attestation_release_id = None
         self.permissions = {"administration": "read", "checks": "write",
                             "pull_requests": "write", "metadata": "read"}
         self.owner = {"id": release.OWNER_ID}
@@ -1242,11 +1780,36 @@ class ControlledGitHub(release.GitHub):
 
     def command(self, *args, token="app", **kwargs):
         assert token == "github"
-        if args[:2] == ("release", "verify"):
-            assert args[-2:] == ("--format", "json")
-            return '{"verified": true}'
         assert args[:2] == ("pr", "checks")
         return json.dumps(self.checks[int(args[2])])
+
+    def _command_result(self, *args, token, timeout, check):
+        assert token == "github"
+        assert args == (
+            "release", "verify", args[2], "--repo", self.repository, "--format", "json",
+        )
+        target_sha = self.git.resolve(args[2])
+        return subprocess.CompletedProcess(
+            ["gh", *args], 0,
+            _native_attestation_evidence(
+                target_sha, repository=self.repository,
+                release_id=self._attestation_release_id, tag=args[2],
+            ),
+            "",
+        )
+
+    def verify_native_attestation(
+        self, release_id, tag, target_sha, source_sha, *, retry_availability=False,
+        timeout_recovery=None, preparation_pr=None, check_run_id=None,
+    ):
+        self.attestation_retry_modes.append(retry_availability)
+        self.attestation_recovery_modes.append(timeout_recovery)
+        self._attestation_release_id = release_id
+        return super().verify_native_attestation(
+            release_id, tag, target_sha, source_sha,
+            retry_availability=retry_availability, timeout_recovery=timeout_recovery,
+            preparation_pr=preparation_pr, check_run_id=check_run_id,
+        )
 
     def api(self, path, *, method="GET", body=None, token="app", check=True):
         if self.read_only:
@@ -1381,7 +1944,18 @@ class LifecycleTests(unittest.TestCase):
 
     def test_new_app_checks_can_lag_without_repeating_any_write(self):
         api = self.hub.api
+        verify_command = self.hub._command_result
         posts, missed = [], []
+        diagnostics = []
+
+        def diagnostic_once(*args, **kwargs):
+            if args[:2] == ("release", "verify") and not diagnostics:
+                tag = args[2]
+                target_sha = self.hub.git.resolve(tag)
+                diagnostic = f"no attestations for tag {tag} (sha1:{target_sha})\n"
+                diagnostics.append(diagnostic)
+                return subprocess.CompletedProcess(["gh", *args], 1, "", diagnostic)
+            return verify_command(*args, **kwargs)
 
         def delayed(path, **kwargs):
             if path.endswith(("/check-runs/302", "/check-runs/402")) and path not in missed:
@@ -1396,13 +1970,82 @@ class LifecycleTests(unittest.TestCase):
                     return {"total_count": 0, "check_runs": []}
             return result
 
-        with patch.object(self.hub, "api", side_effect=delayed), patch.object(release.time, "sleep") as sleep:
+        with (patch.object(self.hub, "api", side_effect=delayed),
+              patch.object(self.hub, "_command_result", side_effect=diagnostic_once) as native_verify,
+              patch.object(release.time, "sleep") as sleep,
+              patch.object(self.hub, "publish", wraps=self.hub.publish) as publish,
+              contextlib.redirect_stderr(io.StringIO())):
             result = self.controller.prepare("1.1.0", None, "publish")
         self.assertEqual(posts, [302, 402, 502])
         self.assertEqual(len(missed), 3)
-        sleep.assert_called_once_with(1)
+        self.assertEqual([call.args[0] for call in sleep.call_args_list], [10, 1])
+        self.assertEqual(len(diagnostics), 1)
+        self.assertEqual(native_verify.call_count, 4)
+        publish.assert_called_once()
         self.assertEqual(result["publication_actor"]["authorization_check"], 402)
         self.assertTrue(self.hub.prs[3]["merged_at"])
+        self.assertEqual(self.hub.attestation_retry_modes, [True, False, False])
+
+    def test_attestation_timeout_preserves_release_and_catalog_then_fresh_dispatch_recovers(self):
+        hub = self.hub
+        now = 100.0
+        diagnostic_tag = "v1.1.0"
+        catalog_before = (self.root / release.CATALOG).read_bytes()
+
+        def monotonic():
+            return now
+
+        def advance(seconds):
+            nonlocal now
+            now += seconds
+
+        def unavailable(*args, **kwargs):
+            tag = args[2]
+            target_sha = hub.git.resolve(tag)
+            diagnostic = f"no attestations for tag {tag} (sha1:{target_sha})\n"
+            return subprocess.CompletedProcess(["gh", *args], 1, "", diagnostic)
+
+        with (patch.object(release.time, "monotonic", side_effect=monotonic),
+              patch.object(release.time, "sleep", side_effect=advance),
+              patch.object(hub, "publish", wraps=hub.publish) as publish):
+            with (patch.object(hub, "_command_result", side_effect=unavailable) as native_calls,
+                  contextlib.redirect_stderr(io.StringIO())):
+                with self.assertRaisesRegex(
+                    release.ReleaseError, "five-minute availability budget",
+                ) as raised:
+                    self.controller.prepare("1.1.0", None, "publish")
+
+                published = next(item for item in hub.releases.values()
+                                 if item.get("tag_name") == diagnostic_tag)
+                record = release.parse_release_record(published["body"])
+                self.assertFalse(published["draft"])
+                self.assertTrue(published["immutable"])
+                self.assertIn("fresh Owner-authorized publish dispatch from trusted main", str(raised.exception))
+                self.assertIn(f"operation=publish, source_ref={record['source_sha']}", str(raised.exception))
+                self.assertIn("version=1.1.0", str(raised.exception))
+                self.assertNotIn("operation=reconcile", str(raised.exception))
+                self.assertNotIn("no attestations for tag", str(raised.exception))
+                self.assertEqual(native_calls.call_count, 30)
+                self.assertEqual(now, 400.0)
+                self.assertEqual(hub.attestation_retry_modes, [True])
+                self.assertEqual((self.root / release.CATALOG).read_bytes(), catalog_before)
+                self.assertFalse(any(
+                    pr.get("title") == "chore(catalog): promote v1.1.0"
+                    for pr in hub.prs.values()
+                ))
+
+            hub.start(45, "publish")
+            recovered = self.controller.prepare("1.1.0", record["source_sha"], "publish")
+
+        publish.assert_called_once()
+        self.assertEqual(recovered["publication_actor"]["route"], "promotion recovery")
+        self.assertEqual(hub.attestation_retry_modes, [True, True, False, False])
+        self.assertEqual(len([item for item in hub.releases.values()
+                              if item.get("tag_name") == diagnostic_tag]), 1)
+        self.assertEqual(
+            release._catalog_tag(json.loads((self.root / release.CATALOG).read_text())),
+            diagnostic_tag,
+        )
 
     def test_historical_merge_uses_existing_closeout_and_final_job(self):
         repo = "danielbyon/development-process"
@@ -1587,7 +2230,7 @@ class LifecycleTests(unittest.TestCase):
             with self.assertRaises(release.ReleaseError):
                 client.api("/installation/repositories")
             with self.assertRaises(release.ReleaseError):
-                client.verify_native_attestation("v1.0.0")
+                client.verify_native_attestation(1, "v1.0.0", "a" * 40, "b" * 40)
             runner.run.assert_not_called()
         with patch.dict(os.environ, APP_TOKEN="app-test", GITHUB_TOKEN="job-test"):
             for response in ("", "invalid", "[]"):
@@ -1596,7 +2239,7 @@ class LifecycleTests(unittest.TestCase):
                     client.release(1)
                 self.assertEqual(runner.run.call_args.kwargs["env"]["GH_TOKEN"], "job-test")
             with self.assertRaises(release.ReleaseError):
-                client.verify_native_attestation("v1.0.0")
+                client.verify_native_attestation(1, "v1.0.0", "a" * 40, "b" * 40)
             runner.run.return_value = subprocess.CompletedProcess([], 0, "null", "")
             for call in (client.rulesets, client.list_releases, client.list_pull_requests,
                          lambda: client.resolve_tag("v1.0.0"),
@@ -1933,34 +2576,79 @@ class LifecycleTests(unittest.TestCase):
                     self.controller.verify_catalog_release("v1.1.0", draft["target_commitish"])
         hub.native = {"actions/runs/46": hub.native["actions/runs/46"]}
         args = (2, "v1.1.0", draft["target_commitish"], 2, 302)
+
+        now = 100.0
+
+        def monotonic():
+            return now
+
+        def advance(seconds):
+            nonlocal now
+            now += seconds
+
+        def unavailable(*command, **kwargs):
+            target_sha = hub.git.resolve(command[2])
+            diagnostic = f"no attestations for tag {command[2]} (sha1:{target_sha})\n"
+            return subprocess.CompletedProcess(["gh", *command], 1, "", diagnostic)
+
+        catalog_before = (self.root / release.CATALOG).read_bytes()
+        with (patch.object(release.time, "monotonic", side_effect=monotonic),
+              patch.object(release.time, "sleep", side_effect=advance),
+              patch.object(hub, "_command_result", side_effect=unavailable) as native_calls,
+              patch.object(hub, "publish", side_effect=AssertionError("Must not republish")),
+              contextlib.redirect_stderr(io.StringIO())):
+            with self.assertRaisesRegex(
+                release.ReleaseError, "five-minute availability budget",
+            ) as raised:
+                self.controller.reconcile_published(*args)
+
+        message = str(raised.exception)
+        self.assertIn("fresh Owner-authorized D17 reconcile dispatch from trusted main", message)
+        self.assertIn(
+            f"operation=reconcile, release_id=2, tag=v1.1.0, target_sha={draft['target_commitish']}, "
+            "preparation_pr=2, check_run_id=302",
+            message,
+        )
+        self.assertNotIn("operation=publish", message)
+        self.assertEqual(native_calls.call_count, 30)
+        self.assertEqual(now, 400.0)
+        self.assertEqual(hub.attestation_retry_modes[-1:], [True])
+        self.assertFalse(hub.releases[2]["draft"])
+        self.assertTrue(hub.releases[2]["immutable"])
+        self.assertEqual((self.root / release.CATALOG).read_bytes(), catalog_before)
+        self.assertFalse(any(pr.get("title") == "chore(catalog): promote v1.1.0"
+                             for pr in hub.prs.values()))
+
+        hub.start(47, "reconcile")
         with patch.object(hub, "merge_pull_request", side_effect=release.ReleaseError("interrupted")):
             with self.assertRaisesRegex(release.ReleaseError, "interrupted"):
                 self.controller.reconcile_published(*args)
         self.assertEqual(hub.prs[3]["state"], "open")
         original_head = hub.prs[3]["head"]["sha"]
-        hub.start(47, "reconcile")
-        for number in (46, 47):
+        hub.start(48, "reconcile")
+        for number in (47, 48):
             with patch.dict(hub.native[f"actions/runs/{number}"], display_title="wrong preparation"):
                 with self.assertRaisesRegex(release.ReleaseError, "controller identity"):
                     self.controller.reconcile_published(*args)
         self.assertEqual(hub.prs[3]["state"], "open")
         result = self.controller.reconcile_published(*args)
         self.assertEqual(result["promotion"], "PASS")
+        self.assertEqual(hub.attestation_retry_modes[-2:], [True, False])
         self.assertEqual(len(hub.prs), 3)
         sealed = json.loads(hub.prs[3]["body"].split(release.PROMOTION_MARKER)[-1])
         self.assertEqual(sealed["head"], original_head)
-        self.assertEqual(sealed["catalog_dispatch"]["run_id"], "46")
-        self.assertEqual(sealed["publication"]["run_id"], "47")
+        self.assertEqual(sealed["catalog_dispatch"]["run_id"], "47")
+        self.assertEqual(sealed["publication"]["run_id"], "48")
         with patch.dict(sealed["catalog_dispatch"], preparation_check=999):
             with self.assertRaisesRegex(release.ReleaseError, "recovery conflicts"):
                 release._publication_evidence(hub, sealed)
-        run = hub.native["actions/runs/46"]
+        run = hub.native["actions/runs/47"]
         with patch.dict(hub.native):
-            del hub.native["actions/runs/47"]
+            del hub.native["actions/runs/48"]
             with patch.dict(run, triggering_actor={"id": 1}), self.assertRaises(release.ReleaseError):
                 release._publication_evidence(hub, sealed)
-            del hub.native["actions/runs/46"]
-            release._publication_evidence(hub, sealed)
+        del hub.native["actions/runs/47"]
+        release._publication_evidence(hub, sealed)
         for change in ({"display_title": run["display_title"] + "0"}, {"run_attempt": 2},
                        {"actor": {"id": 1}}, {"triggering_actor": {"id": 1}}):
             with patch.dict(run, change), self.assertRaises(release.ReleaseError):
@@ -2010,6 +2698,7 @@ class LifecycleTests(unittest.TestCase):
             with patch.dict(hub.native["actions/runs/46"], change), self.assertRaises(release.ReleaseError):
                 self.controller.handle_release_event("46")
         self.assertEqual(self.controller.handle_release_event("46")["promotion"], "PASS")
+        self.assertEqual(hub.attestation_retry_modes[-3:], [True, False, False])
         for key, change in (("actions/runs/46", {"triggering_actor": {"id": 1}}),
                             ("actions/runs/46", {"conclusion": "failure"}),
                             ("actions/runs/47", {"event": "push"})):
