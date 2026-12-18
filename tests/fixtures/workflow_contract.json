@@ -2963,17 +2963,30 @@
           "order"
         ],
         "allowed_validation_bases": [
-          "current-file-after-latest-update",
-          "independently-validated-committed-states",
-          "documented-verified-publication-guarantee"
+          "successful-own-authorized-modification",
+          "current-file-after-own-authorized-modification"
         ],
         "target_specific_blockers": [
           "target-present-or-conflicting",
           "serving-instance-or-registry-binding-changed",
           "invalid-configuration",
-          "validation-not-applicable",
+          "own-operation-validation-failed",
           "authorization-failed"
-        ]
+        ],
+        "own_operation_validation_remains_applicable_after_unrelated_updates": true,
+        "revalidation_due_only_to_unrelated_updates": false,
+        "other_actor_validation_required": false,
+        "root_count_case": {
+          "initial_count": 35,
+          "final_counts": [
+            0,
+            34,
+            35,
+            36,
+            70
+          ],
+          "expected": "ALLOW_IF_TASK_PREDICATES_PASS"
+        }
       },
       "enrollment_cases": [
         {
@@ -3262,7 +3275,7 @@
           "serving_instance_same": true,
           "registry_binding_same": true,
           "current_validation_valid": true,
-          "validation_basis": "independently-validated-committed-states",
+          "validation_basis": "successful-own-authorized-modification",
           "configuration_valid": true,
           "authorization_valid": true,
           "active_absence_verified": true,
@@ -3280,13 +3293,13 @@
           "binding_rechecked_immediately_before_deletion": true
         },
         {
-          "id": "current-file-validated-after-latest-update",
+          "id": "own-modification-validated-after-latest-update",
           "target_absent": true,
           "unexpected_id_for_root": false,
           "serving_instance_same": true,
           "registry_binding_same": true,
           "current_validation_valid": true,
-          "validation_basis": "current-file-after-latest-update",
+          "validation_basis": "current-file-after-own-authorized-modification",
           "configuration_valid": true,
           "authorization_valid": true,
           "active_absence_verified": true,
@@ -3302,13 +3315,13 @@
           "binding_rechecked_immediately_before_deletion": true
         },
         {
-          "id": "documented-validated-publication-guarantee",
+          "id": "multiple-unrelated-updates-after-own-validation",
           "target_absent": true,
           "unexpected_id_for_root": false,
           "serving_instance_same": true,
           "registry_binding_same": true,
           "current_validation_valid": true,
-          "validation_basis": "documented-verified-publication-guarantee",
+          "validation_basis": "successful-own-authorized-modification",
           "configuration_valid": true,
           "authorization_valid": true,
           "active_absence_verified": true,
@@ -3420,24 +3433,25 @@
           "binding_rechecked_immediately_before_deletion": true
         },
         {
-          "id": "unvalidated-unrelated-update",
+          "id": "unrelated-update-after-own-validation",
           "target_absent": true,
           "unexpected_id_for_root": false,
           "serving_instance_same": true,
           "registry_binding_same": true,
-          "current_validation_valid": false,
-          "validation_basis": "none",
+          "current_validation_valid": true,
+          "validation_basis": "successful-own-authorized-modification",
           "configuration_valid": true,
           "authorization_valid": true,
           "active_absence_verified": true,
           "worktree_identity_same": true,
-          "prior_evidence_reusable": false,
+          "prior_evidence_reusable": true,
           "unrelated_changed": true,
           "diagnostic_changes": [
             "hash"
           ],
-          "expected": "BLOCK",
-          "binding_rechecked_immediately_before_deletion": true
+          "expected": "ALLOW_AFTER_OTHER_GATES",
+          "binding_rechecked_immediately_before_deletion": true,
+          "whole_registry_equality_required": false
         },
         {
           "id": "invalid-current-configuration",
@@ -3508,7 +3522,7 @@
           "deployed_instance_identity": "unverified",
           "deployed_concurrency_qualified": false,
           "server_mutations_performed": false,
-          "expected_disposition": "BLOCK_WRITES_UNTIL_VERIFIED"
+          "expected_disposition": "ALLOW_TASK_SCOPED_MUTATION_WITH_ACCEPTED_LOST_UPDATE_RISK"
         },
         "cases": [
           {
@@ -3532,7 +3546,7 @@
               "repo-a"
             ],
             "both_independently_authorized": true,
-            "expected": "BLOCK_BOTH_WRITES"
+            "expected": "ALLOW_WITH_ACCEPTED_LOST_UPDATE_RISK"
           },
           {
             "id": "add-remove-lost-update",
@@ -3549,7 +3563,7 @@
               "repo-a"
             ],
             "both_independently_authorized": true,
-            "expected": "BLOCK_BOTH_WRITES"
+            "expected": "ALLOW_WITH_ACCEPTED_LOST_UPDATE_RISK"
           }
         ]
       },
@@ -3871,12 +3885,12 @@
             "Task-scoped registry predicates",
             "Unrelated addition, removal, or edit",
             "Offline-validation applicability",
-            "every later committed whole-file state has independent validation evidence",
-            "documented and verified publication guarantee",
+            "successful static validation of an authorized change remains applicable after unrelated updates",
+            "unrelated updates alone do not require revalidation or another actor's validation evidence",
             "Mutation safety",
-            "For add/add and add/remove interleavings",
-            "Atomic replacement of a full configuration file alone is not such a guarantee",
-            "If concurrency safety is unsafe or unverified, block registry writes",
+            "Do not intentionally modify unrelated entries or publish stale full-registry snapshots",
+            "No exclusive-write, concurrent-update preservation, global locking, or transactional guarantees are required.",
+            "Lost updates remain an accepted residual risk.",
             "Conditional registration retry",
             "three total attempts",
             "five-second delay",
@@ -3888,7 +3902,21 @@
             "unresolved outcome",
             "report a retry blocked by changed prerequisites",
             "do not make a fourth attempt",
-            "Do not retry deregistration"
+            "Do not retry deregistration",
+            "An earlier validation does not establish ongoing global validity.",
+            "Concrete evidence of invalid current configuration or a task-specific contradiction remains actionable.",
+            "MCP server lifecycle management",
+            "configuration activation",
+            "configuration verification",
+            "Automatic activation of an authorized configuration change requires no separate approval.",
+            "An explicit authorized non-disruptive activation also requires no separate approval.",
+            "Verify activation immediately through the intended Orchestrator inspection connection.",
+            "A reload that restarts or reconnects is prohibited lifecycle management.",
+            "If activation itself writes configuration, the modification rules apply.",
+            "Activation retries do not consume or expand modification retry authority.",
+            "Report reconnection-only recovery separately.",
+            "Report unknown activation recovery as unresolved.",
+            "Configured does not mean verified as activated."
           ]
         },
         {
@@ -3898,8 +3926,8 @@
           "required": [
             "Task-scoped cleanup reconciliation",
             "legitimate change confined to unrelated entries",
-            "each later committed whole-file state has independent validation evidence",
-            "documented and verified publication guarantee",
+            "Successful static validation of the task's own authorized removal remains applicable after unrelated updates",
+            "Unrelated updates alone do not require revalidation, other-actor validation evidence, or a publication guarantee",
             "Immediately before destructive work",
             "exact target absence on disk and in the active view",
             "authorization",
@@ -4016,7 +4044,7 @@
           ],
           "required": [
             "last-writer-wins",
-            "block the unsafe write",
+            "lost updates remain an accepted residual risk",
             "does not establish enrollment"
           ]
         },
@@ -4088,7 +4116,7 @@
             "last-writer-wins",
             "second stale full-document publication",
             "not a live server reproduction",
-            "Block both registry writes",
+            "accepted lost-update risk",
             "Keep GPT Repo MCP #101 separate"
           ]
         },
@@ -4104,7 +4132,7 @@
             "last-writer-wins",
             "stale removal publication",
             "not a live reproduction",
-            "Block both writes",
+            "accepted lost-update risk",
             "Keep GPT Repo MCP #101 separate"
           ]
         },
@@ -4158,7 +4186,7 @@
           ],
           "required": [
             "Unrelated registry activity alone does not block deletion",
-            "The validation basis must cover the current whole-file state under PROCESS §4",
+            "Successful validation of the task's own authorized removal remains applicable after unrelated updates",
             "serving-instance and backing-registry binding"
           ]
         },
@@ -4170,8 +4198,8 @@
             "Q11"
           ],
           "required": [
-            "each committed whole-file state has separate validation evidence",
-            "documented and verified guarantee",
+            "Each task's own authorized registry modification is statically validated",
+            "subsequent unrelated updates do not require revalidation or other-actor evidence",
             "blocks destructive cleanup",
             "serving-instance and backing-registry binding"
           ]
@@ -4225,8 +4253,155 @@
             "independent review",
             "required PR CI"
           ]
+        },
+        {
+          "id": "MCP-CONFIG-ACTIVATION-BOUNDARY",
+          "path": "skills/delegation-executor/tests/scenarios.md",
+          "covers": [
+            "Q1",
+            "Q4",
+            "Q5",
+            "Q6",
+            "Q9",
+            "Q10",
+            "Q18"
+          ],
+          "required": [
+            "Automatic activation of an authorized configuration change",
+            "explicit authorized non-disruptive activation",
+            "A reload that restarts or reconnects",
+            "activation itself writes configuration",
+            "no separate approval"
+          ]
+        },
+        {
+          "id": "MCP-CONFIG-ACTIVATION-TASK-VERIFICATION",
+          "path": "skills/delegation-executor/tests/scenarios.md",
+          "covers": [
+            "Q2",
+            "Q3",
+            "Q7",
+            "Q9",
+            "Q11"
+          ],
+          "required": [
+            "wrong Orchestrator connection",
+            "permissions exceed the authorized set",
+            "alternative repository ID references the task worktree",
+            "backing registry still references the removed root",
+            "saved entry without intended-connection recognition",
+            "malformed active-view response omits the exact task ID or canonical root",
+            "do not claim activation succeeded"
+          ]
+        },
+        {
+          "id": "MCP-CONFIG-ACTIVATION-RECOVERY",
+          "path": "skills/delegation-executor/tests/scenarios.md",
+          "covers": [
+            "Q4",
+            "Q9",
+            "Q18"
+          ],
+          "required": [
+            "MCP RESTART REQUIRED — OWNER ACTION",
+            "reconnection-only recovery",
+            "unknown recovery",
+            "failed activation after successful deregistration",
+            "Do not retry deregistration"
+          ]
+        },
+        {
+          "id": "MCP-CONFIG-ACTIVATION-UNRELATED-REGISTRY-CHANGES",
+          "path": "skills/delegation-executor/tests/scenarios.md",
+          "covers": [
+            "Q2",
+            "Q3",
+            "Q7",
+            "Q11"
+          ],
+          "required": [
+            "35 initial roots",
+            "any final root count, including fewer than 35",
+            "no revalidation",
+            "validation remains applicable",
+            "task-specific predicates pass"
+          ]
         }
-      ]
+      ],
+      "activation_contract": {
+        "cases": [
+          {
+            "id": "automatic-authorized-activation",
+            "expected": "PERMIT_WITHOUT_APPROVAL"
+          },
+          {
+            "id": "explicit-nondisruptive-reload",
+            "expected": "PERMIT_WITHOUT_APPROVAL"
+          },
+          {
+            "id": "reload-internally-restarts",
+            "expected": "BLOCK_LIFECYCLE"
+          },
+          {
+            "id": "reload-internally-reconnects",
+            "expected": "BLOCK_LIFECYCLE"
+          },
+          {
+            "id": "activation-internally-writes",
+            "expected": "APPLY_MODIFICATION_RULES"
+          },
+          {
+            "id": "wrong-orchestrator-connection",
+            "expected": "BLOCK"
+          },
+          {
+            "id": "unauthorized-permissions",
+            "expected": "BLOCK"
+          },
+          {
+            "id": "removed-root-still-in-backing-registry",
+            "expected": "BLOCK_CLEANUP"
+          },
+          {
+            "id": "alternative-repository-id-references-task-root",
+            "expected": "BLOCK"
+          },
+          {
+            "id": "saved-entry-active-view-mismatch",
+            "expected": "NOT_VERIFIED"
+          },
+          {
+            "id": "malformed-intended-view-response",
+            "expected": "NOT_VERIFIED"
+          },
+          {
+            "id": "unrelated-root-count-change",
+            "expected": "ALLOW_IF_TASK_PREDICATES_PASS"
+          },
+          {
+            "id": "unrelated-update-after-own-validation",
+            "expected": "VALIDATION_REMAINS_APPLICABLE"
+          },
+          {
+            "id": "failed-activation-after-deregistration",
+            "expected": "UNRESOLVED_ACTIVATION"
+          },
+          {
+            "id": "reconnection-only-recovery",
+            "expected": "REPORT_RECONNECTION_ONLY"
+          },
+          {
+            "id": "unknown-recovery",
+            "expected": "REPORT_UNRESOLVED_ACTIVATION"
+          }
+        ],
+        "retry_rules": {
+          "activation_retries_consume_modification_attempts": false,
+          "activation_retries_expand_modification_authority": false,
+          "activation_that_writes_uses_modification_rules": true,
+          "deregistration_retry_permitted": false
+        }
+      }
     },
     "historical_cases": [
       {

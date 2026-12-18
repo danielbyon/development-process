@@ -9,7 +9,7 @@
 7. **Integration frontier:** Main-history position through which source changes must have verified integration evidence.
 8. **Readiness record:** Index into inspectable review, inspection, CI and authorization records.
 9. **Compatibility evidence:** Host-bound release evidence that a documented path loads the expected Skills and resolves the governing policy. Reuse it across releases while the relevant integration contract remains unchanged and no concrete evidence contradicts it. Ordinary text changes or version bumps do not require another host observation. This evidence supports release and host claims; it is not a per-task admission check.
-10. **Activation:** Owner-controlled installation and environment adoption, separate from release publication.
+10. **Skill activation.** Owner-controlled installation and environment adoption, separate from release publication and MCP configuration activation.
 11. **Patch-forward release:** New immutable version correcting or superseding an earlier release while preserving history.
 12. **Activated policy identity:** The active Skill's committed release SemVer and same-tag canonical policy link identify the policy to read. Do not verify installation source or host qualification for task admission. Historical SHA/CalVer identities and task-specific source, policy, and builder identities remain authoritative where recorded.
 13. **Assurance contract:** The owner-approved Threat Model & Qualification Strategy that defines a ticket's objective, threat boundary, assumptions, evidence obligations, stopping conditions, and residual risk.
@@ -41,3 +41,9 @@
 39. **Enrollment authorization.** Evidence-backed status for whether the task's root enrollment and inspection operations are permitted. An authoritative task-specific denial establishes a `not authorized for this task` disposition. Missing or ambiguous evidence leaves authorization unresolved.
 40. **Active recognition.** Confirmation that the exact canonical task root is visible through the intended Orchestrator inspection connection.
 41. **Task-bound Owner exception.** An explicit Owner decision identifying the task, permitted scope, rationale, and inspection limits for an allowed enrollment-gate deviation. It grants no server lifecycle authority or broader administration.
+
+42. **MCP server lifecycle management.** Operations that start, stop, restart, kill, reconnect, replace, or otherwise manage an MCP server, including a method that performs one of those actions under another name.
+43. **Configuration modification.** An authorized write that changes settings in the verified MCP server registry.
+44. **Configuration activation.** Applying a saved authorized configuration change to a running MCP server. Activation is distinct from changing the registry and from verifying the server's recognized configuration.
+45. **Non-disruptive activation.** An activation whose actual behavior neither manages the server lifecycle nor writes configuration. A method's label does not determine whether it qualifies.
+46. **Configuration verification.** A read of the configuration recognized by an MCP server through the intended inspection connection.

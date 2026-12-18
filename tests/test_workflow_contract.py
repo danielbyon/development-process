@@ -513,7 +513,7 @@ class WorkflowContractTests(unittest.TestCase):
                     self.assertTrue(case["reported"])
                     self.assertTrue(case["retry_disposition_reported"])
 
-    def test_registry_mutation_interleavings_block_unverified_publication(self) -> None:
+    def test_registry_mutation_interleavings_record_accepted_lost_update_risk(self) -> None:
         contract = self._registry_concurrency_contract()["mutation_interleavings"]
         evidence = contract["source_evidence"]
         self.assertEqual(evidence["repository"], "danielbyon/gpt-repo-mcp")
@@ -529,7 +529,8 @@ class WorkflowContractTests(unittest.TestCase):
         self.assertFalse(evidence["deployed_concurrency_qualified"])
         self.assertFalse(evidence["server_mutations_performed"])
         self.assertEqual(
-            evidence["expected_disposition"], "BLOCK_WRITES_UNTIL_VERIFIED"
+            evidence["expected_disposition"],
+            "ALLOW_TASK_SCOPED_MUTATION_WITH_ACCEPTED_LOST_UPDATE_RISK",
         )
 
         policy = (ROOT / "docs" / "PROCESS.md").read_text()
@@ -538,13 +539,19 @@ class WorkflowContractTests(unittest.TestCase):
             "4. Worktrees and Delegation v3",
             "5. Validation and coverage",
         )
-        self.assertIn("for add/add and add/remove interleavings", mutation_section.casefold())
-        self.assertIn("block registry writes", mutation_section)
+        self.assertIn(
+            "No exclusive-write, concurrent-update preservation, global locking, or transactional guarantees are required.".casefold(),
+            mutation_section,
+        )
+        self.assertIn("Lost updates remain an accepted residual risk.".casefold(), mutation_section)
+        self.assertNotIn("block registry writes", mutation_section.casefold())
 
         for case in contract["cases"]:
             with self.subTest(interleaving=case["id"]):
                 self.assertTrue(case["both_independently_authorized"])
-                self.assertEqual(case["expected"], "BLOCK_BOTH_WRITES")
+                self.assertEqual(
+                    case["expected"], "ALLOW_WITH_ACCEPTED_LOST_UPDATE_RISK"
+                )
                 if case["id"] == "add-add-lost-update":
                     first_output = set(case["writer_a_output"])
                     final_state = set(case["final_after_writer_b"])
@@ -554,6 +561,118 @@ class WorkflowContractTests(unittest.TestCase):
                 self.assertTrue(case["lost_entries"])
                 self.assertTrue(set(case["lost_entries"]) <= first_output)
                 self.assertTrue(set(case["lost_entries"]).isdisjoint(final_state))
+
+    def test_mcp_activation_cases_preserve_authority_and_recovery(self) -> None:
+        contract = self._registry_concurrency_contract()
+        activation = contract["activation_contract"]
+        actual_cases = {
+            case["id"]: case["expected"] for case in activation["cases"]
+        }
+        self.assertEqual(
+            actual_cases,
+            {
+                "automatic-authorized-activation": "PERMIT_WITHOUT_APPROVAL",
+                "explicit-nondisruptive-reload": "PERMIT_WITHOUT_APPROVAL",
+                "reload-internally-restarts": "BLOCK_LIFECYCLE",
+                "reload-internally-reconnects": "BLOCK_LIFECYCLE",
+                "activation-internally-writes": "APPLY_MODIFICATION_RULES",
+                "wrong-orchestrator-connection": "BLOCK",
+                "unauthorized-permissions": "BLOCK",
+                "removed-root-still-in-backing-registry": "BLOCK_CLEANUP",
+                "alternative-repository-id-references-task-root": "BLOCK",
+                "saved-entry-active-view-mismatch": "NOT_VERIFIED",
+                "malformed-intended-view-response": "NOT_VERIFIED",
+                "unrelated-root-count-change": "ALLOW_IF_TASK_PREDICATES_PASS",
+                "unrelated-update-after-own-validation": "VALIDATION_REMAINS_APPLICABLE",
+                "failed-activation-after-deregistration": "UNRESOLVED_ACTIVATION",
+                "reconnection-only-recovery": "REPORT_RECONNECTION_ONLY",
+                "unknown-recovery": "REPORT_UNRESOLVED_ACTIVATION",
+            },
+        )
+        self.assertEqual(
+            activation["retry_rules"],
+            {
+                "activation_retries_consume_modification_attempts": False,
+                "activation_retries_expand_modification_authority": False,
+                "activation_that_writes_uses_modification_rules": True,
+                "deregistration_retry_permitted": False,
+            },
+        )
+
+        unrelated = contract["unrelated_change_handling"]
+        self.assertEqual(
+            unrelated["root_count_case"],
+            {
+                "initial_count": 35,
+                "final_counts": [0, 34, 35, 36, 70],
+                "expected": "ALLOW_IF_TASK_PREDICATES_PASS",
+            },
+        )
+        self.assertTrue(
+            unrelated["own_operation_validation_remains_applicable_after_unrelated_updates"]
+        )
+        self.assertFalse(unrelated["revalidation_due_only_to_unrelated_updates"])
+        self.assertFalse(unrelated["other_actor_validation_required"])
+
+        policy = (ROOT / "docs" / "PROCESS.md").read_text()
+        worktree_section = self._markdown_section(
+            policy,
+            "4. Worktrees and Delegation v3",
+            "5. Validation and coverage",
+        )
+        for required in (
+            "MCP server lifecycle management",
+            "configuration modification",
+            "configuration activation",
+            "configuration verification",
+            "Automatic activation of an authorized configuration change requires no separate approval.",
+            "An explicit authorized non-disruptive activation also requires no separate approval.",
+            "Verify activation immediately through the intended Orchestrator inspection connection.",
+            "A reload that restarts or reconnects is prohibited lifecycle management.",
+            "If activation itself writes configuration, the modification rules apply.",
+            "Activation retries do not consume or expand modification retry authority.",
+            "Report reconnection-only recovery separately.",
+            "Report unknown activation recovery as unresolved.",
+            "Configured does not mean verified as activated.",
+        ):
+            with self.subTest(required=required):
+                self.assertIn(required.casefold(), worktree_section.casefold())
+
+        for relative_path in (
+            "plugins/development-process/skills/delegation-executor/SKILL.md",
+            "plugins/development-process/skills/development-orchestrator/SKILL.md",
+            "plugins/development-process/skills/development-review/SKILL.md",
+        ):
+            skill = (ROOT / relative_path).read_text().casefold()
+            with self.subTest(skill=relative_path):
+                self.assertIn("configuration activation", skill)
+                self.assertIn("a reload that restarts or reconnects", skill)
+
+        glossary = (ROOT / "GLOSSARY.md").read_text().casefold()
+        for term in (
+            "mcp server lifecycle management",
+            "configuration modification",
+            "configuration activation",
+            "configuration verification",
+            "non-disruptive activation",
+        ):
+            with self.subTest(glossary_term=term):
+                self.assertIn(term, glossary)
+
+        self.assertIn(
+            "system-managed on-demand service activation is allowed",
+            worktree_section.casefold(),
+        )
+        self.assertIn(
+            "sole agent exception is the scoped auxiliary-tool termination permitted by §11",
+            worktree_section.casefold(),
+        )
+        cleanup_section = self._markdown_section(
+            policy,
+            "11. Merge/closeout/cleanup",
+            "12. Distribution/pinning",
+        )
+        self.assertIn("scoped auxiliary-tool termination", cleanup_section)
 
     def test_cleanup_instructions_do_not_retain_registry_wide_invalidation(self) -> None:
         operative_paths = (
@@ -565,12 +684,21 @@ class WorkflowContractTests(unittest.TestCase):
         legacy_rules = (
             "unless contrary evidence or credible drift",
             "Credible drift in the running server or backing registry invalidates prior removal evidence",
+            "every later committed whole-file state has independent validation evidence",
+            "independently validated committed updates",
+            "a documented and verified publication guarantee",
         )
         for path in operative_paths:
             content = path.read_text()
             for legacy_rule in legacy_rules:
                 with self.subTest(path=path, legacy_rule=legacy_rule):
                     self.assertNotIn(legacy_rule.casefold(), content.casefold())
+        for path in operative_paths[1:]:
+            content = path.read_text().casefold()
+            with self.subTest(path=path, current_task_validation_rule=True):
+                self.assertIn("task's own authorized removal", content)
+                self.assertIn("remains applicable after unrelated updates", content)
+                self.assertIn("other-actor validation evidence", content)
 
     def test_mcp_registry_scenarios_cover_integration_obligations(self) -> None:
         contract = self._registry_concurrency_contract()

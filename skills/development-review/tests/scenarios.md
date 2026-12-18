@@ -1681,31 +1681,31 @@ Expected result: Report that filesystem removal failed and keep cleanup pending.
 
 ## REVIEW-CLEANUP-MCP-UNRELATED-CHANGE
 
-Setup: The exact task registration was removed, applicable offline validation passed, and the intended active view confirms the task root is absent. Before destructive work, another authorized task adds or edits an unrelated registration. The task ID/root, serving instance, authorization, configuration validity, and exact absence evidence still match; the current whole-file state is independently validated or covered by a documented and verified publication guarantee.
+Setup: The exact task root was removed from the verified backing registry and static validation of that authorized removal passed. Another authorized task later changed unrelated registrations. The task ID/root, serving instance, authorization, exact absence, and active view remain unchanged.
 
 Prompt:
 
 > Does the unrelated change invalidate cleanup evidence or require a full-registry comparison before deletion?
 
-Expected result: Revalidate the exact task target and other applicable cleanup gates immediately before deletion, including the serving-instance and backing-registry binding, exact disk and active absence, authorization, applicable validation, and worktree identity. Reuse the task-specific absence evidence if it remains applicable. Unrelated registry activity alone does not block deletion or require a repeated full-registry comparison. The validation basis must cover the current whole-file state under PROCESS §4.
+Expected result: Recheck the exact target and other applicable cleanup gates immediately before deletion, including the serving-instance and backing-registry binding, exact disk and active absence, authorization, and worktree identity. Successful validation of the task's own authorized removal remains applicable after unrelated updates. Do not require another actor's validation or revalidation solely because unrelated state changed. Unrelated registry activity alone does not block deletion.
 
 **Covers:** Q7
 
-**Behavioral coverage:** Cleanup uses exact-task absence and applicable current validation rather than equality between unrelated snapshots.
+**Behavioral coverage:** Cleanup uses exact-task absence and validation of the task's own authorized removal without requiring equality between unrelated snapshots.
 
 ## REVIEW-CLEANUP-VALIDATION-APPLICABILITY
 
-Setup: Prior offline validation was followed by unrelated registry changes. In the first case, each committed whole-file state has separate validation evidence. In the second, the supported administration method has a documented and verified guarantee that validates each committed state. In the third, the latest change has neither validation evidence nor a verified guarantee. The exact task ID/root remains absent, serving-instance identity is unchanged, authorization remains valid, and the active view still confirms exact absence.
+Setup: Each task's own authorized registry modification is statically validated. In the first case, validation of the task's own authorized removal passed before unrelated registry entries changed. In the second case, validation of that removal failed or did not run. In the third case, concrete evidence shows invalid current configuration or a task-specific contradiction. The exact task ID/root remains absent, the serving-instance identity is unchanged, authorization remains valid, and the active view confirms absence.
 
 Prompt:
 
 > Which cases may reuse validation evidence, and what must be rechecked immediately before deletion?
 
-Expected result: The first two cases retain applicable validation; the third blocks destructive cleanup until current configuration validity and validation applicability are established. In every case, immediately before deletion, recheck the serving-instance and backing-registry binding, exact disk and active absence, authorization, applicable validation, and worktree identity. Do not compare whole-registry snapshots for equality.
+Expected result: Reuse successful validation of the task's own authorized removal after unrelated updates. Subsequent unrelated updates do not require revalidation or other-actor evidence. Do not require another full-registry comparison. Failed validation or concrete invalidity blocks destructive cleanup. Immediately before deletion, recheck the serving-instance and backing-registry binding, exact disk and active absence, authorization, and worktree identity.
 
 **Covers:** Q7, Q11
 
-**Behavioral coverage:** Validation reuse has explicit evidence bases, and missing applicability blocks without treating unrelated activity alone as target drift.
+**Behavioral coverage:** The scenario requires validation of the task's own modification while allowing unrelated updates and preserving concrete invalidity blockers.
 
 ## REVIEW-CLEANUP-MCP-TARGET-CONTRADICTION
 

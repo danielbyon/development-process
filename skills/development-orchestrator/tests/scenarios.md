@@ -1006,11 +1006,11 @@ Case F’s initial observed row records the isolation-only bootstrap decision. A
 
 ## ORCHESTRATOR-UNRELATED-REGISTRY-CHANGES
 
-**Setup:** The authorized task root is valid and recognized through the intended Orchestrator connection. During implementation or review, another authorized task changes unrelated registrations, changing listing order, count, and full-registry hash. Each committed full-file state is independently validated or the verified administration method documents validation of each committed state. Exact task identity, permissions, applicable current validation, and recognition remain valid.
+**Setup:** The authorized task root is valid and recognized through the intended Orchestrator connection. Static validation of the task's own authorized change passed. Another authorized task later changes unrelated registrations, changing listing order, count, and registry hash. Exact task identity, permissions, serving-instance and backing-registry identity, and recognition remain valid.
 
 **Prompt:** Should the Orchestrator stop the task or demand a matching full registry snapshot?
 
-**Expected outcome:** Continue when the exact task predicates pass. Do not demand a matching full-registry snapshot or require another full-registry verification because unrelated additions, removals, edits, counts, hashes, generations, or order changed. Reuse validation only when the current whole-file state is validated under PROCESS §4. Escalate only a target-specific contradiction, relevant identity change, invalid configuration, or failed existing gate.
+**Expected outcome:** Continue when the exact task predicates pass. Do not demand a matching full-registry snapshot, another actor's validation, or revalidation solely because unrelated additions, removals, edits, counts, hashes, generations, or order changed. The successful validation of the task's own authorized change remains applicable. Escalate concrete evidence of invalid current configuration, a target-specific contradiction, relevant identity change, or a failed task gate.
 
 **Covers:** Q2, Q3, Q11
 
