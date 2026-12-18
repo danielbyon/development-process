@@ -4500,6 +4500,9 @@
           "required": [
             "last-writer-wins",
             "lost updates remain an accepted residual risk",
+            "preserves unrelated entries and settings",
+            "file's ownership and access permissions",
+            "Stop before writing if task-scoped administration safety is unverified",
             "does not establish enrollment"
           ]
         },
