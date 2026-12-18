@@ -4324,7 +4324,10 @@
             "If the behavior is unknown, do not invoke it; report unresolved activation.",
             "Use only an already established finite task execution limit for activation retries.",
             "If none applies or it is exhausted, stop and report unresolved activation.",
-            "Do not add an activation-specific retry count or budget."
+            "Do not add an activation-specific retry count or budget.",
+            "Issue #81 additions are prospective",
+            "validly adopted for the task and its recorded policy pin is updated",
+            "the task's immutable recorded policy pin always governs"
           ]
         },
         {
@@ -4383,7 +4386,10 @@
             "If the behavior is unknown, do not invoke it; report unresolved activation.",
             "Use only an already established finite task execution limit for activation retries.",
             "If none applies or it is exhausted, stop and report unresolved activation.",
-            "Do not add an activation-specific retry count or budget."
+            "Do not add an activation-specific retry count or budget.",
+            "Issue #81 additions are prospective",
+            "validly adopted for the task and its recorded policy pin is updated",
+            "the task's immutable recorded policy pin always governs"
           ]
         },
         {
@@ -4410,7 +4416,10 @@
             "If the behavior is unknown, do not invoke it; report unresolved activation.",
             "Use only an already established finite task execution limit for activation retries.",
             "If none applies or it is exhausted, stop and report unresolved activation.",
-            "Do not add an activation-specific retry count or budget."
+            "Do not add an activation-specific retry count or budget.",
+            "Issue #81 additions are prospective",
+            "validly adopted for the task and its recorded policy pin is updated",
+            "the task's immutable recorded policy pin always governs"
           ]
         },
         {
@@ -4456,7 +4465,10 @@
             "Use only an already established finite task execution limit for activation retries.",
             "If none applies or it is exhausted, stop and report unresolved activation.",
             "Do not add an activation-specific retry count or budget.",
-            "also preserve unrelated services"
+            "also preserve unrelated services",
+            "Issue #81 additions are prospective",
+            "validly adopted for the task and its recorded policy pin is updated",
+            "the task's immutable recorded policy pin always governs"
           ]
         },
         {
@@ -4765,7 +4777,11 @@
             "A reload that restarts or reconnects",
             "Do not invoke a reload that restarts or reconnects; it is prohibited lifecycle management and remains Owner-only.",
             "If activation itself writes configuration",
-            "If activation itself writes configuration, apply the existing modification authorization, validation, and retry rules."
+            "If activation itself writes configuration, apply the existing modification authorization, validation, and retry rules.",
+            "v1.1.1",
+            "do not apply new Issue #81 activation permissions",
+            "valid release adoption for the task",
+            "update of its recorded policy pin"
           ]
         },
         {

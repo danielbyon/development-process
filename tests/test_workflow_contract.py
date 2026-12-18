@@ -704,6 +704,29 @@ class WorkflowContractTests(unittest.TestCase):
     def test_mcp_activation_cases_preserve_authority_and_recovery(self) -> None:
         contract = self._registry_concurrency_contract()
         activation = contract["activation_contract"]
+        case_ids = [case["id"] for case in activation["cases"]]
+        self.assertEqual(
+            len(case_ids),
+            len(set(case_ids)),
+            "activation contract case IDs must be unique",
+        )
+        prospective_sources = (
+            "docs/PROCESS.md",
+            "docs/DECISIONS.md",
+            "GLOSSARY.md",
+            "plugins/development-process/skills/delegation-executor/SKILL.md",
+            "plugins/development-process/skills/development-orchestrator/SKILL.md",
+            "plugins/development-process/skills/development-review/SKILL.md",
+        )
+        for relative_path in prospective_sources:
+            source = (ROOT / relative_path).read_text().casefold()
+            with self.subTest(prospective_policy_source=relative_path):
+                self.assertIn("issue #81 additions are prospective", source)
+                self.assertIn(
+                    "validly adopted for the task and its recorded policy pin is updated",
+                    source,
+                )
+                self.assertIn("the task's immutable recorded policy pin always governs", source)
         actual_cases = {
             case["id"]: case["expected"] for case in activation["cases"]
         }
