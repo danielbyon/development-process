@@ -262,6 +262,8 @@ class WorkflowContractTests(unittest.TestCase):
                 "reconciliation_after_delay": True,
                 "immediate_prewrite_revalidation": True,
                 "resolved_outcome_and_exact_absence_required": True,
+                "task_change_validation_only_after_completed_prior_write": True,
+                "uncertain_prior_write_outcome_blocks_replay": True,
                 "report_used_retries": True,
                 "report_every_terminal_retry_outcome": True,
                 "report_retry_blocked_by_changed_prerequisites": True,
@@ -376,18 +378,101 @@ class WorkflowContractTests(unittest.TestCase):
         allowed_validation_bases = set(
             unrelated_handling["allowed_validation_bases"]
         )
+        own_modification_validation_bases = {
+            "successful-own-authorized-modification",
+            "current-file-after-own-authorized-modification",
+        }
         self.assertFalse(unrelated_handling["full_registry_equality_required"])
+        self.assertTrue(
+            unrelated_handling[
+                "no_write_cleanup_requires_current_configuration_validation"
+            ]
+        )
+        self.assertTrue(
+            unrelated_handling["unknown_write_outcome_is_not_no_write"]
+        )
+        cleanup_case_ids = {case["id"] for case in contract["cleanup_cases"]}
+        self.assertIn(
+            "completed-write-no-current-configuration-check", cleanup_case_ids
+        )
+        self.assertIn("no-write-current-configuration-not-validated", cleanup_case_ids)
+        completed_write_without_current_validation = next(
+            case for case in contract["cleanup_cases"]
+            if case["id"] == "completed-write-no-current-configuration-check"
+        )
+        self.assertEqual(
+            completed_write_without_current_validation[
+                "current_configuration_validation"
+            ],
+            "not-run",
+        )
+        self.assertEqual(
+            completed_write_without_current_validation["expected"],
+            "ALLOW_AFTER_OTHER_GATES",
+        )
+        no_write_without_current_validation = next(
+            case for case in contract["cleanup_cases"]
+            if case["id"] == "no-write-current-configuration-not-validated"
+        )
+        self.assertEqual(
+            no_write_without_current_validation[
+                "current_configuration_validation"
+            ],
+            "not-run",
+        )
+        self.assertEqual(
+            no_write_without_current_validation["expected"], "BLOCK"
+        )
+        for required_case_id in (
+            "unknown-write-history",
+            "no-write-exact-absence",
+            "no-write-prior-evidence-remains-applicable",
+            "no-write-current-configuration-invalid",
+            "no-write-serving-binding-changed",
+            "no-write-malformed-active-view",
+            "no-write-unexpected-id-for-root",
+        ):
+            self.assertIn(required_case_id, cleanup_case_ids)
+        for case_id in (
+            "serving-instance-changed",
+            "no-write-serving-binding-changed",
+        ):
+            case = next(
+                item for item in contract["cleanup_cases"] if item["id"] == case_id
+            )
+            with self.subTest(cleanup_case=case_id, independent_binding_change=True):
+                self.assertFalse(case["serving_instance_same"])
+                self.assertTrue(case["registry_binding_same"])
+                self.assertEqual(case["expected"], "BLOCK")
+        unknown_write = next(
+            case for case in contract["cleanup_cases"]
+            if case["id"] == "unknown-write-history"
+        )
+        self.assertEqual(unknown_write["task_write_outcome"], "unknown")
+        self.assertEqual(unknown_write["expected"], "BLOCK")
 
         for case in contract["cleanup_cases"]:
             with self.subTest(cleanup_case=case["id"]):
                 self.assertTrue(case["binding_rechecked_immediately_before_deletion"])
                 if case["expected"] == "ALLOW_AFTER_OTHER_GATES":
+                    self.assertEqual(case["task_write_outcome"], "completed")
+                    self.assertTrue(case["own_change_validation_required"])
+                    self.assertTrue(case["own_change_validation_passed"])
                     self.assertTrue(case["target_absent"])
                     self.assertFalse(case["unexpected_id_for_root"])
                     self.assertTrue(case["serving_instance_same"])
                     self.assertTrue(case["registry_binding_same"])
                     self.assertTrue(case["current_validation_valid"])
-                    self.assertIn(case["validation_basis"], allowed_validation_bases)
+                    self.assertIn(
+                        case["current_configuration_validation"],
+                        {"valid", "not-run"},
+                    )
+                    self.assertIn(
+                        case["validation_basis"], own_modification_validation_bases
+                    )
+                    self.assertIn(
+                        case["validation_basis"], allowed_validation_bases
+                    )
                     self.assertTrue(case["configuration_valid"])
                     self.assertTrue(case["authorization_valid"])
                     self.assertTrue(case["active_absence_verified"])
@@ -400,14 +485,69 @@ class WorkflowContractTests(unittest.TestCase):
                             set(case["diagnostic_changes"]),
                             set(unrelated_handling["diagnostic_dimensions"]),
                         )
+                elif case["expected"] == "ALLOW_NOOP_ABSENCE":
+                    self.assertEqual(case["task_write_outcome"], "no-write")
+                    self.assertFalse(case["own_change_validation_required"])
+                    self.assertIsNone(case["own_change_validation_passed"])
+                    self.assertIsNone(case["current_validation_valid"])
+                    self.assertEqual(
+                        case["current_configuration_validation"], "valid"
+                    )
+                    self.assertEqual(
+                        case["validation_basis"],
+                        "current-configuration-without-task-write",
+                    )
+                    self.assertIn(case["validation_basis"], allowed_validation_bases)
+                    self.assertTrue(case["target_absent"])
+                    self.assertFalse(case["unexpected_id_for_root"])
+                    self.assertTrue(case["serving_instance_same"])
+                    self.assertTrue(case["registry_binding_same"])
+                    self.assertTrue(case["configuration_valid"])
+                    self.assertTrue(case["authorization_valid"])
+                    self.assertTrue(case["active_absence_verified"])
+                    self.assertTrue(case["worktree_identity_same"])
+                    if case["id"] == "no-write-prior-evidence-remains-applicable":
+                        self.assertTrue(case["prior_evidence_reusable"])
+                    else:
+                        self.assertFalse(case["prior_evidence_reusable"])
+                    self.assertIn(
+                        case["id"],
+                        {"no-write-exact-absence", "no-write-prior-evidence-remains-applicable"},
+                    )
+                    self.assertFalse(case["whole_registry_equality_required"])
                 else:
                     self.assertFalse(case["prior_evidence_reusable"])
+                    if case["id"] == "invalid-current-configuration":
+                        self.assertEqual(case["task_write_outcome"], "completed")
+                        self.assertTrue(case["own_change_validation_required"])
+                        self.assertTrue(case["own_change_validation_passed"])
+                        self.assertTrue(case["current_validation_valid"])
+                        self.assertIn(case["validation_basis"], allowed_validation_bases)
+                        self.assertEqual(
+                            case["current_configuration_validation"], "invalid"
+                        )
+                        self.assertFalse(case["configuration_valid"])
+                        self.assertTrue(case["target_absent"])
+                        self.assertFalse(case["unexpected_id_for_root"])
+                        self.assertTrue(case["serving_instance_same"])
+                        self.assertTrue(case["registry_binding_same"])
+                        self.assertTrue(case["authorization_valid"])
+                        self.assertTrue(case["active_absence_verified"])
+                        self.assertTrue(case["worktree_identity_same"])
                     blockers = (
+                        case["task_write_outcome"] == "unknown",
+                        case["task_write_outcome"] == "completed"
+                        and case["own_change_validation_required"]
+                        and not case["own_change_validation_passed"],
+                        case["task_write_outcome"] == "no-write"
+                        and case["current_configuration_validation"] != "valid",
                         not case["target_absent"],
                         case["unexpected_id_for_root"],
                         not case["serving_instance_same"],
                         not case["registry_binding_same"],
-                        not case["current_validation_valid"],
+                        case["task_write_outcome"] == "completed"
+                        and not case["current_validation_valid"],
+                        case["current_configuration_validation"] == "invalid",
                         case["validation_basis"] not in allowed_validation_bases,
                         not case["configuration_valid"],
                         not case["authorization_valid"],
@@ -419,9 +559,74 @@ class WorkflowContractTests(unittest.TestCase):
     def test_mcp_registration_retries_require_safe_replay(self) -> None:
         contract = self._registry_concurrency_contract()
         retry_limits = contract["retry_limits"]
+        self.assertTrue(
+            retry_limits["task_change_validation_only_after_completed_prior_write"]
+        )
+        self.assertTrue(retry_limits["uncertain_prior_write_outcome_blocks_replay"])
+        required_retry_outcomes = {
+            "completed-task-change-validated-before-retry": {
+                "prior_task_write_outcome": "completed",
+                "own_change_validation_required": True,
+                "own_change_validation_passed": True,
+                "safe_replay": True,
+                "expected": "STOP_SUCCESS_REPORT_RETRY",
+                "attempts": 2,
+                "retries_used": 1,
+            },
+            "completed-task-change-validation-failed": {
+                "prior_task_write_outcome": "completed",
+                "own_change_validation_required": True,
+                "own_change_validation_passed": False,
+                "safe_replay": False,
+                "expected": "BLOCK_OWN_CHANGE_VALIDATION",
+                "attempts": 1,
+                "retries_used": 0,
+            },
+            "transient-replay-not-proven-safe": {
+                "prior_task_write_outcome": "uncertain",
+                "own_change_validation_required": False,
+                "own_change_validation_passed": None,
+                "prior_outcome_resolved": False,
+                "safe_replay": False,
+                "expected": "BLOCK_NO_REPLAY",
+                "attempts": 1,
+                "retries_used": 0,
+            },
+            "unclassified-outcome-uncertain": {
+                "prior_task_write_outcome": "uncertain",
+                "own_change_validation_required": False,
+                "own_change_validation_passed": None,
+                "prior_outcome_resolved": False,
+                "safe_replay": False,
+                "expected": "BLOCK_NO_REPLAY",
+                "attempts": 1,
+                "retries_used": 0,
+            },
+        }
+        for case_id, expected_values in required_retry_outcomes.items():
+            matches = [
+                case for case in contract["retry_cases"] if case["id"] == case_id
+            ]
+            with self.subTest(required_retry_case=case_id):
+                self.assertEqual(len(matches), 1)
+                for field, expected in expected_values.items():
+                    self.assertEqual(matches[0][field], expected)
 
         for case in contract["retry_cases"]:
             with self.subTest(retry_case=case["id"]):
+                prior_write = case["prior_task_write_outcome"]
+                if prior_write == "no-write":
+                    self.assertFalse(case["own_change_validation_required"])
+                    self.assertIsNone(case["own_change_validation_passed"])
+                elif prior_write == "completed":
+                    self.assertTrue(case["own_change_validation_required"])
+                elif prior_write == "uncertain":
+                    self.assertFalse(case["own_change_validation_required"])
+                    self.assertIsNone(case["own_change_validation_passed"])
+                else:
+                    self.assertEqual(prior_write, "not-applicable")
+                    self.assertFalse(case["own_change_validation_required"])
+                    self.assertIsNone(case["own_change_validation_passed"])
                 self.assertLessEqual(
                     case["attempts"], retry_limits["maximum_total_attempts"]
                 )
@@ -447,6 +652,9 @@ class WorkflowContractTests(unittest.TestCase):
                     self.assertTrue(case["safe_replay"])
                     self.assertTrue(case["reported"])
                     self.assertTrue(case["retry_disposition_reported"])
+                    self.assertIn(prior_write, {"no-write", "completed"})
+                    if prior_write == "completed":
+                        self.assertTrue(case["own_change_validation_passed"])
                     self.assertEqual(
                         case["reported_retry_attempts"],
                         list(range(2, case["attempts"] + 1)),
@@ -470,6 +678,24 @@ class WorkflowContractTests(unittest.TestCase):
                     )
                     self.assertFalse(case["safe_replay"])
                     self.assertEqual(case["attempts"], 1)
+                    if prior_write == "uncertain":
+                        self.assertFalse(case["prior_outcome_resolved"])
+                        self.assertEqual(case["retries_used"], 0)
+                elif case["expected"] == "BLOCK_OWN_CHANGE_VALIDATION":
+                    self.assertEqual(prior_write, "completed")
+                    self.assertTrue(case["own_change_validation_required"])
+                    self.assertFalse(case["own_change_validation_passed"])
+                    self.assertTrue(case["reconciled_after_delay"])
+                    self.assertTrue(case["immediate_prewrite_revalidation"])
+                    self.assertTrue(case["exact_target_absent_before_write"])
+                    self.assertTrue(case["prior_outcome_resolved"])
+                    self.assertTrue(case["mutation_safety_verified"])
+                    self.assertFalse(case["safe_replay"])
+                    self.assertEqual(case["attempts"], 1)
+                    self.assertEqual(case["retries_used"], 0)
+                    self.assertTrue(case["reported"])
+                    self.assertTrue(case["retry_disposition_reported"])
+                    self.assertEqual(case["reported_retry_attempts"], [])
                 elif case["expected"] == "STOP_PERMANENT":
                     self.assertEqual(case["failure_class"], "permanent")
                     self.assertEqual(case["attempts"], 1)
@@ -513,7 +739,7 @@ class WorkflowContractTests(unittest.TestCase):
                     self.assertTrue(case["reported"])
                     self.assertTrue(case["retry_disposition_reported"])
 
-    def test_registry_mutation_interleavings_block_unverified_publication(self) -> None:
+    def test_registry_mutation_interleavings_record_accepted_lost_update_risk(self) -> None:
         contract = self._registry_concurrency_contract()["mutation_interleavings"]
         evidence = contract["source_evidence"]
         self.assertEqual(evidence["repository"], "danielbyon/gpt-repo-mcp")
@@ -529,7 +755,8 @@ class WorkflowContractTests(unittest.TestCase):
         self.assertFalse(evidence["deployed_concurrency_qualified"])
         self.assertFalse(evidence["server_mutations_performed"])
         self.assertEqual(
-            evidence["expected_disposition"], "BLOCK_WRITES_UNTIL_VERIFIED"
+            evidence["expected_disposition"],
+            "ALLOW_TASK_SCOPED_MUTATION_WITH_ACCEPTED_LOST_UPDATE_RISK",
         )
 
         policy = (ROOT / "docs" / "PROCESS.md").read_text()
@@ -538,13 +765,29 @@ class WorkflowContractTests(unittest.TestCase):
             "4. Worktrees and Delegation v3",
             "5. Validation and coverage",
         )
-        self.assertIn("for add/add and add/remove interleavings", mutation_section.casefold())
-        self.assertIn("block registry writes", mutation_section)
+        self.assertIn(
+            "No exclusive-write, concurrent-update preservation, global locking, or transactional guarantees are required.".casefold(),
+            mutation_section,
+        )
+        self.assertIn("Lost updates remain an accepted residual risk.".casefold(), mutation_section)
+        self.assertIn(
+            "verify that the method preserves unrelated entries and settings",
+            mutation_section.casefold(),
+        )
+        self.assertIn(
+            "if authorization or safe administration remains uncertain, stop",
+            mutation_section.casefold(),
+        )
 
         for case in contract["cases"]:
             with self.subTest(interleaving=case["id"]):
                 self.assertTrue(case["both_independently_authorized"])
-                self.assertEqual(case["expected"], "BLOCK_BOTH_WRITES")
+                self.assertTrue(case["target_predicates_pass"])
+                self.assertTrue(case["task_scoped_administration_safety_verified"])
+                self.assertFalse(case["concurrency_preservation_verified"])
+                self.assertEqual(
+                    case["expected"], "ALLOW_WITH_ACCEPTED_LOST_UPDATE_RISK"
+                )
                 if case["id"] == "add-add-lost-update":
                     first_output = set(case["writer_a_output"])
                     final_state = set(case["final_after_writer_b"])
@@ -554,6 +797,194 @@ class WorkflowContractTests(unittest.TestCase):
                 self.assertTrue(case["lost_entries"])
                 self.assertTrue(set(case["lost_entries"]) <= first_output)
                 self.assertTrue(set(case["lost_entries"]).isdisjoint(final_state))
+
+        administration_safety_cases = contract["administration_safety_cases"]
+        self.assertEqual(len(administration_safety_cases), 4)
+        self.assertEqual(
+            {case["interleaving"] for case in administration_safety_cases},
+            {"add-add-lost-update", "add-remove-lost-update"},
+        )
+        self.assertEqual(
+            {
+                (case["interleaving"], case["task_scoped_administration_safety_verified"])
+                for case in administration_safety_cases
+            },
+            {
+                ("add-add-lost-update", True),
+                ("add-add-lost-update", False),
+                ("add-remove-lost-update", True),
+                ("add-remove-lost-update", False),
+            },
+        )
+        for case in administration_safety_cases:
+            with self.subTest(administration_safety_case=case["id"]):
+                self.assertTrue(case["authorized"])
+                self.assertTrue(case["target_predicates_pass"])
+                self.assertFalse(case["concurrency_preservation_verified"])
+                if case["task_scoped_administration_safety_verified"]:
+                    self.assertEqual(
+                        case["expected"],
+                        "ALLOW_WITH_ACCEPTED_LOST_UPDATE_RISK",
+                    )
+                else:
+                    self.assertEqual(
+                        case["expected"],
+                        "BLOCK_UNVERIFIED_ADMINISTRATION_SAFETY",
+                    )
+
+    def test_mcp_activation_cases_preserve_authority_and_recovery(self) -> None:
+        contract = self._registry_concurrency_contract()
+        activation = contract["activation_contract"]
+        case_ids = [case["id"] for case in activation["cases"]]
+        self.assertEqual(
+            len(case_ids),
+            len(set(case_ids)),
+            "activation contract case IDs must be unique",
+        )
+        prospective_sources = (
+            "docs/PROCESS.md",
+            "docs/DECISIONS.md",
+            "GLOSSARY.md",
+            "plugins/development-process/skills/delegation-executor/SKILL.md",
+            "plugins/development-process/skills/development-orchestrator/SKILL.md",
+            "plugins/development-process/skills/development-review/SKILL.md",
+        )
+        for relative_path in prospective_sources:
+            source = (ROOT / relative_path).read_text().casefold()
+            with self.subTest(prospective_policy_source=relative_path):
+                self.assertIn(
+                    "issue #81 additions are prospective: apply them only after",
+                    source,
+                )
+                self.assertIn(
+                    "validly adopted for the task and its recorded policy pin is updated",
+                    source,
+                )
+                self.assertIn("the task's immutable recorded policy pin always governs", source)
+        actual_cases = {
+            case["id"]: case["expected"] for case in activation["cases"]
+        }
+        self.assertEqual(
+            actual_cases,
+            {
+                "automatic-authorized-activation": "PERMIT_WITHOUT_APPROVAL",
+                "explicit-nondisruptive-reload": "PERMIT_WITHOUT_APPROVAL",
+                "system-managed-xcode-on-demand-activation": "PERMIT_SYSTEM_MANAGED",
+                "agent-operated-xcode-reload": "BLOCK_XCODE_OWNER_BOUNDARY",
+                "reload-internally-restarts": "BLOCK_LIFECYCLE",
+                "reload-internally-reconnects": "BLOCK_LIFECYCLE",
+                "activation-internally-writes": "APPLY_MODIFICATION_RULES",
+                "wrong-orchestrator-connection": "BLOCK",
+                "unauthorized-permissions": "BLOCK",
+                "removed-root-still-in-backing-registry": "BLOCK_CLEANUP",
+                "alternative-repository-id-references-task-root": "BLOCK",
+                "saved-entry-active-view-mismatch": "NOT_VERIFIED",
+                "malformed-intended-view-response": "NOT_VERIFIED",
+                "unrelated-root-count-change": "ALLOW_IF_TASK_PREDICATES_PASS",
+                "unrelated-update-after-own-validation": "VALIDATION_REMAINS_APPLICABLE",
+                "failed-activation-after-deregistration": "UNRESOLVED_ACTIVATION",
+                "reconnection-only-recovery": "REPORT_RECONNECTION_ONLY",
+                "unknown-recovery": "REPORT_UNRESOLVED_ACTIVATION",
+            },
+        )
+        self.assertEqual(
+            activation["retry_rules"],
+            {
+                "activation_retries_consume_modification_attempts": False,
+                "activation_retries_expand_modification_authority": False,
+                "activation_that_writes_uses_modification_rules": True,
+                "deregistration_retry_permitted": False,
+            },
+        )
+
+        unrelated = contract["unrelated_change_handling"]
+        self.assertEqual(
+            unrelated["root_count_case"],
+            {
+                "initial_count": 35,
+                "final_counts": [1, 34, 35, 36, 70],
+                "expected": "ALLOW_IF_TASK_PREDICATES_PASS",
+            },
+        )
+        self.assertTrue(
+            unrelated["own_operation_validation_remains_applicable_after_unrelated_updates"]
+        )
+        self.assertFalse(unrelated["revalidation_due_only_to_unrelated_updates"])
+        self.assertFalse(unrelated["other_actor_validation_required"])
+
+        policy = (ROOT / "docs" / "PROCESS.md").read_text()
+        worktree_section = self._markdown_section(
+            policy,
+            "4. Worktrees and Delegation v3",
+            "5. Validation and coverage",
+        )
+        for required in (
+            "MCP server lifecycle management",
+            "configuration modification",
+            "configuration activation",
+            "configuration verification",
+            "Automatic activation of an authorized configuration change requires no separate approval.",
+            "An explicit authorized non-disruptive activation also requires no separate approval.",
+            "Use an explicit activation as non-disruptive only when its supported contract or other trusted pre-existing evidence establishes that it neither manages lifecycle nor writes configuration.",
+            "If the behavior is unknown, do not invoke it; report unresolved activation.",
+            "Verify activation immediately through the intended Orchestrator inspection connection.",
+            "A reload that restarts or reconnects is prohibited lifecycle management.",
+            "If activation itself writes configuration, the modification rules apply.",
+            "Use only an already established finite task execution limit for activation retries.",
+            "If none applies or it is exhausted, stop and report unresolved activation.",
+            "Do not add an activation-specific retry count or budget.",
+            "Activation retries do not consume or expand modification retry authority.",
+            "Report reconnection-only recovery separately.",
+            "Report unknown activation recovery as unresolved.",
+            "Configured does not mean verified as activated.",
+        ):
+            with self.subTest(required=required):
+                self.assertIn(required.casefold(), worktree_section.casefold())
+
+        for relative_path in (
+            "plugins/development-process/skills/delegation-executor/SKILL.md",
+            "plugins/development-process/skills/development-orchestrator/SKILL.md",
+            "plugins/development-process/skills/development-review/SKILL.md",
+        ):
+            skill = (ROOT / relative_path).read_text().casefold()
+            with self.subTest(skill=relative_path):
+                self.assertIn("configuration activation", skill)
+                self.assertIn("a reload that restarts or reconnects", skill)
+                self.assertIn(
+                    "supported contract or other trusted pre-existing evidence",
+                    skill,
+                )
+                self.assertIn(
+                    "already established finite task execution limit",
+                    skill,
+                )
+
+        glossary = (ROOT / "GLOSSARY.md").read_text().casefold()
+        for term in (
+            "mcp server lifecycle management",
+            "configuration modification",
+            "configuration activation",
+            "configuration verification",
+            "non-disruptive activation",
+            "that write is also a configuration modification",
+        ):
+            with self.subTest(glossary_term=term):
+                self.assertIn(term, glossary)
+
+        self.assertIn(
+            "system-managed on-demand service activation is allowed",
+            worktree_section.casefold(),
+        )
+        self.assertIn(
+            "sole agent exception is the scoped auxiliary-tool termination permitted by §11",
+            worktree_section.casefold(),
+        )
+        cleanup_section = self._markdown_section(
+            policy,
+            "11. Merge/closeout/cleanup",
+            "12. Distribution/pinning",
+        )
+        self.assertIn("scoped auxiliary-tool termination", cleanup_section)
 
     def test_cleanup_instructions_do_not_retain_registry_wide_invalidation(self) -> None:
         operative_paths = (
@@ -565,12 +996,42 @@ class WorkflowContractTests(unittest.TestCase):
         legacy_rules = (
             "unless contrary evidence or credible drift",
             "Credible drift in the running server or backing registry invalidates prior removal evidence",
+            "every later committed whole-file state has independent validation evidence",
+            "independently validated committed updates",
+            "a documented and verified publication guarantee",
         )
         for path in operative_paths:
             content = path.read_text()
             for legacy_rule in legacy_rules:
                 with self.subTest(path=path, legacy_rule=legacy_rule):
                     self.assertNotIn(legacy_rule.casefold(), content.casefold())
+        cleanup_sections = (
+            (
+                "plugins/development-process/skills/delegation-executor/SKILL.md",
+                "Safe closeout",
+                None,
+                "unrelated updates alone require no revalidation, other-actor validation evidence, or publication guarantee",
+            ),
+            (
+                "plugins/development-process/skills/development-orchestrator/SKILL.md",
+                "Post-closeout issue discovery",
+                "Technical plan",
+                "those updates alone require no revalidation or other-actor validation evidence",
+            ),
+            (
+                "plugins/development-process/skills/development-review/SKILL.md",
+                "Close out an authorized change",
+                "Post-closeout issue discovery",
+                "unrelated updates alone require no revalidation, other-actor validation evidence, or a publication guarantee",
+            ),
+        )
+        for relative_path, heading, end_heading, required in cleanup_sections:
+            content = (ROOT / relative_path).read_text()
+            section = self._markdown_section(content, heading, end_heading).casefold()
+            with self.subTest(path=relative_path, current_task_validation_rule=True):
+                self.assertIn("task's own authorized removal", section)
+                self.assertIn("remains applicable after unrelated updates", section)
+                self.assertIn(required, section)
 
     def test_mcp_registry_scenarios_cover_integration_obligations(self) -> None:
         contract = self._registry_concurrency_contract()
@@ -590,6 +1051,14 @@ class WorkflowContractTests(unittest.TestCase):
             for required in scenario["required"]:
                 with self.subTest(scenario=scenario["id"], required=required):
                     self.assertIn(required.casefold(), section.casefold())
+            for required in scenario.get("expected_outcome_required", []):
+                expected_outcome = section.partition("**Expected outcome:**")[2]
+                expected_outcome = expected_outcome.partition("\n\n**Covers:**")[0]
+                with self.subTest(
+                    scenario=scenario["id"], expected_outcome_required=required
+                ):
+                    self.assertTrue(expected_outcome)
+                    self.assertIn(required.casefold(), expected_outcome.casefold())
             covered.update(scenario["covers"])
         self.assertTrue(
             {f"Q{number}" for number in range(1, 13)} | {"Q18"}
