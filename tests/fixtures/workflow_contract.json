@@ -80,7 +80,11 @@
         "Immediately before deletion, recheck the serving-instance and backing-registry binding, exact disk entry and active absence",
         "validation applicability",
         "GPT Repo MCP lifecycle actions remain Owner-only",
-        "Immediately before deletion, recheck the serving-instance and backing-registry binding"
+        "Immediately before deletion, recheck the serving-instance and backing-registry binding",
+        "If the task made no registry write for this removal",
+        "current configuration is valid",
+        "the exact ID/root absent on disk and in the intended active view",
+        "An uncertain write outcome is not a no-write result."
       ]
     },
     {
@@ -125,7 +129,11 @@
         "Immediately before deletion, recheck the serving-instance and backing-registry binding, exact disk entry and active absence",
         "validation applicability",
         "GPT Repo MCP lifecycle actions remain Owner-only",
-        "Immediately before deletion, recheck the serving-instance and backing-registry binding"
+        "Immediately before deletion, recheck the serving-instance and backing-registry binding",
+        "If the task made no registry write for this removal",
+        "current configuration is valid",
+        "the exact ID/root absent on disk and in the intended active view",
+        "An uncertain write outcome is not a no-write result."
       ]
     },
     {
@@ -147,7 +155,11 @@
         "Immediately before deletion, recheck the serving-instance and backing-registry binding, exact disk entry and active absence",
         "validation applicability",
         "MCP lifecycle management remains Owner-only",
-        "Immediately before deletion, recheck the serving-instance and backing-registry binding"
+        "Immediately before deletion, recheck the serving-instance and backing-registry binding",
+        "If the task made no registry write for this removal",
+        "current configuration is valid",
+        "the exact ID/root absent on disk and in the intended active view",
+        "An uncertain write outcome is not a no-write result."
       ]
     }
   ],
@@ -2231,7 +2243,10 @@
           "scoped auxiliary-tool termination",
           "during direct cleanup",
           "MCP lifecycle management remains Owner-only",
-          "other MCP services outside the exception"
+          "other MCP services outside the exception",
+          "may terminate only an exclusively task-scoped auxiliary-tool process",
+          "including one that communicates over MCP",
+          "does not authorize terminating or managing the MCP server"
         ]
       },
       {
@@ -2917,7 +2932,9 @@
         "report_every_terminal_retry_outcome": true,
         "report_retry_blocked_by_changed_prerequisites": true,
         "additional_approval_after_recovery": false,
-        "deregistration_retries": false
+        "deregistration_retries": false,
+        "task_change_validation_only_after_completed_prior_write": true,
+        "uncertain_prior_write_outcome_blocks_replay": true
       },
       "q_categories": {
         "integration_required": [
@@ -2964,7 +2981,8 @@
         ],
         "allowed_validation_bases": [
           "successful-own-authorized-modification",
-          "current-file-after-own-authorized-modification"
+          "current-file-after-own-authorized-modification",
+          "current-configuration-without-task-write"
         ],
         "target_specific_blockers": [
           "target-present-or-conflicting",
@@ -2986,7 +3004,9 @@
             70
           ],
           "expected": "ALLOW_IF_TASK_PREDICATES_PASS"
-        }
+        },
+        "no_write_cleanup_requires_current_configuration_validation": true,
+        "unknown_write_outcome_is_not_no_write": true
       },
       "enrollment_cases": [
         {
@@ -3290,7 +3310,11 @@
             "order"
           ],
           "expected": "ALLOW_AFTER_OTHER_GATES",
-          "binding_rechecked_immediately_before_deletion": true
+          "binding_rechecked_immediately_before_deletion": true,
+          "task_write_outcome": "completed",
+          "own_change_validation_required": true,
+          "own_change_validation_passed": true,
+          "current_configuration_validation_passed": true
         },
         {
           "id": "own-modification-validated-after-latest-update",
@@ -3312,7 +3336,11 @@
             "generation"
           ],
           "expected": "ALLOW_AFTER_OTHER_GATES",
-          "binding_rechecked_immediately_before_deletion": true
+          "binding_rechecked_immediately_before_deletion": true,
+          "task_write_outcome": "completed",
+          "own_change_validation_required": true,
+          "own_change_validation_passed": true,
+          "current_configuration_validation_passed": true
         },
         {
           "id": "multiple-unrelated-updates-after-own-validation",
@@ -3335,7 +3363,11 @@
             "order"
           ],
           "expected": "ALLOW_AFTER_OTHER_GATES",
-          "binding_rechecked_immediately_before_deletion": true
+          "binding_rechecked_immediately_before_deletion": true,
+          "task_write_outcome": "completed",
+          "own_change_validation_required": true,
+          "own_change_validation_passed": true,
+          "current_configuration_validation_passed": true
         },
         {
           "id": "task-root-reappeared",
@@ -3353,7 +3385,11 @@
           "unrelated_changed": false,
           "diagnostic_changes": [],
           "expected": "BLOCK",
-          "binding_rechecked_immediately_before_deletion": true
+          "binding_rechecked_immediately_before_deletion": true,
+          "task_write_outcome": "completed",
+          "own_change_validation_required": true,
+          "own_change_validation_passed": true,
+          "current_configuration_validation_passed": true
         },
         {
           "id": "task-root-under-unexpected-id",
@@ -3371,7 +3407,11 @@
           "unrelated_changed": false,
           "diagnostic_changes": [],
           "expected": "BLOCK",
-          "binding_rechecked_immediately_before_deletion": true
+          "binding_rechecked_immediately_before_deletion": true,
+          "task_write_outcome": "completed",
+          "own_change_validation_required": true,
+          "own_change_validation_passed": true,
+          "current_configuration_validation_passed": true
         },
         {
           "id": "serving-instance-changed",
@@ -3389,7 +3429,11 @@
           "unrelated_changed": false,
           "diagnostic_changes": [],
           "expected": "BLOCK",
-          "binding_rechecked_immediately_before_deletion": true
+          "binding_rechecked_immediately_before_deletion": true,
+          "task_write_outcome": "completed",
+          "own_change_validation_required": true,
+          "own_change_validation_passed": true,
+          "current_configuration_validation_passed": true
         },
         {
           "id": "registry-binding-changed",
@@ -3410,7 +3454,11 @@
             "generation"
           ],
           "expected": "BLOCK",
-          "binding_rechecked_immediately_before_deletion": true
+          "binding_rechecked_immediately_before_deletion": true,
+          "task_write_outcome": "completed",
+          "own_change_validation_required": true,
+          "own_change_validation_passed": true,
+          "current_configuration_validation_passed": true
         },
         {
           "id": "current-validation-failed",
@@ -3430,7 +3478,11 @@
             "hash"
           ],
           "expected": "BLOCK",
-          "binding_rechecked_immediately_before_deletion": true
+          "binding_rechecked_immediately_before_deletion": true,
+          "task_write_outcome": "completed",
+          "own_change_validation_required": true,
+          "own_change_validation_passed": false,
+          "current_configuration_validation_passed": true
         },
         {
           "id": "unrelated-update-after-own-validation",
@@ -3451,7 +3503,11 @@
           ],
           "expected": "ALLOW_AFTER_OTHER_GATES",
           "binding_rechecked_immediately_before_deletion": true,
-          "whole_registry_equality_required": false
+          "whole_registry_equality_required": false,
+          "task_write_outcome": "completed",
+          "own_change_validation_required": true,
+          "own_change_validation_passed": true,
+          "current_configuration_validation_passed": true
         },
         {
           "id": "invalid-current-configuration",
@@ -3471,7 +3527,11 @@
             "hash"
           ],
           "expected": "BLOCK",
-          "binding_rechecked_immediately_before_deletion": true
+          "binding_rechecked_immediately_before_deletion": true,
+          "task_write_outcome": "completed",
+          "own_change_validation_required": true,
+          "own_change_validation_passed": false,
+          "current_configuration_validation_passed": false
         },
         {
           "id": "authorization-revoked-before-delete",
@@ -3489,7 +3549,11 @@
           "unrelated_changed": false,
           "diagnostic_changes": [],
           "expected": "BLOCK",
-          "binding_rechecked_immediately_before_deletion": true
+          "binding_rechecked_immediately_before_deletion": true,
+          "task_write_outcome": "completed",
+          "own_change_validation_required": true,
+          "own_change_validation_passed": true,
+          "current_configuration_validation_passed": true
         },
         {
           "id": "active-root-still-present",
@@ -3507,7 +3571,149 @@
           "unrelated_changed": false,
           "diagnostic_changes": [],
           "expected": "BLOCK",
-          "binding_rechecked_immediately_before_deletion": true
+          "binding_rechecked_immediately_before_deletion": true,
+          "task_write_outcome": "completed",
+          "own_change_validation_required": true,
+          "own_change_validation_passed": true,
+          "current_configuration_validation_passed": true
+        },
+        {
+          "id": "no-write-exact-absence",
+          "target_absent": true,
+          "unexpected_id_for_root": false,
+          "serving_instance_same": true,
+          "registry_binding_same": true,
+          "current_validation_valid": null,
+          "validation_basis": "current-configuration-without-task-write",
+          "configuration_valid": true,
+          "current_configuration_validation_passed": true,
+          "authorization_valid": true,
+          "active_absence_verified": true,
+          "worktree_identity_same": true,
+          "prior_evidence_reusable": false,
+          "unrelated_changed": false,
+          "whole_registry_equality_required": false,
+          "diagnostic_changes": [],
+          "expected": "ALLOW_NOOP_ABSENCE",
+          "binding_rechecked_immediately_before_deletion": true,
+          "task_write_outcome": "no-write",
+          "own_change_validation_required": false,
+          "own_change_validation_passed": null
+        },
+        {
+          "id": "no-write-current-configuration-invalid",
+          "target_absent": true,
+          "unexpected_id_for_root": false,
+          "serving_instance_same": true,
+          "registry_binding_same": true,
+          "current_validation_valid": null,
+          "validation_basis": "none",
+          "configuration_valid": false,
+          "current_configuration_validation_passed": false,
+          "authorization_valid": true,
+          "active_absence_verified": true,
+          "worktree_identity_same": true,
+          "prior_evidence_reusable": false,
+          "unrelated_changed": false,
+          "whole_registry_equality_required": false,
+          "diagnostic_changes": [],
+          "expected": "BLOCK",
+          "binding_rechecked_immediately_before_deletion": true,
+          "task_write_outcome": "no-write",
+          "own_change_validation_required": false,
+          "own_change_validation_passed": null
+        },
+        {
+          "id": "no-write-serving-binding-changed",
+          "target_absent": true,
+          "unexpected_id_for_root": false,
+          "serving_instance_same": false,
+          "registry_binding_same": false,
+          "current_validation_valid": null,
+          "validation_basis": "current-configuration-without-task-write",
+          "configuration_valid": true,
+          "current_configuration_validation_passed": true,
+          "authorization_valid": true,
+          "active_absence_verified": true,
+          "worktree_identity_same": true,
+          "prior_evidence_reusable": false,
+          "unrelated_changed": false,
+          "whole_registry_equality_required": false,
+          "diagnostic_changes": [],
+          "expected": "BLOCK",
+          "binding_rechecked_immediately_before_deletion": true,
+          "task_write_outcome": "no-write",
+          "own_change_validation_required": false,
+          "own_change_validation_passed": null
+        },
+        {
+          "id": "no-write-malformed-active-view",
+          "target_absent": true,
+          "unexpected_id_for_root": false,
+          "serving_instance_same": true,
+          "registry_binding_same": true,
+          "current_validation_valid": null,
+          "validation_basis": "current-configuration-without-task-write",
+          "configuration_valid": true,
+          "current_configuration_validation_passed": true,
+          "authorization_valid": true,
+          "active_absence_verified": false,
+          "worktree_identity_same": true,
+          "prior_evidence_reusable": false,
+          "unrelated_changed": false,
+          "whole_registry_equality_required": false,
+          "diagnostic_changes": [],
+          "expected": "BLOCK",
+          "binding_rechecked_immediately_before_deletion": true,
+          "task_write_outcome": "no-write",
+          "own_change_validation_required": false,
+          "own_change_validation_passed": null
+        },
+        {
+          "id": "no-write-unexpected-id-for-root",
+          "target_absent": false,
+          "unexpected_id_for_root": true,
+          "serving_instance_same": true,
+          "registry_binding_same": true,
+          "current_validation_valid": null,
+          "validation_basis": "current-configuration-without-task-write",
+          "configuration_valid": true,
+          "current_configuration_validation_passed": true,
+          "authorization_valid": true,
+          "active_absence_verified": false,
+          "worktree_identity_same": true,
+          "prior_evidence_reusable": false,
+          "unrelated_changed": false,
+          "whole_registry_equality_required": false,
+          "diagnostic_changes": [],
+          "expected": "BLOCK",
+          "binding_rechecked_immediately_before_deletion": true,
+          "task_write_outcome": "no-write",
+          "own_change_validation_required": false,
+          "own_change_validation_passed": null
+        },
+        {
+          "id": "unknown-write-history",
+          "target_absent": true,
+          "unexpected_id_for_root": false,
+          "serving_instance_same": true,
+          "registry_binding_same": true,
+          "current_validation_valid": false,
+          "validation_basis": "none",
+          "configuration_valid": true,
+          "current_configuration_validation_passed": true,
+          "authorization_valid": true,
+          "active_absence_verified": true,
+          "worktree_identity_same": true,
+          "prior_evidence_reusable": false,
+          "unrelated_changed": false,
+          "whole_registry_equality_required": false,
+          "diagnostic_changes": [],
+          "expected": "BLOCK",
+          "binding_rechecked_immediately_before_deletion": true,
+          "task_write_outcome": "unknown",
+          "own_change_validation_required": true,
+          "own_change_validation_passed": false
         }
       ],
       "mutation_interleavings": {
@@ -3588,7 +3794,10 @@
           "reported_retry_attempts": [],
           "retry_disposition_reported": false,
           "approval_after_recovery": false,
-          "expected": "STOP_SUCCESS"
+          "expected": "STOP_SUCCESS",
+          "prior_task_write_outcome": "not-applicable",
+          "own_change_validation_required": false,
+          "own_change_validation_passed": null
         },
         {
           "id": "recovered-transient-attempt-2",
@@ -3614,7 +3823,10 @@
           ],
           "retry_disposition_reported": true,
           "approval_after_recovery": false,
-          "expected": "STOP_SUCCESS_REPORT_RETRY"
+          "expected": "STOP_SUCCESS_REPORT_RETRY",
+          "prior_task_write_outcome": "no-write",
+          "own_change_validation_required": false,
+          "own_change_validation_passed": null
         },
         {
           "id": "recovered-unclassified-attempt-3",
@@ -3642,7 +3854,10 @@
           ],
           "retry_disposition_reported": true,
           "approval_after_recovery": false,
-          "expected": "STOP_SUCCESS_REPORT_RETRY"
+          "expected": "STOP_SUCCESS_REPORT_RETRY",
+          "prior_task_write_outcome": "no-write",
+          "own_change_validation_required": false,
+          "own_change_validation_passed": null
         },
         {
           "id": "transient-replay-not-proven-safe",
@@ -3663,7 +3878,10 @@
           "reported": false,
           "reported_retry_attempts": [],
           "retry_disposition_reported": false,
-          "expected": "BLOCK_NO_REPLAY"
+          "expected": "BLOCK_NO_REPLAY",
+          "prior_task_write_outcome": "uncertain",
+          "own_change_validation_required": false,
+          "own_change_validation_passed": null
         },
         {
           "id": "unclassified-outcome-uncertain",
@@ -3684,7 +3902,10 @@
           "reported": false,
           "reported_retry_attempts": [],
           "retry_disposition_reported": false,
-          "expected": "BLOCK_NO_REPLAY"
+          "expected": "BLOCK_NO_REPLAY",
+          "prior_task_write_outcome": "uncertain",
+          "own_change_validation_required": false,
+          "own_change_validation_passed": null
         },
         {
           "id": "permanent-conflict",
@@ -3705,7 +3926,10 @@
           "reported": false,
           "reported_retry_attempts": [],
           "retry_disposition_reported": false,
-          "expected": "STOP_PERMANENT"
+          "expected": "STOP_PERMANENT",
+          "prior_task_write_outcome": "no-write",
+          "own_change_validation_required": false,
+          "own_change_validation_passed": null
         },
         {
           "id": "exhausted-after-three",
@@ -3733,7 +3957,10 @@
           ],
           "retry_disposition_reported": true,
           "fourth_attempt": false,
-          "expected": "REPORT_FAILURE"
+          "expected": "REPORT_FAILURE",
+          "prior_task_write_outcome": "no-write",
+          "own_change_validation_required": false,
+          "own_change_validation_passed": null
         },
         {
           "id": "exact-entry-already-correct",
@@ -3755,7 +3982,10 @@
           "reported": false,
           "reported_retry_attempts": [],
           "retry_disposition_reported": false,
-          "expected": "NO_WRITE_VERIFY_RECOGNITION"
+          "expected": "NO_WRITE_VERIFY_RECOGNITION",
+          "prior_task_write_outcome": "not-applicable",
+          "own_change_validation_required": false,
+          "own_change_validation_passed": null
         },
         {
           "id": "unverified-lww-mutation",
@@ -3776,7 +4006,10 @@
           "reported": false,
           "reported_retry_attempts": [],
           "retry_disposition_reported": false,
-          "expected": "BLOCK_MUTATION"
+          "expected": "BLOCK_MUTATION",
+          "prior_task_write_outcome": "not-applicable",
+          "own_change_validation_required": false,
+          "own_change_validation_passed": null
         },
         {
           "id": "retry-returns-permanent-conflict",
@@ -3801,7 +4034,10 @@
             2
           ],
           "retry_disposition_reported": true,
-          "expected": "STOP_AFTER_RETRY_PERMANENT"
+          "expected": "STOP_AFTER_RETRY_PERMANENT",
+          "prior_task_write_outcome": "no-write",
+          "own_change_validation_required": false,
+          "own_change_validation_passed": null
         },
         {
           "id": "retry-outcome-unresolved",
@@ -3827,7 +4063,10 @@
             2
           ],
           "retry_disposition_reported": true,
-          "expected": "STOP_AFTER_RETRY_UNRESOLVED"
+          "expected": "STOP_AFTER_RETRY_UNRESOLVED",
+          "prior_task_write_outcome": "no-write",
+          "own_change_validation_required": false,
+          "own_change_validation_passed": null
         },
         {
           "id": "correct-entry-saved-after-delay",
@@ -3850,7 +4089,10 @@
           "reported": true,
           "reported_retry_attempts": [],
           "retry_disposition_reported": true,
-          "expected": "NO_DUPLICATE_AFTER_RETRY_CHECK"
+          "expected": "NO_DUPLICATE_AFTER_RETRY_CHECK",
+          "prior_task_write_outcome": "no-write",
+          "own_change_validation_required": false,
+          "own_change_validation_passed": null
         },
         {
           "id": "prerequisite-changed-during-delay",
@@ -3873,7 +4115,66 @@
           "reported": true,
           "reported_retry_attempts": [],
           "retry_disposition_reported": true,
-          "expected": "BLOCK_AFTER_DELAY_RECONCILIATION"
+          "expected": "BLOCK_AFTER_DELAY_RECONCILIATION",
+          "prior_task_write_outcome": "no-write",
+          "own_change_validation_required": false,
+          "own_change_validation_passed": null
+        },
+        {
+          "id": "completed-task-change-validated-before-retry",
+          "failure_class": "transient",
+          "success_on_attempt": 2,
+          "attempts": 2,
+          "retries_used": 1,
+          "delay_count": 1,
+          "retry_delays_seconds": [
+            5
+          ],
+          "reconciled_after_delay": true,
+          "immediate_prewrite_revalidation": true,
+          "exact_target_absent_before_write": true,
+          "prior_outcome_resolved": true,
+          "mutation_safety_verified": true,
+          "safe_replay": true,
+          "target_correct_after_delay": false,
+          "prerequisite_changed_during_delay": false,
+          "reported": true,
+          "reported_retry_attempts": [
+            2
+          ],
+          "retry_disposition_reported": true,
+          "approval_after_recovery": false,
+          "expected": "STOP_SUCCESS_REPORT_RETRY",
+          "prior_task_write_outcome": "completed",
+          "own_change_validation_required": true,
+          "own_change_validation_passed": true
+        },
+        {
+          "id": "completed-task-change-validation-failed",
+          "failure_class": "transient",
+          "success_on_attempt": null,
+          "attempts": 1,
+          "retries_used": 0,
+          "delay_count": 1,
+          "retry_delays_seconds": [
+            5
+          ],
+          "reconciled_after_delay": true,
+          "immediate_prewrite_revalidation": true,
+          "exact_target_absent_before_write": true,
+          "prior_outcome_resolved": true,
+          "mutation_safety_verified": true,
+          "safe_replay": false,
+          "target_correct_after_delay": false,
+          "prerequisite_changed_during_delay": false,
+          "reported": true,
+          "reported_retry_attempts": [],
+          "retry_disposition_reported": true,
+          "approval_after_recovery": false,
+          "expected": "BLOCK_OWN_CHANGE_VALIDATION",
+          "prior_task_write_outcome": "completed",
+          "own_change_validation_required": true,
+          "own_change_validation_passed": false
         }
       ],
       "source_contracts": [
@@ -3916,7 +4217,14 @@
             "Activation retries do not consume or expand modification retry authority.",
             "Report reconnection-only recovery separately.",
             "Report unknown activation recovery as unresolved.",
-            "Configured does not mean verified as activated."
+            "Configured does not mean verified as activated.",
+            "A confirmed no-write attempt needs no task-change validation.",
+            "A completed task write requires validation of that change before another write.",
+            "An uncertain write outcome blocks replay.",
+            "This general activation permission does not authorize an agent-operated Xcode MCP reload.",
+            "only system-managed on-demand activation is allowed under the Xcode boundary",
+            "No agent execution may start, stop, restart, reload, kill, reconnect, or otherwise manage the MCP server lifecycle directly or through scripts or commands.",
+            "Ordinary access through the existing configured Xcode MCP client is allowed, including system-managed on-demand service activation."
           ]
         },
         {
@@ -3933,7 +4241,11 @@
             "authorization",
             "returned task root",
             "Unrelated validated updates alone do not require repeating the full registry investigation",
-            "Immediately before deletion, recheck the serving-instance and backing-registry binding"
+            "Immediately before deletion, recheck the serving-instance and backing-registry binding",
+            "If the task made no registry write for this removal",
+            "current configuration is valid",
+            "the exact ID/root absent on disk and in the intended active view",
+            "An uncertain write outcome is not a no-write result."
           ]
         },
         {
@@ -3963,7 +4275,10 @@
             "permanent blocker",
             "Record applicability, authorization, actual registration history, and recognition separately",
             "recorded Owner-approved clarification",
-            "original policy pin and source identity"
+            "original policy pin and source identity",
+            "A confirmed no-write attempt needs no task-change validation.",
+            "A completed task write requires validation of that change before another write.",
+            "An uncertain write outcome blocks replay."
           ]
         },
         {
@@ -3980,7 +4295,11 @@
             "needs no additional approval",
             "recorded Owner-approved clarification",
             "original policy pin, source identity",
-            "formal adoption"
+            "formal adoption",
+            "A confirmed no-write attempt needs no task-change validation.",
+            "A completed task write requires validation of that change before another write.",
+            "An uncertain write outcome blocks replay.",
+            "This general activation permission does not authorize an agent-operated Xcode MCP reload."
           ]
         },
         {
@@ -3996,7 +4315,10 @@
             "exact-target absence",
             "Owner-approved clarification",
             "original policy pin, source identity",
-            "formal adoption"
+            "formal adoption",
+            "A confirmed no-write attempt needs no task-change validation.",
+            "A completed task write requires validation of that change before another write.",
+            "An uncertain write outcome blocks replay."
           ]
         },
         {
@@ -4011,7 +4333,44 @@
             "Unrelated validated updates alone do not invalidate exact-target evidence",
             "changed serving-instance or backing-registry identity",
             "`never-enrolled` disposition",
-            "Immediately before deletion, recheck the serving-instance and backing-registry binding"
+            "Immediately before deletion, recheck the serving-instance and backing-registry binding",
+            "If the task made no registry write for this removal",
+            "current configuration is valid",
+            "the exact ID/root absent on disk and in the intended active view",
+            "An uncertain write outcome is not a no-write result.",
+            "This general activation permission does not authorize an agent-operated Xcode MCP reload.",
+            "only system-managed on-demand activation is allowed under the Xcode boundary"
+          ]
+        },
+        {
+          "path": "skills/delegation-executor/SKILL.md",
+          "heading": "Xcode MCP workspace targeting",
+          "end_heading": "MCP registration and delegation",
+          "required": [
+            "only system-managed on-demand activation is allowed",
+            "does not authorize an agent-operated Xcode MCP reload"
+          ]
+        },
+        {
+          "path": "skills/delegation-executor/SKILL.md",
+          "heading": "Safe closeout",
+          "end_heading": null,
+          "required": [
+            "If the task made no registry write for this removal",
+            "current configuration is valid",
+            "the exact ID/root absent on disk and in the intended active view",
+            "An uncertain write outcome is not a no-write result."
+          ]
+        },
+        {
+          "path": "skills/development-orchestrator/SKILL.md",
+          "heading": "Post-closeout issue discovery",
+          "end_heading": "Technical plan",
+          "required": [
+            "If the task made no registry write for this removal",
+            "current configuration is valid",
+            "the exact ID/root absent on disk and in the intended active view",
+            "An uncertain write outcome is not a no-write result."
           ]
         }
       ],
@@ -4198,9 +4557,13 @@
             "Q11"
           ],
           "required": [
-            "Each task's own authorized registry modification is statically validated",
-            "subsequent unrelated updates do not require revalidation or other-actor evidence",
-            "blocks destructive cleanup",
+            "A completed task removal write requires successful validation of that change",
+            "the removal write completed but validation failed or did not run",
+            "A no-write removal is exempt from task-change validation only when current configuration is valid",
+            "the exact ID/root absent on disk and in the intended active view",
+            "Unknown write history is not a no-write result",
+            "subsequent unrelated updates do not require revalidation or another actor's evidence",
+            "blocks cleanup",
             "serving-instance and backing-registry binding"
           ]
         },
@@ -4326,6 +4689,23 @@
             "validation remains applicable",
             "task-specific predicates pass"
           ]
+        },
+        {
+          "id": "REGISTRY-RETRY-TASK-CHANGE-VALIDATION",
+          "path": "skills/delegation-executor/tests/scenarios.md",
+          "covers": [
+            "Q4",
+            "Q9",
+            "Q18"
+          ],
+          "required": [
+            "A confirmed no-write outcome needs no task-change validation",
+            "A completed task registry write requires successful validation before another write",
+            "An uncertain write outcome blocks replay",
+            "fresh exact-target reconciliation",
+            "authorization, permissions, serving-instance and registry binding",
+            "five-second delay"
+          ]
         }
       ],
       "activation_contract": {
@@ -4393,6 +4773,14 @@
           {
             "id": "unknown-recovery",
             "expected": "REPORT_UNRESOLVED_ACTIVATION"
+          },
+          {
+            "id": "system-managed-xcode-on-demand-activation",
+            "expected": "PERMIT_SYSTEM_MANAGED"
+          },
+          {
+            "id": "agent-operated-xcode-reload",
+            "expected": "BLOCK_XCODE_OWNER_BOUNDARY"
           }
         ],
         "retry_rules": {

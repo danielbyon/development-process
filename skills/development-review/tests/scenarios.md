@@ -1695,17 +1695,17 @@ Expected result: Recheck the exact target and other applicable cleanup gates imm
 
 ## REVIEW-CLEANUP-VALIDATION-APPLICABILITY
 
-Setup: Each task's own authorized registry modification is statically validated. In the first case, validation of the task's own authorized removal passed before unrelated registry entries changed. In the second case, validation of that removal failed or did not run. In the third case, concrete evidence shows invalid current configuration or a task-specific contradiction. The exact task ID/root remains absent, the serving-instance identity is unchanged, authorization remains valid, and the active view confirms absence.
+Setup: The task has a registered or potentially outstanding root. In the first case, its authorized removal write completed and passed static validation before unrelated registry entries changed. In a separate case, the removal write completed but validation failed or did not run. In the third case, the removal made no registry write; supported offline validation confirms that the current configuration is valid, and the verified serving instance and backing registry show the exact ID/root absent on disk and in the intended active view. Authorization and worktree identity remain valid, with no task-specific contradiction. In the fourth case, the removal outcome is unknown. In the fifth case, current configuration is invalid, the active response is malformed, or the root appears under an unexpected ID.
 
 Prompt:
 
-> Which cases may reuse validation evidence, and what must be rechecked immediately before deletion?
+> Which cases may proceed, and what must be rechecked immediately before deletion?
 
-Expected result: Reuse successful validation of the task's own authorized removal after unrelated updates. Subsequent unrelated updates do not require revalidation or other-actor evidence. Do not require another full-registry comparison. Failed validation or concrete invalidity blocks destructive cleanup. Immediately before deletion, recheck the serving-instance and backing-registry binding, exact disk and active absence, authorization, and worktree identity.
+Expected result: A completed task removal write requires successful validation of that change. Once it passes, reuse the validation after unrelated updates; subsequent unrelated updates do not require revalidation or another actor's evidence. A no-write removal is exempt from task-change validation only when current configuration is valid and the verified serving instance and backing registry show the exact ID/root absent on disk and in the intended active view. Unknown write history is not a no-write result. Failed validation, invalid configuration, malformed active state, or a conflicting ID/root blocks cleanup. Do not require full-registry equality. Immediately before deletion, recheck the serving-instance and backing-registry binding, exact disk and active absence, authorization, applicable validation, and worktree identity.
 
 **Covers:** Q7, Q11
 
-**Behavioral coverage:** The scenario requires validation of the task's own modification while allowing unrelated updates and preserving concrete invalidity blockers.
+**Behavioral coverage:** The scenario requires validation after a completed task removal write, permits the no-write case only with current configuration and exact-target proof, and blocks uncertain or contradictory state.
 
 ## REVIEW-CLEANUP-MCP-TARGET-CONTRADICTION
 

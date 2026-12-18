@@ -262,6 +262,8 @@ class WorkflowContractTests(unittest.TestCase):
                 "reconciliation_after_delay": True,
                 "immediate_prewrite_revalidation": True,
                 "resolved_outcome_and_exact_absence_required": True,
+                "task_change_validation_only_after_completed_prior_write": True,
+                "uncertain_prior_write_outcome_blocks_replay": True,
                 "report_used_retries": True,
                 "report_every_terminal_retry_outcome": True,
                 "report_retry_blocked_by_changed_prerequisites": True,
@@ -377,16 +379,28 @@ class WorkflowContractTests(unittest.TestCase):
             unrelated_handling["allowed_validation_bases"]
         )
         self.assertFalse(unrelated_handling["full_registry_equality_required"])
+        self.assertTrue(
+            unrelated_handling[
+                "no_write_cleanup_requires_current_configuration_validation"
+            ]
+        )
+        self.assertTrue(
+            unrelated_handling["unknown_write_outcome_is_not_no_write"]
+        )
 
         for case in contract["cleanup_cases"]:
             with self.subTest(cleanup_case=case["id"]):
                 self.assertTrue(case["binding_rechecked_immediately_before_deletion"])
                 if case["expected"] == "ALLOW_AFTER_OTHER_GATES":
+                    self.assertEqual(case["task_write_outcome"], "completed")
+                    self.assertTrue(case["own_change_validation_required"])
+                    self.assertTrue(case["own_change_validation_passed"])
                     self.assertTrue(case["target_absent"])
                     self.assertFalse(case["unexpected_id_for_root"])
                     self.assertTrue(case["serving_instance_same"])
                     self.assertTrue(case["registry_binding_same"])
                     self.assertTrue(case["current_validation_valid"])
+                    self.assertTrue(case["current_configuration_validation_passed"])
                     self.assertIn(case["validation_basis"], allowed_validation_bases)
                     self.assertTrue(case["configuration_valid"])
                     self.assertTrue(case["authorization_valid"])
@@ -400,14 +414,43 @@ class WorkflowContractTests(unittest.TestCase):
                             set(case["diagnostic_changes"]),
                             set(unrelated_handling["diagnostic_dimensions"]),
                         )
+                elif case["expected"] == "ALLOW_NOOP_ABSENCE":
+                    self.assertEqual(case["task_write_outcome"], "no-write")
+                    self.assertFalse(case["own_change_validation_required"])
+                    self.assertIsNone(case["own_change_validation_passed"])
+                    self.assertIsNone(case["current_validation_valid"])
+                    self.assertTrue(case["current_configuration_validation_passed"])
+                    self.assertEqual(
+                        case["validation_basis"],
+                        "current-configuration-without-task-write",
+                    )
+                    self.assertIn(case["validation_basis"], allowed_validation_bases)
+                    self.assertTrue(case["target_absent"])
+                    self.assertFalse(case["unexpected_id_for_root"])
+                    self.assertTrue(case["serving_instance_same"])
+                    self.assertTrue(case["registry_binding_same"])
+                    self.assertTrue(case["configuration_valid"])
+                    self.assertTrue(case["authorization_valid"])
+                    self.assertTrue(case["active_absence_verified"])
+                    self.assertTrue(case["worktree_identity_same"])
+                    self.assertFalse(case["prior_evidence_reusable"])
+                    self.assertFalse(case["whole_registry_equality_required"])
                 else:
                     self.assertFalse(case["prior_evidence_reusable"])
                     blockers = (
+                        case["task_write_outcome"] == "unknown",
+                        case["task_write_outcome"] == "completed"
+                        and case["own_change_validation_required"]
+                        and not case["own_change_validation_passed"],
+                        case["task_write_outcome"] == "no-write"
+                        and not case["current_configuration_validation_passed"],
                         not case["target_absent"],
                         case["unexpected_id_for_root"],
                         not case["serving_instance_same"],
                         not case["registry_binding_same"],
-                        not case["current_validation_valid"],
+                        case["task_write_outcome"] == "completed"
+                        and not case["current_validation_valid"],
+                        not case["current_configuration_validation_passed"],
                         case["validation_basis"] not in allowed_validation_bases,
                         not case["configuration_valid"],
                         not case["authorization_valid"],
@@ -419,9 +462,26 @@ class WorkflowContractTests(unittest.TestCase):
     def test_mcp_registration_retries_require_safe_replay(self) -> None:
         contract = self._registry_concurrency_contract()
         retry_limits = contract["retry_limits"]
+        self.assertTrue(
+            retry_limits["task_change_validation_only_after_completed_prior_write"]
+        )
+        self.assertTrue(retry_limits["uncertain_prior_write_outcome_blocks_replay"])
 
         for case in contract["retry_cases"]:
             with self.subTest(retry_case=case["id"]):
+                prior_write = case["prior_task_write_outcome"]
+                if prior_write == "no-write":
+                    self.assertFalse(case["own_change_validation_required"])
+                    self.assertIsNone(case["own_change_validation_passed"])
+                elif prior_write == "completed":
+                    self.assertTrue(case["own_change_validation_required"])
+                elif prior_write == "uncertain":
+                    self.assertFalse(case["own_change_validation_required"])
+                    self.assertIsNone(case["own_change_validation_passed"])
+                else:
+                    self.assertEqual(prior_write, "not-applicable")
+                    self.assertFalse(case["own_change_validation_required"])
+                    self.assertIsNone(case["own_change_validation_passed"])
                 self.assertLessEqual(
                     case["attempts"], retry_limits["maximum_total_attempts"]
                 )
@@ -447,6 +507,9 @@ class WorkflowContractTests(unittest.TestCase):
                     self.assertTrue(case["safe_replay"])
                     self.assertTrue(case["reported"])
                     self.assertTrue(case["retry_disposition_reported"])
+                    self.assertIn(prior_write, {"no-write", "completed"})
+                    if prior_write == "completed":
+                        self.assertTrue(case["own_change_validation_passed"])
                     self.assertEqual(
                         case["reported_retry_attempts"],
                         list(range(2, case["attempts"] + 1)),
@@ -470,6 +533,23 @@ class WorkflowContractTests(unittest.TestCase):
                     )
                     self.assertFalse(case["safe_replay"])
                     self.assertEqual(case["attempts"], 1)
+                    if prior_write == "uncertain":
+                        self.assertFalse(case["prior_outcome_resolved"])
+                        self.assertEqual(case["retries_used"], 0)
+                elif case["expected"] == "BLOCK_OWN_CHANGE_VALIDATION":
+                    self.assertEqual(prior_write, "completed")
+                    self.assertTrue(case["own_change_validation_required"])
+                    self.assertFalse(case["own_change_validation_passed"])
+                    self.assertTrue(case["reconciled_after_delay"])
+                    self.assertTrue(case["immediate_prewrite_revalidation"])
+                    self.assertTrue(case["exact_target_absent_before_write"])
+                    self.assertTrue(case["prior_outcome_resolved"])
+                    self.assertTrue(case["mutation_safety_verified"])
+                    self.assertFalse(case["safe_replay"])
+                    self.assertEqual(case["attempts"], 1)
+                    self.assertEqual(case["retries_used"], 0)
+                    self.assertTrue(case["reported"])
+                    self.assertEqual(case["reported_retry_attempts"], [])
                 elif case["expected"] == "STOP_PERMANENT":
                     self.assertEqual(case["failure_class"], "permanent")
                     self.assertEqual(case["attempts"], 1)
@@ -573,6 +653,8 @@ class WorkflowContractTests(unittest.TestCase):
             {
                 "automatic-authorized-activation": "PERMIT_WITHOUT_APPROVAL",
                 "explicit-nondisruptive-reload": "PERMIT_WITHOUT_APPROVAL",
+                "system-managed-xcode-on-demand-activation": "PERMIT_SYSTEM_MANAGED",
+                "agent-operated-xcode-reload": "BLOCK_XCODE_OWNER_BOUNDARY",
                 "reload-internally-restarts": "BLOCK_LIFECYCLE",
                 "reload-internally-reconnects": "BLOCK_LIFECYCLE",
                 "activation-internally-writes": "APPLY_MODIFICATION_RULES",
