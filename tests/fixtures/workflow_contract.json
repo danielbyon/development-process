@@ -4319,7 +4319,12 @@
             "This general activation permission does not authorize an agent-operated Xcode MCP reload.",
             "only system-managed on-demand activation is allowed under the Xcode boundary",
             "No agent execution may start, stop, restart, reload, kill, reconnect, or otherwise manage the MCP server lifecycle directly or through scripts or commands.",
-            "Ordinary access through the existing configured Xcode MCP client is allowed, including system-managed on-demand service activation."
+            "Ordinary access through the existing configured Xcode MCP client is allowed, including system-managed on-demand service activation.",
+            "Use an explicit activation as non-disruptive only when its supported contract or other trusted pre-existing evidence establishes that it neither manages lifecycle nor writes configuration.",
+            "If the behavior is unknown, do not invoke it; report unresolved activation.",
+            "Use only an already established finite task execution limit for activation retries.",
+            "If none applies or it is exhausted, stop and report unresolved activation.",
+            "Do not add an activation-specific retry count or budget."
           ]
         },
         {
@@ -4373,7 +4378,12 @@
             "original policy pin and source identity",
             "A confirmed no-write attempt needs no task-change validation.",
             "A completed task write requires validation of that change before another write.",
-            "An uncertain write outcome blocks replay."
+            "An uncertain write outcome blocks replay.",
+            "Use an explicit activation as non-disruptive only when its supported contract or other trusted pre-existing evidence establishes that it neither manages lifecycle nor writes configuration.",
+            "If the behavior is unknown, do not invoke it; report unresolved activation.",
+            "Use only an already established finite task execution limit for activation retries.",
+            "If none applies or it is exhausted, stop and report unresolved activation.",
+            "Do not add an activation-specific retry count or budget."
           ]
         },
         {
@@ -4395,7 +4405,12 @@
             "A completed task write requires validation of that change before another write.",
             "An uncertain write outcome blocks replay.",
             "This general activation permission does not authorize an agent-operated Xcode MCP reload.",
-            "After an actual restart, wait for Owner confirmation before subsequent read-only verification."
+            "After an actual restart, wait for Owner confirmation before subsequent read-only verification.",
+            "Use an explicit activation as non-disruptive only when its supported contract or other trusted pre-existing evidence establishes that it neither manages lifecycle nor writes configuration.",
+            "If the behavior is unknown, do not invoke it; report unresolved activation.",
+            "Use only an already established finite task execution limit for activation retries.",
+            "If none applies or it is exhausted, stop and report unresolved activation.",
+            "Do not add an activation-specific retry count or budget."
           ]
         },
         {
@@ -4435,7 +4450,13 @@
             "the exact ID/root absent on disk and in the intended active view",
             "An uncertain write outcome is not a no-write result.",
             "This general activation permission does not authorize an agent-operated Xcode MCP reload.",
-            "only system-managed on-demand activation is allowed under the Xcode boundary"
+            "only system-managed on-demand activation is allowed under the Xcode boundary",
+            "Use an explicit activation as non-disruptive only when its supported contract or other trusted pre-existing evidence establishes that it neither manages lifecycle nor writes configuration.",
+            "If the behavior is unknown, do not invoke it; report unresolved activation.",
+            "Use only an already established finite task execution limit for activation retries.",
+            "If none applies or it is exhausted, stop and report unresolved activation.",
+            "Do not add an activation-specific retry count or budget.",
+            "also preserve unrelated services"
           ]
         },
         {
@@ -4735,9 +4756,16 @@
           "required": [
             "Automatic activation of an authorized configuration change",
             "explicit authorized non-disruptive activation",
+            "no separate approval",
+            "Use an explicit activation as non-disruptive only when its supported contract or other trusted pre-existing evidence establishes that it neither manages lifecycle nor writes configuration.",
+            "If the behavior is unknown, do not invoke it; report unresolved activation.",
+            "Use only an already established finite task execution limit for activation retries.",
+            "If none applies or it is exhausted, stop and report unresolved activation.",
+            "Do not add an activation-specific retry count or budget.",
             "A reload that restarts or reconnects",
-            "activation itself writes configuration",
-            "no separate approval"
+            "Do not invoke a reload that restarts or reconnects; it is prohibited lifecycle management and remains Owner-only.",
+            "If activation itself writes configuration",
+            "If activation itself writes configuration, apply the existing modification authorization, validation, and retry rules."
           ]
         },
         {

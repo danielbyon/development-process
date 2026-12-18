@@ -44,6 +44,6 @@
 
 42. **MCP server lifecycle management.** Operations that start, stop, restart, kill, reconnect, replace, or otherwise manage an MCP server, including a method that performs one of those actions under another name.
 43. **Configuration modification.** An authorized write that changes settings in the verified MCP server registry.
-44. **Configuration activation.** Applying a saved authorized configuration change to a running MCP server. Activation is distinct from changing the registry and from verifying the server's recognized configuration.
+44. **Configuration activation.** Applying a saved authorized configuration change to a running MCP server. Activation is distinct from changing the registry and from verifying the server's recognized configuration. If the activation method itself writes configuration, that write is also a configuration modification and follows the existing authorization, validation, and retry rules.
 45. **Non-disruptive activation.** An activation whose actual behavior neither manages the server lifecycle nor writes configuration. A method's label does not determine whether it qualifies.
 46. **Configuration verification.** A read of the configuration recognized by an MCP server through the intended Orchestrator inspection connection.

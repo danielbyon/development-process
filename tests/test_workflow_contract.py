@@ -768,9 +768,14 @@ class WorkflowContractTests(unittest.TestCase):
             "configuration verification",
             "Automatic activation of an authorized configuration change requires no separate approval.",
             "An explicit authorized non-disruptive activation also requires no separate approval.",
+            "Use an explicit activation as non-disruptive only when its supported contract or other trusted pre-existing evidence establishes that it neither manages lifecycle nor writes configuration.",
+            "If the behavior is unknown, do not invoke it; report unresolved activation.",
             "Verify activation immediately through the intended Orchestrator inspection connection.",
             "A reload that restarts or reconnects is prohibited lifecycle management.",
             "If activation itself writes configuration, the modification rules apply.",
+            "Use only an already established finite task execution limit for activation retries.",
+            "If none applies or it is exhausted, stop and report unresolved activation.",
+            "Do not add an activation-specific retry count or budget.",
             "Activation retries do not consume or expand modification retry authority.",
             "Report reconnection-only recovery separately.",
             "Report unknown activation recovery as unresolved.",
@@ -788,6 +793,14 @@ class WorkflowContractTests(unittest.TestCase):
             with self.subTest(skill=relative_path):
                 self.assertIn("configuration activation", skill)
                 self.assertIn("a reload that restarts or reconnects", skill)
+                self.assertIn(
+                    "supported contract or other trusted pre-existing evidence",
+                    skill,
+                )
+                self.assertIn(
+                    "already established finite task execution limit",
+                    skill,
+                )
 
         glossary = (ROOT / "GLOSSARY.md").read_text().casefold()
         for term in (
@@ -796,6 +809,7 @@ class WorkflowContractTests(unittest.TestCase):
             "configuration activation",
             "configuration verification",
             "non-disruptive activation",
+            "that write is also a configuration modification",
         ):
             with self.subTest(glossary_term=term):
                 self.assertIn(term, glossary)
