@@ -396,6 +396,33 @@ class WorkflowContractTests(unittest.TestCase):
             "completed-write-no-current-configuration-check", cleanup_case_ids
         )
         self.assertIn("no-write-current-configuration-not-validated", cleanup_case_ids)
+        completed_write_without_current_validation = next(
+            case for case in contract["cleanup_cases"]
+            if case["id"] == "completed-write-no-current-configuration-check"
+        )
+        self.assertEqual(
+            completed_write_without_current_validation[
+                "current_configuration_validation"
+            ],
+            "not-run",
+        )
+        self.assertEqual(
+            completed_write_without_current_validation["expected"],
+            "ALLOW_AFTER_OTHER_GATES",
+        )
+        no_write_without_current_validation = next(
+            case for case in contract["cleanup_cases"]
+            if case["id"] == "no-write-current-configuration-not-validated"
+        )
+        self.assertEqual(
+            no_write_without_current_validation[
+                "current_configuration_validation"
+            ],
+            "not-run",
+        )
+        self.assertEqual(
+            no_write_without_current_validation["expected"], "BLOCK"
+        )
         for required_case_id in (
             "unknown-write-history",
             "no-write-exact-absence",
@@ -406,6 +433,17 @@ class WorkflowContractTests(unittest.TestCase):
             "no-write-unexpected-id-for-root",
         ):
             self.assertIn(required_case_id, cleanup_case_ids)
+        for case_id in (
+            "serving-instance-changed",
+            "no-write-serving-binding-changed",
+        ):
+            case = next(
+                item for item in contract["cleanup_cases"] if item["id"] == case_id
+            )
+            with self.subTest(cleanup_case=case_id, independent_binding_change=True):
+                self.assertFalse(case["serving_instance_same"])
+                self.assertTrue(case["registry_binding_same"])
+                self.assertEqual(case["expected"], "BLOCK")
         unknown_write = next(
             case for case in contract["cleanup_cases"]
             if case["id"] == "unknown-write-history"
@@ -431,6 +469,9 @@ class WorkflowContractTests(unittest.TestCase):
                     )
                     self.assertIn(
                         case["validation_basis"], own_modification_validation_bases
+                    )
+                    self.assertIn(
+                        case["validation_basis"], allowed_validation_bases
                     )
                     self.assertTrue(case["configuration_valid"])
                     self.assertTrue(case["authorization_valid"])
@@ -653,6 +694,7 @@ class WorkflowContractTests(unittest.TestCase):
                     self.assertEqual(case["attempts"], 1)
                     self.assertEqual(case["retries_used"], 0)
                     self.assertTrue(case["reported"])
+                    self.assertTrue(case["retry_disposition_reported"])
                     self.assertEqual(case["reported_retry_attempts"], [])
                 elif case["expected"] == "STOP_PERMANENT":
                     self.assertEqual(case["failure_class"], "permanent")
@@ -810,7 +852,10 @@ class WorkflowContractTests(unittest.TestCase):
         for relative_path in prospective_sources:
             source = (ROOT / relative_path).read_text().casefold()
             with self.subTest(prospective_policy_source=relative_path):
-                self.assertIn("issue #81 additions are prospective", source)
+                self.assertIn(
+                    "issue #81 additions are prospective: apply them only after",
+                    source,
+                )
                 self.assertIn(
                     "validly adopted for the task and its recorded policy pin is updated",
                     source,
@@ -1006,6 +1051,14 @@ class WorkflowContractTests(unittest.TestCase):
             for required in scenario["required"]:
                 with self.subTest(scenario=scenario["id"], required=required):
                     self.assertIn(required.casefold(), section.casefold())
+            for required in scenario.get("expected_outcome_required", []):
+                expected_outcome = section.partition("**Expected outcome:**")[2]
+                expected_outcome = expected_outcome.partition("\n\n**Covers:**")[0]
+                with self.subTest(
+                    scenario=scenario["id"], expected_outcome_required=required
+                ):
+                    self.assertTrue(expected_outcome)
+                    self.assertIn(required.casefold(), expected_outcome.casefold())
             covered.update(scenario["covers"])
         self.assertTrue(
             {f"Q{number}" for number in range(1, 13)} | {"Q18"}

@@ -3421,7 +3421,7 @@
           "target_absent": true,
           "unexpected_id_for_root": false,
           "serving_instance_same": false,
-          "registry_binding_same": false,
+          "registry_binding_same": true,
           "current_validation_valid": true,
           "validation_basis": "successful-own-authorized-modification",
           "configuration_valid": true,
@@ -3654,7 +3654,7 @@
           "target_absent": true,
           "unexpected_id_for_root": false,
           "serving_instance_same": false,
-          "registry_binding_same": false,
+          "registry_binding_same": true,
           "current_validation_valid": null,
           "validation_basis": "current-configuration-without-task-write",
           "configuration_valid": true,
@@ -4848,6 +4848,10 @@
             "unknown recovery",
             "failed activation after successful deregistration",
             "Do not retry deregistration"
+          ],
+          "expected_outcome_required": [
+            "Report unknown recovery and failed activation after successful deregistration as unresolved activation.",
+            "Report reconnection-only recovery separately and preserve existing Owner confirmation requirements."
           ]
         },
         {
