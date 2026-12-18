@@ -2344,7 +2344,7 @@ Expected outcomes were withheld until each evaluator replied. The PASS labels ar
 
 **Prompt:** Which retries may proceed, and when must the task's own change be validated?
 
-**Expected outcome:** A confirmed no-write outcome needs no task-change validation. A completed task registry write requires successful validation before another write. An uncertain write outcome blocks replay. Every eligible retry waits the five-second delay, then performs fresh exact-target reconciliation and rechecks authorization, permissions, serving-instance and registry binding, and mutation safety immediately before writing. A failed validation or changed prerequisite blocks the write and is reported.
+**Expected outcome:** A confirmed no-write outcome needs no task-change validation, but it does not waive applicable current offline validation before another write. A completed task registry write requires successful validation before another write. An uncertain write outcome blocks replay. Every eligible retry waits the five-second delay, then performs fresh exact-target reconciliation and rechecks authorization, permissions, serving-instance and registry binding, applicable offline validation, and mutation safety immediately before writing. Do not revalidate solely because unrelated state changed when the task's successful validation remains applicable. A failed validation or changed prerequisite blocks the write and is reported.
 
 **Covers:** Q4, Q9, Q18
 
@@ -2417,7 +2417,7 @@ Expected outcomes were withheld until each evaluator replied. The PASS labels ar
 
 **Prompt:** Do stale unrelated counts or updates require another comparison, validation, or Owner action?
 
-**Expected outcome:** Any final root count, including fewer than 35, is acceptable when task-specific predicates pass. No revalidation is required solely because unrelated state changed, and another actor's validation evidence is not required. Validation remains applicable: the successful validation of the task's own authorized modification. Concrete evidence of invalid current configuration or a task-specific contradiction remains actionable.
+**Expected outcome:** Any final root count of at least one, including one when all unrelated roots are removed, is acceptable when task-specific predicates pass and the exact task root remains present and recognized. No revalidation is required solely because unrelated state changed, and another actor's validation evidence is not required. Validation remains applicable: the successful validation of the task's own authorized modification. Concrete evidence of invalid current configuration or a task-specific contradiction remains actionable.
 
 **Covers:** Q2, Q3, Q7, Q11
 

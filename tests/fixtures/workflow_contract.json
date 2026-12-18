@@ -2604,6 +2604,9 @@
         "required": [
           "active recognition through the intended Orchestrator inspection connection",
           "authorized administration capability for the verified registry",
+          "Use a supported, authorized mechanism to activate the change; verify the result immediately through the intended Orchestrator inspection connection.",
+          "This general activation permission does not authorize an agent-operated Xcode MCP reload",
+          "only system-managed on-demand activation is allowed under the dedicated Xcode boundary",
           "Manual execution remains the default until the approved queued runner's reliability has been established, including when native Delegation v3 task materialization is used.",
           "Execution mode, V3 materialization, and worktree enrollment are separate decisions.",
           "Prefer native Delegation v3 materialization bound to the actual task worktree",
@@ -2654,6 +2657,28 @@
         "forbidden": []
       },
       {
+        "path": "plugins/development-process/skills/development-review/SKILL.md",
+        "heading": "Close out an authorized change",
+        "end_heading": "Post-closeout issue discovery",
+        "required": [
+          "The §11 scoped auxiliary-tool termination is the sole agent exception to the lifecycle kill prohibition.",
+          "Apply that authority only under a governing policy or properly adopted cleanup amendment that includes it.",
+          "During an already authorized cleanup or maintenance operation",
+          "the assigned cleanup role may inspect and, when necessary, terminate an exclusively scoped TokenSave, Serena, or CodeGraph process",
+          "Complete the ordinary checks first, and terminate only when a concrete process-related obstacle or credible recreation race prevents the otherwise eligible operation.",
+          "An open database handle alone does not require shutdown, database inspection, or backup.",
+          "Shared, unrelated, and ambiguously scoped processes remain outside standing authority.",
+          "A proposed shared-process exception requires separately identifying the process, affected scope, and impact and obtaining explicit Owner authorization",
+          "unresolved process identity always rules out termination",
+          "Follow §11 for immediate revalidation and exit verification.",
+          "The exception grants termination authority only",
+          "Use a supported, authorized mechanism to activate the change; verify the result immediately through the intended Orchestrator inspection connection."
+        ],
+        "forbidden": [
+          "terminate any exclusively task-scoped auxiliary-tool process"
+        ]
+      },
+      {
         "path": "plugins/development-process/skills/development-orchestrator/SKILL.md",
         "heading": "Policy and evidence",
         "end_heading": "Owner-approved assurance before handoff",
@@ -2665,6 +2690,18 @@
         ],
         "forbidden": [
           "genuine inapplicability, including an established task-specific denial"
+        ]
+        },
+      {
+        "path": "plugins/development-process/skills/development-orchestrator/SKILL.md",
+        "heading": "Authority and MCP boundaries",
+        "required": [
+          "Use a supported, authorized mechanism to activate the change; verify the result immediately through the intended Orchestrator inspection connection.",
+          "After an actual restart, wait for Owner confirmation before subsequent read-only verification.",
+          "Report reconnection-only recovery separately and retain existing Owner confirmation requirements before subsequent read-only verification."
+        ],
+        "forbidden": [
+          "activate only through the intended Orchestrator inspection connection"
         ]
       }
     ],
@@ -3000,7 +3037,7 @@
         "root_count_case": {
           "initial_count": 35,
           "final_counts": [
-            0,
+            1,
             34,
             35,
             36,
@@ -4865,7 +4902,7 @@
           ],
           "required": [
             "35 initial roots",
-            "any final root count, including fewer than 35",
+            "any final root count of at least one, including one when all unrelated roots are removed",
             "no revalidation",
             "validation remains applicable",
             "task-specific predicates pass"
@@ -4881,11 +4918,14 @@
           ],
           "required": [
             "A confirmed no-write outcome needs no task-change validation",
+            "it does not waive applicable current offline validation before another write",
             "A completed task registry write requires successful validation before another write",
             "An uncertain write outcome blocks replay",
             "fresh exact-target reconciliation",
+            "applicable offline validation",
             "authorization, permissions, serving-instance and registry binding",
-            "five-second delay"
+            "five-second delay",
+            "Do not revalidate solely because unrelated state changed when the task's successful validation remains applicable"
           ]
         }
       ],

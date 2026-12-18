@@ -902,7 +902,7 @@ class WorkflowContractTests(unittest.TestCase):
             unrelated["root_count_case"],
             {
                 "initial_count": 35,
-                "final_counts": [0, 34, 35, 36, 70],
+                "final_counts": [1, 34, 35, 36, 70],
                 "expected": "ALLOW_IF_TASK_PREDICATES_PASS",
             },
         )
