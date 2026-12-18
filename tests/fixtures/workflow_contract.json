@@ -2244,9 +2244,12 @@
           "during direct cleanup",
           "MCP lifecycle management remains Owner-only",
           "other MCP services outside the exception",
-          "may terminate only an exclusively task-scoped auxiliary-tool process",
+          "standing authority permits termination only of an exclusively task-scoped auxiliary-tool process",
           "including one that communicates over MCP",
-          "does not authorize terminating or managing the MCP server"
+          "does not authorize terminating or managing the MCP server",
+          "shared, unrelated, and ambiguously scoped processes remain outside standing authority",
+          "a proposed shared-process exception requires separately identifying the process, affected scope, and impact and obtaining explicit Owner authorization",
+          "unresolved process identity always rules out termination"
         ]
       },
       {
@@ -3376,7 +3379,7 @@
           "serving_instance_same": true,
           "registry_binding_same": true,
           "current_validation_valid": true,
-          "validation_basis": "current-file-after-latest-update",
+          "validation_basis": "successful-own-authorized-modification",
           "configuration_valid": true,
           "authorization_valid": true,
           "active_absence_verified": false,
@@ -3398,7 +3401,7 @@
           "serving_instance_same": true,
           "registry_binding_same": true,
           "current_validation_valid": true,
-          "validation_basis": "current-file-after-latest-update",
+          "validation_basis": "successful-own-authorized-modification",
           "configuration_valid": true,
           "authorization_valid": true,
           "active_absence_verified": false,
@@ -3420,7 +3423,7 @@
           "serving_instance_same": false,
           "registry_binding_same": false,
           "current_validation_valid": true,
-          "validation_basis": "current-file-after-latest-update",
+          "validation_basis": "successful-own-authorized-modification",
           "configuration_valid": true,
           "authorization_valid": true,
           "active_absence_verified": true,
@@ -3442,7 +3445,7 @@
           "serving_instance_same": true,
           "registry_binding_same": false,
           "current_validation_valid": true,
-          "validation_basis": "current-file-after-latest-update",
+          "validation_basis": "successful-own-authorized-modification",
           "configuration_valid": true,
           "authorization_valid": true,
           "active_absence_verified": true,
@@ -3540,7 +3543,7 @@
           "serving_instance_same": true,
           "registry_binding_same": true,
           "current_validation_valid": true,
-          "validation_basis": "current-file-after-latest-update",
+          "validation_basis": "successful-own-authorized-modification",
           "configuration_valid": true,
           "authorization_valid": false,
           "active_absence_verified": true,
@@ -3562,7 +3565,7 @@
           "serving_instance_same": true,
           "registry_binding_same": true,
           "current_validation_valid": true,
-          "validation_basis": "current-file-after-latest-update",
+          "validation_basis": "successful-own-authorized-modification",
           "configuration_valid": true,
           "authorization_valid": true,
           "active_absence_verified": false,
@@ -3590,6 +3593,29 @@
           "active_absence_verified": true,
           "worktree_identity_same": true,
           "prior_evidence_reusable": false,
+          "unrelated_changed": false,
+          "whole_registry_equality_required": false,
+          "diagnostic_changes": [],
+          "expected": "ALLOW_NOOP_ABSENCE",
+          "binding_rechecked_immediately_before_deletion": true,
+          "task_write_outcome": "no-write",
+          "own_change_validation_required": false,
+          "own_change_validation_passed": null,
+          "current_configuration_validation": "valid"
+        },
+        {
+          "id": "no-write-prior-evidence-remains-applicable",
+          "target_absent": true,
+          "unexpected_id_for_root": false,
+          "serving_instance_same": true,
+          "registry_binding_same": true,
+          "current_validation_valid": null,
+          "validation_basis": "current-configuration-without-task-write",
+          "configuration_valid": true,
+          "authorization_valid": true,
+          "active_absence_verified": true,
+          "worktree_identity_same": true,
+          "prior_evidence_reusable": true,
           "unrelated_changed": false,
           "whole_registry_equality_required": false,
           "diagnostic_changes": [],
@@ -4348,7 +4374,9 @@
             "If the task made no registry write for this removal",
             "current configuration is valid",
             "the exact ID/root absent on disk and in the intended active view",
-            "An uncertain write outcome is not a no-write result."
+            "An uncertain write outcome is not a no-write result.",
+            "When no removal write occurred, reuse is allowed only while supported offline validation confirms the current configuration is valid",
+            "Authorization, worktree identity, and the absence of task-specific contradictions must also remain established"
           ]
         },
         {
@@ -4468,7 +4496,9 @@
             "also preserve unrelated services",
             "Issue #81 additions are prospective",
             "validly adopted for the task and its recorded policy pin is updated",
-            "the task's immutable recorded policy pin always governs"
+            "the task's immutable recorded policy pin always governs",
+            "For a no-write removal, reuse requires the validated no-write basis described in the cleanup requirements to remain current",
+            "A proposed shared-process exception requires separately identifying the process, affected scope, and impact and obtaining explicit Owner authorization"
           ]
         },
         {
