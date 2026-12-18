@@ -3314,7 +3314,7 @@
           "task_write_outcome": "completed",
           "own_change_validation_required": true,
           "own_change_validation_passed": true,
-          "current_configuration_validation_passed": true
+          "current_configuration_validation": "valid"
         },
         {
           "id": "own-modification-validated-after-latest-update",
@@ -3340,7 +3340,7 @@
           "task_write_outcome": "completed",
           "own_change_validation_required": true,
           "own_change_validation_passed": true,
-          "current_configuration_validation_passed": true
+          "current_configuration_validation": "valid"
         },
         {
           "id": "multiple-unrelated-updates-after-own-validation",
@@ -3367,7 +3367,7 @@
           "task_write_outcome": "completed",
           "own_change_validation_required": true,
           "own_change_validation_passed": true,
-          "current_configuration_validation_passed": true
+          "current_configuration_validation": "valid"
         },
         {
           "id": "task-root-reappeared",
@@ -3389,7 +3389,7 @@
           "task_write_outcome": "completed",
           "own_change_validation_required": true,
           "own_change_validation_passed": true,
-          "current_configuration_validation_passed": true
+          "current_configuration_validation": "valid"
         },
         {
           "id": "task-root-under-unexpected-id",
@@ -3411,7 +3411,7 @@
           "task_write_outcome": "completed",
           "own_change_validation_required": true,
           "own_change_validation_passed": true,
-          "current_configuration_validation_passed": true
+          "current_configuration_validation": "valid"
         },
         {
           "id": "serving-instance-changed",
@@ -3433,7 +3433,7 @@
           "task_write_outcome": "completed",
           "own_change_validation_required": true,
           "own_change_validation_passed": true,
-          "current_configuration_validation_passed": true
+          "current_configuration_validation": "valid"
         },
         {
           "id": "registry-binding-changed",
@@ -3458,7 +3458,7 @@
           "task_write_outcome": "completed",
           "own_change_validation_required": true,
           "own_change_validation_passed": true,
-          "current_configuration_validation_passed": true
+          "current_configuration_validation": "valid"
         },
         {
           "id": "current-validation-failed",
@@ -3482,7 +3482,7 @@
           "task_write_outcome": "completed",
           "own_change_validation_required": true,
           "own_change_validation_passed": false,
-          "current_configuration_validation_passed": true
+          "current_configuration_validation": "valid"
         },
         {
           "id": "unrelated-update-after-own-validation",
@@ -3507,7 +3507,7 @@
           "task_write_outcome": "completed",
           "own_change_validation_required": true,
           "own_change_validation_passed": true,
-          "current_configuration_validation_passed": true
+          "current_configuration_validation": "valid"
         },
         {
           "id": "invalid-current-configuration",
@@ -3515,8 +3515,8 @@
           "unexpected_id_for_root": false,
           "serving_instance_same": true,
           "registry_binding_same": true,
-          "current_validation_valid": false,
-          "validation_basis": "none",
+          "current_validation_valid": true,
+          "validation_basis": "successful-own-authorized-modification",
           "configuration_valid": false,
           "authorization_valid": true,
           "active_absence_verified": true,
@@ -3530,8 +3530,8 @@
           "binding_rechecked_immediately_before_deletion": true,
           "task_write_outcome": "completed",
           "own_change_validation_required": true,
-          "own_change_validation_passed": false,
-          "current_configuration_validation_passed": false
+          "own_change_validation_passed": true,
+          "current_configuration_validation": "invalid"
         },
         {
           "id": "authorization-revoked-before-delete",
@@ -3553,7 +3553,7 @@
           "task_write_outcome": "completed",
           "own_change_validation_required": true,
           "own_change_validation_passed": true,
-          "current_configuration_validation_passed": true
+          "current_configuration_validation": "valid"
         },
         {
           "id": "active-root-still-present",
@@ -3575,7 +3575,7 @@
           "task_write_outcome": "completed",
           "own_change_validation_required": true,
           "own_change_validation_passed": true,
-          "current_configuration_validation_passed": true
+          "current_configuration_validation": "valid"
         },
         {
           "id": "no-write-exact-absence",
@@ -3586,7 +3586,6 @@
           "current_validation_valid": null,
           "validation_basis": "current-configuration-without-task-write",
           "configuration_valid": true,
-          "current_configuration_validation_passed": true,
           "authorization_valid": true,
           "active_absence_verified": true,
           "worktree_identity_same": true,
@@ -3598,7 +3597,8 @@
           "binding_rechecked_immediately_before_deletion": true,
           "task_write_outcome": "no-write",
           "own_change_validation_required": false,
-          "own_change_validation_passed": null
+          "own_change_validation_passed": null,
+          "current_configuration_validation": "valid"
         },
         {
           "id": "no-write-current-configuration-invalid",
@@ -3609,7 +3609,6 @@
           "current_validation_valid": null,
           "validation_basis": "none",
           "configuration_valid": false,
-          "current_configuration_validation_passed": false,
           "authorization_valid": true,
           "active_absence_verified": true,
           "worktree_identity_same": true,
@@ -3621,7 +3620,8 @@
           "binding_rechecked_immediately_before_deletion": true,
           "task_write_outcome": "no-write",
           "own_change_validation_required": false,
-          "own_change_validation_passed": null
+          "own_change_validation_passed": null,
+          "current_configuration_validation": "invalid"
         },
         {
           "id": "no-write-serving-binding-changed",
@@ -3632,7 +3632,6 @@
           "current_validation_valid": null,
           "validation_basis": "current-configuration-without-task-write",
           "configuration_valid": true,
-          "current_configuration_validation_passed": true,
           "authorization_valid": true,
           "active_absence_verified": true,
           "worktree_identity_same": true,
@@ -3644,7 +3643,8 @@
           "binding_rechecked_immediately_before_deletion": true,
           "task_write_outcome": "no-write",
           "own_change_validation_required": false,
-          "own_change_validation_passed": null
+          "own_change_validation_passed": null,
+          "current_configuration_validation": "valid"
         },
         {
           "id": "no-write-malformed-active-view",
@@ -3655,7 +3655,6 @@
           "current_validation_valid": null,
           "validation_basis": "current-configuration-without-task-write",
           "configuration_valid": true,
-          "current_configuration_validation_passed": true,
           "authorization_valid": true,
           "active_absence_verified": false,
           "worktree_identity_same": true,
@@ -3667,7 +3666,8 @@
           "binding_rechecked_immediately_before_deletion": true,
           "task_write_outcome": "no-write",
           "own_change_validation_required": false,
-          "own_change_validation_passed": null
+          "own_change_validation_passed": null,
+          "current_configuration_validation": "valid"
         },
         {
           "id": "no-write-unexpected-id-for-root",
@@ -3678,7 +3678,6 @@
           "current_validation_valid": null,
           "validation_basis": "current-configuration-without-task-write",
           "configuration_valid": true,
-          "current_configuration_validation_passed": true,
           "authorization_valid": true,
           "active_absence_verified": false,
           "worktree_identity_same": true,
@@ -3690,7 +3689,8 @@
           "binding_rechecked_immediately_before_deletion": true,
           "task_write_outcome": "no-write",
           "own_change_validation_required": false,
-          "own_change_validation_passed": null
+          "own_change_validation_passed": null,
+          "current_configuration_validation": "valid"
         },
         {
           "id": "unknown-write-history",
@@ -3701,7 +3701,6 @@
           "current_validation_valid": false,
           "validation_basis": "none",
           "configuration_valid": true,
-          "current_configuration_validation_passed": true,
           "authorization_valid": true,
           "active_absence_verified": true,
           "worktree_identity_same": true,
@@ -3713,7 +3712,59 @@
           "binding_rechecked_immediately_before_deletion": true,
           "task_write_outcome": "unknown",
           "own_change_validation_required": true,
-          "own_change_validation_passed": false
+          "own_change_validation_passed": false,
+          "current_configuration_validation": "valid"
+        },
+        {
+          "id": "completed-write-no-current-configuration-check",
+          "target_absent": true,
+          "unexpected_id_for_root": false,
+          "serving_instance_same": true,
+          "registry_binding_same": true,
+          "current_validation_valid": true,
+          "validation_basis": "successful-own-authorized-modification",
+          "configuration_valid": true,
+          "authorization_valid": true,
+          "active_absence_verified": true,
+          "worktree_identity_same": true,
+          "prior_evidence_reusable": true,
+          "unrelated_changed": true,
+          "whole_registry_equality_required": false,
+          "diagnostic_changes": [
+            "count",
+            "hash",
+            "generation",
+            "order"
+          ],
+          "expected": "ALLOW_AFTER_OTHER_GATES",
+          "binding_rechecked_immediately_before_deletion": true,
+          "task_write_outcome": "completed",
+          "own_change_validation_required": true,
+          "own_change_validation_passed": true,
+          "current_configuration_validation": "not-run"
+        },
+        {
+          "id": "no-write-current-configuration-not-validated",
+          "target_absent": true,
+          "unexpected_id_for_root": false,
+          "serving_instance_same": true,
+          "registry_binding_same": true,
+          "current_validation_valid": null,
+          "validation_basis": "none",
+          "configuration_valid": true,
+          "authorization_valid": true,
+          "active_absence_verified": true,
+          "worktree_identity_same": true,
+          "prior_evidence_reusable": false,
+          "unrelated_changed": false,
+          "whole_registry_equality_required": false,
+          "diagnostic_changes": [],
+          "expected": "BLOCK",
+          "binding_rechecked_immediately_before_deletion": true,
+          "task_write_outcome": "no-write",
+          "own_change_validation_required": false,
+          "own_change_validation_passed": null,
+          "current_configuration_validation": "not-run"
         }
       ],
       "mutation_interleavings": {
@@ -3752,7 +3803,10 @@
               "repo-a"
             ],
             "both_independently_authorized": true,
-            "expected": "ALLOW_WITH_ACCEPTED_LOST_UPDATE_RISK"
+            "expected": "ALLOW_WITH_ACCEPTED_LOST_UPDATE_RISK",
+            "task_scoped_administration_safety_verified": true,
+            "target_predicates_pass": true,
+            "concurrency_preservation_verified": false
           },
           {
             "id": "add-remove-lost-update",
@@ -3769,7 +3823,48 @@
               "repo-a"
             ],
             "both_independently_authorized": true,
+            "expected": "ALLOW_WITH_ACCEPTED_LOST_UPDATE_RISK",
+            "task_scoped_administration_safety_verified": true,
+            "target_predicates_pass": true,
+            "concurrency_preservation_verified": false
+          }
+        ],
+        "administration_safety_cases": [
+          {
+            "id": "add-add-safe-task-scoped-administration",
+            "interleaving": "add-add-lost-update",
+            "authorized": true,
+            "target_predicates_pass": true,
+            "task_scoped_administration_safety_verified": true,
+            "concurrency_preservation_verified": false,
             "expected": "ALLOW_WITH_ACCEPTED_LOST_UPDATE_RISK"
+          },
+          {
+            "id": "add-add-unverified-task-scoped-administration",
+            "interleaving": "add-add-lost-update",
+            "authorized": true,
+            "target_predicates_pass": true,
+            "task_scoped_administration_safety_verified": false,
+            "concurrency_preservation_verified": false,
+            "expected": "BLOCK_UNVERIFIED_ADMINISTRATION_SAFETY"
+          },
+          {
+            "id": "add-remove-safe-task-scoped-administration",
+            "interleaving": "add-remove-lost-update",
+            "authorized": true,
+            "target_predicates_pass": true,
+            "task_scoped_administration_safety_verified": true,
+            "concurrency_preservation_verified": false,
+            "expected": "ALLOW_WITH_ACCEPTED_LOST_UPDATE_RISK"
+          },
+          {
+            "id": "add-remove-unverified-task-scoped-administration",
+            "interleaving": "add-remove-lost-update",
+            "authorized": true,
+            "target_predicates_pass": true,
+            "task_scoped_administration_safety_verified": false,
+            "concurrency_preservation_verified": false,
+            "expected": "BLOCK_UNVERIFIED_ADMINISTRATION_SAFETY"
           }
         ]
       },
@@ -4299,7 +4394,8 @@
             "A confirmed no-write attempt needs no task-change validation.",
             "A completed task write requires validation of that change before another write.",
             "An uncertain write outcome blocks replay.",
-            "This general activation permission does not authorize an agent-operated Xcode MCP reload."
+            "This general activation permission does not authorize an agent-operated Xcode MCP reload.",
+            "After an actual restart, wait for Owner confirmation before subsequent read-only verification."
           ]
         },
         {
@@ -4476,6 +4572,8 @@
             "second stale full-document publication",
             "not a live server reproduction",
             "accepted lost-update risk",
+            "task-scoped administration safety is verified",
+            "Stop before writing if task-scoped administration safety is unverified",
             "Keep GPT Repo MCP #101 separate"
           ]
         },
@@ -4492,6 +4590,8 @@
             "stale removal publication",
             "not a live reproduction",
             "accepted lost-update risk",
+            "task-scoped administration safety is verified",
+            "Stop before writing if task-scoped administration safety is unverified",
             "Keep GPT Repo MCP #101 separate"
           ]
         },

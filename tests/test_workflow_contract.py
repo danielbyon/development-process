@@ -387,6 +387,11 @@ class WorkflowContractTests(unittest.TestCase):
         self.assertTrue(
             unrelated_handling["unknown_write_outcome_is_not_no_write"]
         )
+        cleanup_case_ids = {case["id"] for case in contract["cleanup_cases"]}
+        self.assertIn(
+            "completed-write-no-current-configuration-check", cleanup_case_ids
+        )
+        self.assertIn("no-write-current-configuration-not-validated", cleanup_case_ids)
 
         for case in contract["cleanup_cases"]:
             with self.subTest(cleanup_case=case["id"]):
@@ -400,7 +405,10 @@ class WorkflowContractTests(unittest.TestCase):
                     self.assertTrue(case["serving_instance_same"])
                     self.assertTrue(case["registry_binding_same"])
                     self.assertTrue(case["current_validation_valid"])
-                    self.assertTrue(case["current_configuration_validation_passed"])
+                    self.assertIn(
+                        case["current_configuration_validation"],
+                        {"valid", "not-run"},
+                    )
                     self.assertIn(case["validation_basis"], allowed_validation_bases)
                     self.assertTrue(case["configuration_valid"])
                     self.assertTrue(case["authorization_valid"])
@@ -419,7 +427,9 @@ class WorkflowContractTests(unittest.TestCase):
                     self.assertFalse(case["own_change_validation_required"])
                     self.assertIsNone(case["own_change_validation_passed"])
                     self.assertIsNone(case["current_validation_valid"])
-                    self.assertTrue(case["current_configuration_validation_passed"])
+                    self.assertEqual(
+                        case["current_configuration_validation"], "valid"
+                    )
                     self.assertEqual(
                         case["validation_basis"],
                         "current-configuration-without-task-write",
@@ -437,20 +447,37 @@ class WorkflowContractTests(unittest.TestCase):
                     self.assertFalse(case["whole_registry_equality_required"])
                 else:
                     self.assertFalse(case["prior_evidence_reusable"])
+                    if case["id"] == "invalid-current-configuration":
+                        self.assertEqual(case["task_write_outcome"], "completed")
+                        self.assertTrue(case["own_change_validation_required"])
+                        self.assertTrue(case["own_change_validation_passed"])
+                        self.assertTrue(case["current_validation_valid"])
+                        self.assertIn(case["validation_basis"], allowed_validation_bases)
+                        self.assertEqual(
+                            case["current_configuration_validation"], "invalid"
+                        )
+                        self.assertFalse(case["configuration_valid"])
+                        self.assertTrue(case["target_absent"])
+                        self.assertFalse(case["unexpected_id_for_root"])
+                        self.assertTrue(case["serving_instance_same"])
+                        self.assertTrue(case["registry_binding_same"])
+                        self.assertTrue(case["authorization_valid"])
+                        self.assertTrue(case["active_absence_verified"])
+                        self.assertTrue(case["worktree_identity_same"])
                     blockers = (
                         case["task_write_outcome"] == "unknown",
                         case["task_write_outcome"] == "completed"
                         and case["own_change_validation_required"]
                         and not case["own_change_validation_passed"],
                         case["task_write_outcome"] == "no-write"
-                        and not case["current_configuration_validation_passed"],
+                        and case["current_configuration_validation"] != "valid",
                         not case["target_absent"],
                         case["unexpected_id_for_root"],
                         not case["serving_instance_same"],
                         not case["registry_binding_same"],
                         case["task_write_outcome"] == "completed"
                         and not case["current_validation_valid"],
-                        not case["current_configuration_validation_passed"],
+                        case["current_configuration_validation"] == "invalid",
                         case["validation_basis"] not in allowed_validation_bases,
                         not case["configuration_valid"],
                         not case["authorization_valid"],
@@ -624,11 +651,21 @@ class WorkflowContractTests(unittest.TestCase):
             mutation_section,
         )
         self.assertIn("Lost updates remain an accepted residual risk.".casefold(), mutation_section)
-        self.assertNotIn("block registry writes", mutation_section.casefold())
+        self.assertIn(
+            "verify that the method preserves unrelated entries and settings",
+            mutation_section.casefold(),
+        )
+        self.assertIn(
+            "if authorization or safe administration remains uncertain, stop",
+            mutation_section.casefold(),
+        )
 
         for case in contract["cases"]:
             with self.subTest(interleaving=case["id"]):
                 self.assertTrue(case["both_independently_authorized"])
+                self.assertTrue(case["target_predicates_pass"])
+                self.assertTrue(case["task_scoped_administration_safety_verified"])
+                self.assertFalse(case["concurrency_preservation_verified"])
                 self.assertEqual(
                     case["expected"], "ALLOW_WITH_ACCEPTED_LOST_UPDATE_RISK"
                 )
@@ -641,6 +678,28 @@ class WorkflowContractTests(unittest.TestCase):
                 self.assertTrue(case["lost_entries"])
                 self.assertTrue(set(case["lost_entries"]) <= first_output)
                 self.assertTrue(set(case["lost_entries"]).isdisjoint(final_state))
+
+        administration_safety_cases = contract["administration_safety_cases"]
+        self.assertEqual(len(administration_safety_cases), 4)
+        self.assertEqual(
+            {case["interleaving"] for case in administration_safety_cases},
+            {"add-add-lost-update", "add-remove-lost-update"},
+        )
+        for case in administration_safety_cases:
+            with self.subTest(administration_safety_case=case["id"]):
+                self.assertTrue(case["authorized"])
+                self.assertTrue(case["target_predicates_pass"])
+                self.assertFalse(case["concurrency_preservation_verified"])
+                if case["task_scoped_administration_safety_verified"]:
+                    self.assertEqual(
+                        case["expected"],
+                        "ALLOW_WITH_ACCEPTED_LOST_UPDATE_RISK",
+                    )
+                else:
+                    self.assertEqual(
+                        case["expected"],
+                        "BLOCK_UNVERIFIED_ADMINISTRATION_SAFETY",
+                    )
 
     def test_mcp_activation_cases_preserve_authority_and_recovery(self) -> None:
         contract = self._registry_concurrency_contract()
