@@ -1986,23 +1986,6 @@ def _record_marker_count(text: str, prefix: str) -> int:
     return compact.count(marker + ":") + compact.count(marker + "{")
 
 
-def _legacy_acceptance_shape(evidence: dict[str, Any]) -> bool:
-    """Only a recognizable v1 decision may use the obsolete-record edit exception."""
-    protocol = evidence.get("acceptance_protocol", 1)
-    allowed = {
-        "base", "head", "tree", "verdict", "independent_review", "orchestrator_inspection",
-        "required_ci", "checks", "compatibility", "affected_hosts", "acceptance_protocol",
-        "inventory", "threat_model_blob",
-    }
-    return (type(protocol) is int and protocol == 1 and evidence.keys() <= allowed
-            and evidence.get("inventory", LEGACY_INVENTORY) == LEGACY_INVENTORY
-            and evidence.get("threat_model_blob") is None
-            and evidence.get("verdict") == "READY" and bool(evidence.get("checks"))
-            and evidence.get("independent_review") == "accepted"
-            and evidence.get("orchestrator_inspection") == "accepted"
-            and evidence.get("required_ci") == "passed")
-
-
 def _accepted_review_v2(git, github, pr, base, head, tree, comments):
     """Resolve one final, unrevoked, unsuperseded protocol-2 acceptance."""
     number = pr["number"]
@@ -2044,10 +2027,12 @@ def _accepted_review_v2(git, github, pr, base, head, tree, comments):
         if any(not isinstance(evidence.get(key), str) or not SHA.fullmatch(evidence[key])
                for key in ("base", "head", "tree")):
             raise ReleaseError("Invalid or missing lifecycle target")
-        if kind != "acceptance" or not _legacy_acceptance_shape(evidence):
-            created = _api_timestamp(comment.get("created_at"), "Lifecycle evidence")
-            if created != _api_timestamp(comment.get("updated_at"), "Lifecycle evidence"):
-                raise ReleaseError("Lifecycle evidence was edited")
+        # A replacement body cannot prove the original protocol or target.
+        created = _api_timestamp(comment.get("created_at"), "Lifecycle evidence")
+        if created != _api_timestamp(comment.get("updated_at"), "Lifecycle evidence"):
+            raise ReleaseError(
+                f"Lifecycle evidence was edited (comment {comment.get('id')}, unknown original scope)"
+            )
         records.append({
             "kind": kind, "evidence": evidence, "comment": comment,
             "identity": _record_identity(comment),
@@ -4138,28 +4123,45 @@ class ReleaseController:
 
     def _find_catalog_pr(self, version: Version, release: dict[str, Any],
                          record: dict[str, str], base_sha: str,
-                         expected_catalog: dict[str, Any]) -> tuple[dict[str, Any], str] | None:
+                         expected_catalog: dict[str, Any],
+                         replacing: dict[str, Any] | None = None) -> tuple[dict[str, Any], str] | None:
         """Resume one exact App-authored catalog PR if a prior run stopped mid-promotion."""
         title = f"chore(catalog): promote v{version}"
-        candidates = [pr for pr in self.github.list_pull_requests()
-                      if pr.get("title") == title]
         app_slug = os.environ.get("RELEASE_APP_SLUG", "")
         expected_login = f"{app_slug}[bot]" if app_slug else ""
+        branch_prefix = f"skill-release/catalog-v{version}-"
         matching: list[dict[str, Any]] = []
-        for pr in candidates:
+        closed = []
+        expected_fields = (
+            f"Release: `{record['version']}` (ID `{release['id']}`)",
+            f"Target candidate: `{record['candidate_sha']}` / tree `{record['candidate_tree']}`",
+            f"Selected source: `{record['source_sha']}` / tree `{record['source_tree']}`",
+        )
+        for pr in self.github.list_pull_requests():
+            author = (pr.get("user") or {}).get("login")
+            branch = (pr.get("head") or {}).get("ref", "")
+            if pr.get("state") != "open":
+                # Closing a failed PR and opening its successor are separate API calls.
+                # A lost response must never turn a retry into a new first attempt.
+                if (author != expected_login or pr.get("merged_at")
+                        or (pr.get("title") != title and not branch.startswith(branch_prefix))):
+                    continue
+                if not (pr.get("base") or {}).get("sha"):
+                    raise ReleaseError("Unknown closed catalog base requires reconciliation")
+                if pr["base"]["sha"] != base_sha:
+                    continue
+                closed.append(pr)
+            elif pr.get("title") != title:
+                if author == expected_login and branch.startswith(branch_prefix):
+                    raise ReleaseError("Renamed catalog attempt requires reconciliation")
+                continue
+            if not expected_login or author != expected_login:
+                raise ReleaseError("Open catalog promotion PR was not authored by release App")
+            body = pr.get("body") or ""
+            if not all(field in body for field in expected_fields):
+                raise ReleaseError("Another release already claims catalog promotion for this version")
             if pr.get("state") != "open":
                 continue
-            user = pr.get("user") or {}
-            if not expected_login or user.get("login") != expected_login:
-                raise ReleaseError("Open catalog promotion PR was not authored by the release App")
-            body = pr.get("body") or ""
-            expected_fields = (
-                f"Release: `{record['version']}` (ID `{release['id']}`)",
-                f"Target candidate: `{record['candidate_sha']}` / tree `{record['candidate_tree']}`",
-                f"Selected source: `{record['source_sha']}` / tree `{record['source_tree']}`",
-            )
-            if not all(field in body for field in expected_fields):
-                raise ReleaseError("Another release already claims this catalog promotion version")
             labels = {item.get("name") for item in pr.get("labels", [])
                       if isinstance(item, dict)}
             if "catalog-promotion" not in labels:
@@ -4167,10 +4169,22 @@ class ReleaseController:
             matching.append(pr)
         if len(matching) > 1:
             raise ReleaseError("Multiple open catalog PRs claim the same immutable release")
+        if len(closed) > 1:
+            raise ReleaseError("Multiple closed catalog attempts require reconciliation")
+        if replacing is not None:
+            if (matching or not closed or closed[0]["number"] != replacing["number"]
+                    or closed[0].get("state") != "closed"
+                    or closed[0]["head"]["sha"] != replacing["head"]["sha"]
+                    or closed[0]["body"] != replacing["body"]):
+                raise ReleaseError("Unconfirmed catalog closure requires reconciliation")
+        elif closed and not matching:
+            raise ReleaseError("Interrupted catalog replacement requires reconciliation")
         if not matching:
             return None
         pr = matching[0]
         if pr.get("base", {}).get("sha") != base_sha:
+            if closed:
+                raise ReleaseError("Conflicting catalog attempts require reconciliation")
             self.github.close_pull_request(pr["number"])
             return None
         head = pr.get("head") or {}
@@ -4188,6 +4202,13 @@ class ReleaseController:
         if (self.git.parents(head_sha) != [base_sha]
                 or self.git.tree(head_sha) != self._catalog_tree(base_sha, expected_catalog)):
             raise ReleaseError("Recovered catalog head has unexpected parents or catalog tree")
+        if closed:
+            prior = closed[0]
+            subject = self.git.run("log", "-1", "--format=%s", head_sha).strip()
+            if (not branch.endswith("-refresh-1")
+                    or prior["head"]["ref"].endswith("-refresh-1")
+                    or subject != f"{title} (supersedes #{prior['number']})"):
+                raise ReleaseError("Unproven catalog replacement requires reconciliation")
         self._validate_catalog_only(base_sha, self.git.tree(head_sha), expected_catalog)
         return pr, head_sha
 
@@ -4383,6 +4404,7 @@ class ReleaseController:
             self._validate_catalog_only(base_sha, tree, updated)
             recovered_pr = self._find_catalog_pr(
                 version, release, record, base_sha, updated,
+                replacing=prior_pr if prior_pr and prior_pr["base"]["sha"] == base_sha else None,
             )
             if recovered_pr is not None:
                 pr, commit = recovered_pr

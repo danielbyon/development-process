@@ -1742,6 +1742,30 @@ class CompatibilityReferenceTests(unittest.TestCase):
                 self.assertEqual(verify(unrelated), release._record_identity(ready))
         self.assertEqual(verify(dict(veto, body="Ordinary note.")), release._record_identity(ready))
 
+    def test_revocation_edited_into_obsolete_acceptance_blocks_publication(self):
+        merged, ready = self.protocol_two_source()
+        self.hub.start(44, "publish")
+        veto = self.add_post_merge_revocation(merged, ready)
+        for head in (self.git.parents(merged)[1], self.legacy):
+            old = {
+                "base": self.legacy if head != self.legacy else self.git.parents(head)[0],
+                "head": head, "tree": self.git.tree(head), "verdict": "READY",
+                "independent_review": "accepted", "orchestrator_inspection": "accepted",
+                "required_ci": "passed", "checks": [{"name": release.CI_CONTEXT}],
+                "compatibility": "reuse",
+            }
+            veto.update(body="Accepted integration: " + json.dumps(old),
+                        updated_at="2026-01-05T00:00:00Z")
+            with self.subTest(head=head), patch.object(self.hub, "publish") as publish:
+                with self.assertRaisesRegex(release.ReleaseError, "edited.*8002"):
+                    release._verify_source_eligibility(
+                        self.git, self.hub, merged, merged, [release.CI_CONTEXT],
+                    )
+                with self.assertRaisesRegex(release.ReleaseError, "edited.*8002"):
+                    self.controller.prepare("1.1.0", merged, "publish")
+                publish.assert_not_called()
+                self.assertEqual(self.canonical_catalog_tag(), "v1.0.0")
+
     def test_edited_hold_cannot_leave_a_source_eligible_by_changing_target(self):
         merged, acceptance = self.protocol_two_source()
         self.hub.start(44, "draft")
@@ -1901,6 +1925,18 @@ class CompatibilityReferenceTests(unittest.TestCase):
         self.assertEqual(self.controller.handle_release_event("46")["promotion"], "PASS")
 
     def test_failed_catalog_gate_needs_new_evidence_and_fresh_ci(self):
+        self.exercise_catalog_recovery()
+
+    def test_lost_close_response_cannot_reset_catalog_retry(self):
+        self.exercise_catalog_recovery("close")
+
+    def test_interruption_before_catalog_creation_requires_reconciliation(self):
+        self.exercise_catalog_recovery("create")
+
+    def test_failed_catalog_replacement_cannot_spawn_another_attempt(self):
+        self.exercise_catalog_recovery("replacement")
+
+    def exercise_catalog_recovery(self, interrupt=None):
         merged = self.require_published_check()
         hub = self.hub
         hub.start(44, "publish")
@@ -1992,6 +2028,41 @@ class CompatibilityReferenceTests(unittest.TestCase):
                         self.controller.prepare("1.1.0", merged, "publish")
                 self.assertEqual(pr["state"], "open")
                 self.assertEqual(len(hub.prs), number)
+                if interrupt == "replacement":
+                    def fail_successor(pr_number, required):
+                        if pr_number == number + 1:
+                            raise release.ReleaseError("Replacement CI failed")
+                        return wait(pr_number, required)
+
+                    with patch.object(hub, "wait_for_required_checks", side_effect=fail_successor):
+                        for dispatch in (46, 47):
+                            hub.start(dispatch, "publish")
+                            with self.assertRaisesRegex(release.ReleaseError, "Replacement CI failed"):
+                                self.controller.prepare("1.1.0", merged, "publish")
+                            self.assertEqual(len(hub.prs), number + 1)
+                            self.assertEqual(hub.prs[number + 1]["state"], "open")
+                    self.assertEqual(self.canonical_catalog_tag(), "v1.0.0")
+                    publishing.assert_called_once_with(2)
+                    return
+                if interrupt:
+                    def stop(*args):
+                        if interrupt == "close":
+                            close(*args)
+                        raise release.ReleaseError("Interrupted dispatch")
+
+                    close = hub.close_pull_request
+                    operation = "close_pull_request" if interrupt == "close" else "create_pull_request"
+                    with patch.object(hub, operation, side_effect=stop):
+                        with self.assertRaisesRegex(release.ReleaseError, "Interrupted dispatch"):
+                            self.controller.prepare("1.1.0", merged, "publish")
+                    self.assertEqual(pr["state"], "closed")
+                    hub.start(46, "publish")
+                    with self.assertRaisesRegex(release.ReleaseError, "requires reconciliation"):
+                        self.controller.prepare("1.1.0", merged, "publish")
+                    self.assertEqual(len(hub.prs), number)
+                    self.assertEqual(self.canonical_catalog_tag(), "v1.0.0")
+                    publishing.assert_called_once_with(2)
+                    return
                 self.controller.prepare("1.1.0", merged, "publish")
             publishing.assert_called_once_with(2)
         self.assertEqual(pr["state"], "closed")
@@ -2853,9 +2924,12 @@ class AcceptanceLifecycleTests(unittest.TestCase):
             1152, "acceptance", self.acceptance(), "2026-01-01T01:00:00Z",
         )
         self.assertEqual(
-            self.verify_v2([obsolete, edited_obsolete, current])["acceptance"],
+            self.verify_v2([obsolete, current])["acceptance"],
             release._record_identity(current),
         )
+        for updated in (edited_obsolete["updated_at"], self.merged_at, "2026-01-03T00:00:00Z"):
+            with self.subTest(updated=updated), self.assertRaisesRegex(release.ReleaseError, "edited"):
+                self.verify_v2([obsolete, dict(edited_obsolete, updated_at=updated), current])
         obsolete_id = release._record_identity(obsolete)
         cross = self.comment(
             1153, "acceptance",
