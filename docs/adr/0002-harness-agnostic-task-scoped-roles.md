@@ -73,3 +73,7 @@ The five-Skill package transition does not change the meaning of historical thre
 - Pre-merge enforcement and retrospective release verification remain distinct.
 - Historical three-Skill inventories, four-role records, release evidence, and task pins retain their original meaning.
 - The proposed autonomy cannot authorize its own implementation, merge, release, activation, or adoption.
+
+## Production discovery amendment
+
+The earlier live gate could not establish discovery from the selected production catalog. The Orchestrator now distinguishes release readiness from production host support. Reviewers check the pending disposition and historical obligations. Only the authenticated Owner records actual host results after selection. No role gains installation, distribution or adoption authority from a passing observation.

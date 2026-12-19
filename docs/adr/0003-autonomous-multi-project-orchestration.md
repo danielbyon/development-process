@@ -40,7 +40,7 @@ Holds may precede acceptance and may be target-scoped or acceptance-scoped. Revo
 
 Protocol-2 acceptance requires `created_at == updated_at <= merged_at`. Comment IDs order comments but not comments against a merge. Equal timestamps need exact merge-bound acceptance or lifecycle evidence. No waiting period or timestamp tolerance is introduced. Protocol-1 historical verification is unchanged.
 
-Initial five-Skill qualification observations are recorded in Issue #59 before final acceptance relies on them. Immutable-tag, package, same-release link, attestation, and catalog verification are actual post-publication stages before promotion.
+For new releases, `production-pending` records an unverified host obligation. Live discovery follows catalog selection and does not gate merge, publication or promotion. Preserve historical checks, known failures, holds and revocations. Verify the immutable tag, package, same-release links, attestation and catalog before promotion.
 
 An unresolved pre-merge hold blocks integration. A post-merge hold needs an authorized hold release and a still-valid original pre-merge acceptance. Post-merge revocation blocks autonomous release. Recovery uses a new Owner-authorized revert and re-land through normal review, CI, and fresh pre-merge acceptance. Historical merge and revocation evidence remains unchanged.
 
@@ -66,7 +66,7 @@ A reusable reference is an exact prior integrated commit with authenticated, pre
 
 The affected-host set is the union of detected contract changes and explicitly declared `affected_hosts`. Identical files do not override a reported host failure. `RELEASE_COMPATIBILITY_HOLD` remains an independent promotion block. Focused requalification covers only affected hosts, and unaffected hosts inherit only contract-equivalent evidence from a qualified baseline.
 
-The final reviewed PR head may become a later compatibility reference only after its authenticated focused observation qualifies it. Initial five-Skill qualification requires ChatGPT Workspace and Codex observations of all five Skill IDs.
+The earlier isolated observation gate could not establish what users receive. Bind pending to the reviewed head without qualifying it. Only actual results from a selected release can establish new five-ID production evidence. Record each host on Issue #59. A failure stops distribution until an authorized newer release addresses it. See the [assurance delta](../production-discovery.md).
 
 ### 7. Keep cleanup and adoption bounded
 
@@ -121,4 +121,4 @@ A qualified immutable release is not adoption. One explicit Owner action may ado
 
 Owner can delegate a bounded portfolio without approving every routine handoff. Orchestrator assumes a larger assurance and scheduling responsibility and must maintain current mandate, assignment, lifecycle, and evidence state. Qualification shifts toward executable release logic, negative and mutation cases, policy-contract fixtures, and semantic inspection. No second orchestration service, scheduler, task-record schema, or test-only engine is introduced.
 
-The package becomes five Skills while the release controller continues to verify three-Skill historical sources and mixed source/base lineages. Initial five-Skill host qualification and any affected requalification remain explicit evidence obligations. `v1.2.0` is the provisional release recommendation. Release, catalog promotion, activation, and adoption require separate authorization after implementation.
+The package becomes five Skills while the release controller continues to verify three-Skill historical sources and mixed source/base lineages. Initial five-Skill host qualification and any affected requalification remain post-selection support obligations. `v1.2.0` is the provisional release recommendation. Release, catalog promotion, activation, and adoption require separate authorization after implementation.

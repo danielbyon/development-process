@@ -63,7 +63,7 @@
     "H": {
       "H1": "All policy, documentation, Skills, descriptors, manifests, workflows, tests, and decisions are consistent.",
       "H2": "Three-to-five-Skill release lineage and historical verification are independently preserved.",
-      "H3": "Focused host qualification creates an exact reusable five-Skill compatibility reference.",
+      "H3": "Production discovery after selection creates host-specific five-Skill evidence. Pending cannot establish a PASS.",
       "H4": "Explicit Owner adoption changes only covered generic rules for identified active tasks."
     }
   },
@@ -369,6 +369,9 @@
       "path": "docs/skill-releases.md",
       "heading": "2. Catalog sources and promotion",
       "required": [
+        "production-pending",
+        "exact acceptance identity with its body digest",
+        "attempts to downgrade an existing obligation",
         "Release-reader rollback limitation",
         "v2-capable release-record reader",
         "cannot parse its v2 record",
@@ -376,6 +379,24 @@
       ],
       "forbidden": [],
       "id": "policy:skill-releases-catalog"
+    },
+    {
+      "id": "policy:production-discovery",
+      "path": "docs/skill-releases.md",
+      "heading": "3. Production discovery after catalog selection",
+      "required": [
+        "Missing live discovery alone does not block merge, publication or promotion",
+        "Only the authenticated Owner records results",
+        "strictly after both events",
+        "A concrete failure on this release stops distribution",
+        "even if a later comment reports PASS for the same release",
+        "no intervening failure"
+      ],
+      "forbidden": [
+        "require production discovery before merge",
+        "pending counts as PASS",
+        "automatically roll back the catalog"
+      ]
     },
     {
       "id": "policy:process-cleanup",

@@ -43,8 +43,10 @@ Review every correction delta and preserve cumulative coverage of the final cand
 
 ## Release qualification and admission
 
-Use applicable automated checks and verification that the published tag and catalog reference the intended tested revision remain required. Repeat live checks only for the affected integration when concrete evidence contradicts prior results or changes the host contract. Until the first genuine native update is observed, record NOT RUN — NONBLOCKING OBSERVATION.
+Use applicable automated checks and verification that the published tag and catalog reference the intended tested revision remain required. Repeat live checks only for the affected integration after selection when concrete evidence contradicts prior results or changes the host contract. Until the first genuine native update is observed, record NOT RUN — NONBLOCKING OBSERVATION.
 
 Trust the Skill the active harness makes available as installed and active. Installation provenance, marketplace identity, source selection, host qualification are not task admission conditions. Release qualification and support claims remain separate.
+
+For new releases, `production-pending` records an unverified host obligation. Live discovery follows catalog selection and does not gate merge, publication or promotion. Preserve historical checks, known failures, holds and revocations. Require separate Owner authority for host work. Record only actual per-host results on Issue #59. Stop distribution on failure and require an authorized newer release.
 
 Successful release qualification does not install or activate Skills. Users manage released Skills through documented host controls for ChatGPT Workspace, Codex, Claude Code, and Grok Build. Publication does not change installations or qualify those hosts. Follow [native release operations](https://github.com/danielbyon/development-process/blob/v1.1.2/docs/skill-releases.md).

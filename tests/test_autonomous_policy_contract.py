@@ -73,7 +73,8 @@ SECTION_BOUNDARIES = {
     "13. Adoption and vocabulary": "14. Governance and initial bootstrap",
     "Reassessing an external guarantee": "Project overrides",
     "4. Worktrees and Delegation v3": "5. Validation and coverage",
-    "2. Catalog sources and promotion": "3. Routine release validation and evidence reuse",
+    "3. Production discovery after catalog selection": "3a. Historical focused host compatibility checks",
+    "2. Catalog sources and promotion": "3. Production discovery after catalog selection",
 }
 
 
@@ -110,6 +111,28 @@ def scenario_section(markdown: str, scenario_id: str) -> str:
 class AutonomousContractFixtureTests(unittest.TestCase):
     def setUp(self):
         self.contract = fixture("autonomous_orchestration_contract.json")
+
+    def test_production_discovery_example_matches_selected_inventory(self):
+        guide = (ROOT / "docs/skill-releases.md").read_text()
+        example, = re.findall(r"^Production discovery: (.+)$", guide, re.MULTILINE)
+        pairs = json.loads(example, object_pairs_hook=list)
+        record = dict(pairs)
+        self.assertEqual(len(record), len(pairs))
+        self.assertEqual(set(record), {
+            "release_id", "tag", "target", "catalog_merge", "inventory",
+            "skills", "host", "method", "result", "limits",
+        })
+        self.assertIs(type(record["release_id"]), int)
+        self.assertRegex(record["tag"], r"^v[0-9]+\.[0-9]+\.[0-9]+$")
+        for field in ("target", "catalog_merge"):
+            self.assertRegex(record[field], r"^[a-f0-9]{40}$")
+        self.assertNotEqual(record["target"], record["catalog_merge"])
+        self.assertEqual(record["inventory"], "five-v2")
+        self.assertEqual(record["skills"], list(release.SKILLS))
+        self.assertIn(record["host"], {"Codex", "ChatGPT Workspace"})
+        self.assertIn(record["method"], {"manual-refresh", "automatic-update"})
+        self.assertIn(record["result"], {"PASS", "FAIL"})
+        self.assertTrue(record["limits"].strip())
 
     def test_acceptance_corrections_and_verification_are_traceable(self):
         criteria = self.contract["acceptance_criteria"]
