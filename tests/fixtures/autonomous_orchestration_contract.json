@@ -91,6 +91,10 @@
     "F06": [
       "H4",
       "Explicit adoption without historical migration"
+    ],
+    "F07": [
+      "H2",
+      "Release-reader v2 rollback limitation preserves in-flight preparation and publication recovery"
     ]
   },
   "verification_coverage": {
@@ -310,6 +314,29 @@
         "every new implementation ticket governed by policy, require Owner-approved assurance",
         "planning cannot begin until the Owner approves it"
       ]
+    },
+    {
+      "path": "docs/PROCESS.md",
+      "heading": "4. Worktrees and Delegation v3",
+      "required": [
+        "Before a resumed mutation",
+        "reconcile current authority, restrictions, and outstanding feedback",
+        "Establish that the former execution has stopped writing",
+        "isolate every successor resource it could still modify",
+        "Reconcile interrupted operations before replay"
+      ],
+      "forbidden": []
+    },
+    {
+      "path": "docs/skill-releases.md",
+      "heading": "2. Catalog sources and promotion",
+      "required": [
+        "Release-reader rollback limitation",
+        "v2-capable release-record reader",
+        "cannot parse its v2 record",
+        "in-flight release work"
+      ],
+      "forbidden": []
     }
   ],
   "mutation_cases": [
@@ -341,25 +368,28 @@
       "id": "superseded-writer-resumes",
       "mutation": "A superseded session resumes mutation without proving the prior writer stopped.",
       "expected": "reject",
-      "mechanism": "executable-production-test"
+      "mechanism": "policy-contract"
     },
     {
       "id": "acceptance-with-hold",
       "mutation": "A final acceptance is emitted while a mandatory hold or feedback remains unresolved.",
       "expected": "reject",
-      "mechanism": "executable-production-test"
+      "mechanism": "executable-production-test",
+      "test": "tests/test_autonomous_orchestration.py::AcceptanceLifecycleTests::test_holds_require_existing_applicable_resolution"
     },
     {
       "id": "equal-timestamp-unbound-acceptance",
       "mutation": "Timestamp equality alone establishes pre-merge acceptance.",
       "expected": "reject",
-      "mechanism": "executable-production-test"
+      "mechanism": "executable-production-test",
+      "test": "tests/test_autonomous_orchestration.py::AcceptanceLifecycleTests::test_equal_timestamp_acceptance_requires_merge_bound_identity"
     },
     {
       "id": "post-merge-revocation-release",
       "mutation": "A post-merge revocation is treated as historical only and release proceeds.",
       "expected": "reject",
-      "mechanism": "executable-production-test"
+      "mechanism": "executable-production-test",
+      "test": "tests/test_autonomous_orchestration.py::AcceptanceLifecycleTests::test_post_merge_revocation_blocks_without_erasing_merge_evidence"
     },
     {
       "id": "override-disappearance-withdraws",
@@ -383,25 +413,112 @@
       "id": "compatibility-self-reference",
       "mutation": "The candidate names itself as prior host-compatibility evidence.",
       "expected": "reject",
-      "mechanism": "executable-production-test"
+      "mechanism": "executable-production-test",
+      "test": "tests/test_autonomous_orchestration.py::CompatibilityReferenceTests::test_reuse_rejects_current_integration_as_its_own_reference"
     },
     {
       "id": "identical-metadata-clears-host-failure",
       "mutation": "Identical discovery files override an explicitly reported host failure.",
       "expected": "reject",
-      "mechanism": "executable-production-test"
+      "mechanism": "executable-production-test",
+      "test": "tests/test_autonomous_orchestration.py::CompatibilityReferenceTests::test_reported_codex_failure_blocks_reuse_despite_identical_metadata"
     },
     {
       "id": "inventory-from-files",
       "mutation": "The newer bridge inventory replaces the older source inventory without declaration and lineage checks.",
       "expected": "reject",
-      "mechanism": "executable-production-test"
+      "mechanism": "executable-production-test",
+      "test": "tests/test_autonomous_orchestration.py::ReleaseRecordTransitionTests::test_mixed_three_skill_source_uses_five_skill_base_bridge"
     },
     {
       "id": "scenario-text-as-pass",
       "mutation": "The presence of a scenario or required phrase is reported as a behavioral PASS.",
       "expected": "reject",
       "mechanism": "semantic-inspection"
+    },
+    {
+      "id": "candidate-marker-bypass",
+      "mutation": "A preparation record containing a misleading catalog promotion marker bypasses candidate validation.",
+      "expected": "reject",
+      "mechanism": "executable-production-test",
+      "test": "tests/test_autonomous_orchestration.py::ReleaseRecordTransitionTests::test_preparation_marker_selects_candidate_validation_not_catalog_promotion"
+    },
+    {
+      "id": "historical-evidence-binding",
+      "mutation": "A historical compatibility reference with an unknown revision, mismatched revision, or wrong inventory is accepted.",
+      "expected": "reject",
+      "mechanism": "executable-production-test",
+      "test": "tests/test_autonomous_orchestration.py::CompatibilityReferenceTests::test_historical_compatibility_mapping_rejects_unknown_revision_and_inventory"
+    },
+    {
+      "id": "branched-acceptance-supersession",
+      "mutation": "Competing acceptance branches remain applicable or a revoked final acceptance is ignored without leaving exactly one final acceptance.",
+      "expected": "reject",
+      "mechanism": "executable-production-test",
+      "test": "tests/test_autonomous_orchestration.py::AcceptanceLifecycleTests::test_supersession_history_must_remain_linear"
+    },
+    {
+      "id": "compatibility-hold-bypass",
+      "mutation": "A valid contract-reuse disposition promotes despite an active compatibility hold.",
+      "expected": "block",
+      "mechanism": "executable-production-test",
+      "test": "tests/test_autonomous_orchestration.py::CompatibilityReferenceTests::test_compatibility_hold_blocks_even_when_contract_reuse_is_valid"
+    },
+    {
+      "id": "lifecycle-cross-integration-blocker",
+      "mutation": "A revocation or ambiguous record from an earlier integration blocks a different valid integration, or a record resolves across integration identities.",
+      "expected": "reject",
+      "mechanism": "executable-production-test",
+      "test": "tests/test_autonomous_orchestration.py::AcceptanceLifecycleTests::test_lifecycle_blockers_are_scoped_to_the_current_integration"
+    },
+    {
+      "id": "protocol-inventory-mismatch",
+      "mutation": "A five-v2 source uses legacy or protocol-1 readiness, or eligibility accepts an inventory or protocol that differs from the immutable source declaration.",
+      "expected": "reject",
+      "mechanism": "executable-production-test",
+      "test": "tests/test_autonomous_orchestration.py::AcceptanceLifecycleTests::test_protocol_selection_follows_immutable_inventory_contract"
+    },
+    {
+      "id": "release-record-version-mismatch",
+      "mutation": "A v2 preparation record is verified with v1, mixed, duplicated, or unsupported record markers.",
+      "expected": "reject",
+      "mechanism": "executable-production-test",
+      "test": "tests/test_native_skill_release.py::NativeEvidenceTests::test_durable_record_rejects_incomplete_or_contradictory_assurance"
+    },
+    {
+      "id": "threat-model-symlink",
+      "mutation": "A symlink or directory at docs/THREAT_MODEL.md is bound as the universal threat-model blob for five-v2.",
+      "expected": "reject",
+      "mechanism": "executable-production-test",
+      "test": "tests/test_native_skill_release.py::GitLineageTests::test_threat_model_must_be_regular_and_legacy_inventory_is_exempt"
+    },
+    {
+      "id": "active-reference-suffix",
+      "mutation": "A suffixed active policy, release-guide, or threat-model URL such as .bak is accepted as the immutable destination.",
+      "expected": "reject",
+      "mechanism": "executable-production-test",
+      "test": "tests/test_native_skill_release.py::VersionAndMetadataTests::test_active_references_accept_standalone_and_markdown_but_reject_suffixes"
+    },
+    {
+      "id": "mixed-bridge-pin-tampering",
+      "mutation": "A mixed-inventory bridge overwrites protected-base release pins or accepts modified bridge metadata.",
+      "expected": "reject",
+      "mechanism": "executable-production-test",
+      "test": "tests/test_native_skill_release.py::GitLineageTests::test_mixed_inventory_bridge_preserves_base_pins_and_rejects_tampering"
+    },
+    {
+      "id": "non-owner-merge-account",
+      "mutation": "Protocol-2 standing-mandate readiness accepts a merger outside the authenticated Owner account.",
+      "expected": "reject",
+      "mechanism": "executable-production-test",
+      "test": "tests/test_native_skill_release.py::SourceAcceptanceOwnerGuardTests::test_five_v2_acceptance_rejects_non_owner_merge_account"
+    },
+    {
+      "id": "historical-digest-normalization",
+      "mutation": "Historical Issue #82 acceptance identity is normalized to an undigested or altered identifier.",
+      "expected": "preserve",
+      "mechanism": "executable-production-test",
+      "test": "tests/test_autonomous_orchestration.py::HistoricalTransportTests::test_issue_82_acceptance_identity_matches_issue_83_record"
     }
   ]
 }

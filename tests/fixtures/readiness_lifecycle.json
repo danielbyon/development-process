@@ -373,6 +373,48 @@
         "id": 327737
       },
       "issue_url": "https://api.github.com/repos/danielbyon/development-process/issues/900"
+    },
+    {
+      "alias": "exception_authorization",
+      "kind": "authorization",
+      "id": 9101,
+      "body": "Exception authorization: {\"base\":\"1111111111111111111111111111111111111111\",\"head\":\"2222222222222222222222222222222222222222\",\"tree\":\"3333333333333333333333333333333333333333\",\"decision\":\"AUTHORIZED\"}",
+      "sha256": "4f1f28cbb08a5f6b9228973f62befe2dc241d0d180cf6b17a3fa285f6cc52214",
+      "identity": "issuecomment-9101:4f1f28cbb08a5f6b9228973f62befe2dc241d0d180cf6b17a3fa285f6cc52214",
+      "created_at": "2026-12-18T09:45:00Z",
+      "updated_at": "2026-12-18T09:45:00Z",
+      "user": {
+        "id": 327737
+      },
+      "issue_url": "https://api.github.com/repos/danielbyon/development-process/issues/900"
+    },
+    {
+      "alias": "integration_authorization",
+      "kind": "authorization",
+      "id": 9102,
+      "body": "Integration authorization: {\"base\":\"1111111111111111111111111111111111111111\",\"head\":\"2222222222222222222222222222222222222222\",\"tree\":\"3333333333333333333333333333333333333333\",\"decision\":\"AUTHORIZED\"}",
+      "sha256": "b646c94ffc89cda52cb7dcec7df4a0d0ece0343d02f43112b2a624f63d9a48db",
+      "identity": "issuecomment-9102:b646c94ffc89cda52cb7dcec7df4a0d0ece0343d02f43112b2a624f63d9a48db",
+      "created_at": "2026-12-18T09:50:00Z",
+      "updated_at": "2026-12-18T09:50:00Z",
+      "user": {
+        "id": 327737
+      },
+      "issue_url": "https://api.github.com/repos/danielbyon/development-process/issues/900"
+    },
+    {
+      "alias": "revocation_superseded_unresolved",
+      "kind": "revocation",
+      "id": 1026,
+      "body": "Acceptance revocation: {\"acceptance\":\"issuecomment-1002:de823cf0b6cfe49b9fdcd08a9b05d1610171785d44791b3910ddffcc0753ce11\",\"base\":\"1111111111111111111111111111111111111111\",\"head\":\"2222222222222222222222222222222222222222\",\"tree\":\"3333333333333333333333333333333333333333\"}",
+      "sha256": "56f1dc671bea822e1e0c5112810fd391946e03149f04d90bf7a26213222cf9c1",
+      "identity": "issuecomment-1026:56f1dc671bea822e1e0c5112810fd391946e03149f04d90bf7a26213222cf9c1",
+      "created_at": "2026-12-18T10:30:00Z",
+      "updated_at": "2026-12-18T10:30:00Z",
+      "user": {
+        "id": 327737
+      },
+      "issue_url": "https://api.github.com/repos/danielbyon/development-process/issues/900"
     }
   ],
   "cases": [
@@ -634,6 +676,21 @@
       ],
       "expected": {
         "valid": false,
+        "error": "Missing or ambiguous final acceptance for the exact integration"
+      }
+    },
+
+    {
+      "id": "surviving-acceptance-leaves-revocation-unresolved",
+      "record_aliases": [
+        "hold_pre",
+        "acceptance_with_hold",
+        "acceptance_reissue",
+        "revocation_superseded_unresolved"
+      ],
+      "merge_message_lines": [],
+      "expected": {
+        "valid": false,
         "error": "Final acceptance leaves a revocation unresolved"
       }
     },
@@ -674,6 +731,7 @@
     "Materialize HEAD with the five-v2 inventory and the recorded threat-model blob, or patch validate_inventory for lifecycle-only execution.",
     "Provide git.blob_sha for HEAD and git log --format=%B for MERGE_SHA using the case merge_message_lines.",
     "Select records in record_aliases order and pass them as GitHub comments to _accepted_review_v2.",
+    "Register every record by comment ID for the GitHub comment lookup endpoint; authorization records 9101 and 9102 stay out of selected lifecycle records.",
     "Compatibility reference authentication is covered by native_release_transition.json, not by this lifecycle fixture."
   ]
 }

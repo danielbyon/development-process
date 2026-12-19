@@ -82,8 +82,9 @@ def git(root: Path, *args: str) -> str:
 class GitFixture:
     """Build a small first-parent history with a native package and catalogs."""
 
-    def __init__(self, directory: str):
+    def __init__(self, directory: str, inventory: str = release.CURRENT_INVENTORY):
         self.root = Path(directory)
+        self.inventory = inventory
         git(self.root, "init", "-q", "-b", "main")
         git(self.root, "config", "user.name", "Release contract test")
         git(self.root, "config", "user.email", "release-test@example.invalid")
@@ -100,7 +101,7 @@ class GitFixture:
         }, indent=2) + "\n")
         (self.root / "docs").mkdir()
         (self.root / "docs/PROCESS.md").write_text(
-            "policy\n\nSkill inventory contract: five-v2\n"
+            f"policy\n\nSkill inventory contract: {inventory}\n"
         )
         (self.root / "docs/skill-releases.md").write_text("release guide\n")
         (self.root / "docs/THREAT_MODEL.md").write_text("universal threat model\n")
@@ -120,7 +121,7 @@ class GitFixture:
         (package / "plugin.json").write_text(json.dumps({
             "name": "development-process", "version": version,
         }, indent=2) + "\n")
-        for name in release.SKILLS:
+        for name in release.inventory_skills(self.inventory):
             path = package / "skills" / name / "SKILL.md"
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(
@@ -193,6 +194,68 @@ class VersionAndMetadataTests(unittest.TestCase):
             release.update_package_metadata(
                 files, release.Version.parse("1.1.0"), "danielbyon/development-process",
             )
+
+    def test_active_references_accept_standalone_and_markdown_but_reject_suffixes(self):
+        repository = "danielbyon/development-process"
+        version = "1.2.0"
+        prefix = f"https://github.com/{repository}/blob/v{version}/docs"
+        documents = {
+            "PROCESS.md": ("Policy: ", f"{prefix}/PROCESS.md"),
+            "skill-releases.md": ("Release guide: ", f"{prefix}/skill-releases.md"),
+            "THREAT_MODEL.md": ("Threat model: ", f"{prefix}/THREAT_MODEL.md"),
+        }
+        defaults = {
+            document: f"{label}{url}\n"
+            for document, (label, url) in documents.items()
+        }
+        for document, (label, url) in documents.items():
+            forms = (
+                ("standalone", f"{label}{url}"),
+                ("markdown", f"{label}[docs/{document}]({url})"),
+            )
+            for form, line in forms:
+                text = "".join(dict(defaults, **{document: line + "\n"}).values())
+                with self.subTest(document=document, form=form):
+                    self.assertEqual(release._active_links(text, repository, version), text)
+                suffixed = "".join(dict(
+                    defaults, **{document: line.replace(url, f"{url}.bak") + "\n"},
+                ).values())
+                with self.subTest(document=document, form=form, suffix=True):
+                    with self.assertRaises(release.ReleaseError) as raised:
+                        release._active_links(suffixed, repository, version)
+                    self.assertEqual(
+                        str(raised.exception), f"Wrong active {document} reference",
+                    )
+
+    def test_package_metadata_rejects_suffixed_active_reference(self):
+        repository = "danielbyon/development-process"
+        version = "1.2.0"
+        prefix = f"https://github.com/{repository}/blob/v{version}/docs"
+        files = {
+            f"{release.PACKAGE}/plugin.json": (
+                b'{"name":"development-process","version":"1.2.0"}\n'
+            ),
+        }
+        for name in release.SKILLS:
+            files[f"{release.PACKAGE}/skills/{name}/SKILL.md"] = (
+                "Release SemVer: 1.2.0\n"
+                f"Policy: [policy]({prefix}/PROCESS.md)\n"
+                f"Release guide: [guide]({prefix}/skill-releases.md)\n"
+                f"Threat model: [model]({prefix}/THREAT_MODEL.md)\n"
+            ).encode()
+        release.validate_package_metadata(
+            files, release.Version.parse(version), repository,
+        )
+        bad = dict(files)
+        skill_path = release.METADATA_PATHS[1]
+        bad[skill_path] = files[skill_path].replace(
+            f"{prefix}/PROCESS.md)".encode(), f"{prefix}/PROCESS.md.bak)".encode(),
+        )
+        with self.assertRaises(release.ReleaseError) as raised:
+            release.validate_package_metadata(
+                bad, release.Version.parse(version), repository,
+            )
+        self.assertEqual(str(raised.exception), "Wrong active PROCESS.md reference")
 
 
 class GitLineageTests(unittest.TestCase):
@@ -295,6 +358,137 @@ class GitLineageTests(unittest.TestCase):
                 release.prepare_revisions(
                     fixture.git, prepared.candidate_sha, fixture.main, "1.2.0",
                     "danielbyon/development-process",
+                )
+
+    def test_threat_model_must_be_regular_and_legacy_inventory_is_exempt(self):
+        with tempfile.TemporaryDirectory() as directory:
+            fixture = GitFixture(directory)
+            self.assertEqual(
+                release.validate_inventory(
+                    fixture.git, fixture.main, release.CURRENT_INVENTORY,
+                ),
+                {
+                    "inventory": release.CURRENT_INVENTORY,
+                    "threat_model_blob": fixture.git.blob_sha(
+                        fixture.main, "docs/THREAT_MODEL.md",
+                    ),
+                },
+            )
+            threat_model = fixture.root / "docs/THREAT_MODEL.md"
+            threat_model.unlink()
+            threat_model.symlink_to("PROCESS.md")
+            git(fixture.root, "add", "-A")
+            git(fixture.root, "-c", "commit.gpgsign=false", "commit", "-qm",
+                "Symlink threat model")
+            symlink_revision = git(fixture.root, "rev-parse", "HEAD")
+            self.assertEqual(
+                git(fixture.root, "ls-tree", symlink_revision, "--",
+                    "docs/THREAT_MODEL.md").split()[0],
+                "120000",
+            )
+            with self.assertRaises(release.ReleaseError) as raised:
+                release.validate_inventory(
+                    fixture.git, symlink_revision, release.CURRENT_INVENTORY,
+                )
+            self.assertEqual(
+                str(raised.exception), "Universal threat model must be a regular file",
+            )
+            threat_model.unlink()
+            threat_model.mkdir()
+            (threat_model / "PROCESS.md").write_text("directory entry\n")
+            git(fixture.root, "add", "-A")
+            git(fixture.root, "-c", "commit.gpgsign=false", "commit", "-qm",
+                "Directory threat model")
+            directory_revision = git(fixture.root, "rev-parse", "HEAD")
+            self.assertEqual(
+                git(fixture.root, "ls-tree", directory_revision, "--",
+                    "docs/THREAT_MODEL.md").split()[0],
+                "040000",
+            )
+            with self.assertRaises(release.ReleaseError) as raised:
+                release.validate_inventory(
+                    fixture.git, directory_revision, release.CURRENT_INVENTORY,
+                )
+            self.assertEqual(
+                str(raised.exception), "Universal threat model must be a regular file",
+            )
+
+        with tempfile.TemporaryDirectory() as directory:
+            legacy = GitFixture(directory, release.LEGACY_INVENTORY)
+            threat_model = legacy.root / "docs/THREAT_MODEL.md"
+            threat_model.unlink()
+            git(legacy.root, "add", "-A")
+            git(legacy.root, "-c", "commit.gpgsign=false", "commit", "-qm",
+                "Legacy missing threat model")
+            missing_revision = git(legacy.root, "rev-parse", "HEAD")
+            self.assertEqual(
+                release.validate_inventory(
+                    legacy.git, missing_revision, release.LEGACY_INVENTORY,
+                ),
+                {"inventory": release.LEGACY_INVENTORY, "threat_model_blob": None},
+            )
+            threat_model.symlink_to("PROCESS.md")
+            git(legacy.root, "add", "-A")
+            git(legacy.root, "-c", "commit.gpgsign=false", "commit", "-qm",
+                "Legacy symlink threat model")
+            symlink_revision = git(legacy.root, "rev-parse", "HEAD")
+            self.assertEqual(
+                release.validate_inventory(
+                    legacy.git, symlink_revision, release.LEGACY_INVENTORY,
+                ),
+                {"inventory": release.LEGACY_INVENTORY, "threat_model_blob": None},
+            )
+
+    def test_mixed_inventory_bridge_preserves_base_pins_and_rejects_tampering(self):
+        with tempfile.TemporaryDirectory() as directory:
+            fixture = GitFixture(directory, release.LEGACY_INVENTORY)
+            source = fixture.main
+            (fixture.root / "docs/PROCESS.md").write_text(
+                "policy\n\nSkill inventory contract: five-v2\n",
+            )
+            fixture.inventory = release.CURRENT_INVENTORY
+            fixture.write_package("1.0.0")
+            git(fixture.root, "add", ".")
+            git(fixture.root, "-c", "commit.gpgsign=false", "commit", "-qm",
+                "Adopt five-skill inventory")
+            base = git(fixture.root, "rev-parse", "HEAD")
+            prepared = release.prepare_revisions(
+                fixture.git, source, base, "1.1.0", "danielbyon/development-process",
+            )
+            self.assertEqual(prepared.source_inventory, release.LEGACY_INVENTORY)
+            self.assertEqual(prepared.base_inventory, release.CURRENT_INVENTORY)
+            self.assertEqual(prepared.bridge_tree, prepared.base_tree)
+            for path in release.metadata_paths(release.CURRENT_INVENTORY):
+                self.assertEqual(
+                    fixture.git.show(prepared.bridge_sha, path),
+                    fixture.git.show(base, path),
+                )
+            skill = f"{release.PACKAGE}/skills/{release.LEGACY_SKILLS[0]}/SKILL.md"
+            bridge_skill = fixture.git.show(prepared.bridge_sha, skill)
+            self.assertIn(b"/blob/v1.0.0/docs/PROCESS.md", bridge_skill)
+            self.assertNotIn(b"/blob/v1.1.0/docs/PROCESS.md", bridge_skill)
+
+            version = release.Version.parse("1.1.0")
+            base_files = {
+                path: fixture.git.show(base, path)
+                for path in release.metadata_paths(release.CURRENT_INVENTORY)
+            }
+            tampered_files = release.update_package_metadata(
+                base_files, version, "danielbyon/development-process",
+                release.CURRENT_INVENTORY,
+            )
+            tampered_tree = fixture.git.write_tree(base, tampered_files)
+            tampered_sha = fixture.git.commit_tree(
+                tampered_tree, [prepared.candidate_sha, base], "tampered mixed bridge",
+            )
+            tampered = replace(
+                prepared, bridge_sha=tampered_sha, bridge_tree=tampered_tree,
+            )
+            with self.assertRaisesRegex(
+                release.ReleaseError, "outside the release metadata contract",
+            ):
+                release.validate_prepared_lineage(
+                    fixture.git, tampered, version, "danielbyon/development-process",
                 )
 
 
@@ -1036,7 +1230,7 @@ class RequiredCheckWaitTests(unittest.TestCase):
 
 @patch.dict(os.environ, {"RELEASE_APP_ID": "19", "RELEASE_APP_SLUG": "release-app", "OPERATION": "draft"})
 class NativeEvidenceTests(unittest.TestCase):
-    def _record(self) -> tuple[release.PreparedRevision, release.Version, dict]:
+    def _record(self) -> tuple[release.PreparedRevision, release.Version, dict, str]:
         version = release.Version.parse("1.1.0")
         prepared = release.PreparedRevision(
             "a" * 40, "b" * 40, "c" * 40, "d" * 40,
@@ -1059,27 +1253,101 @@ class NativeEvidenceTests(unittest.TestCase):
             prepared, version, 50, 60, "v1.0.0", release.COMPATIBILITY_DISPOSITION,
             40, [check_link], source_checks, source_checks, ["CI"], run, "pullrequestreview-40",
         )
-        return prepared, version, release.parse_release_record(body)
+        return prepared, version, release.parse_release_record(body), body
 
     def test_durable_record_rejects_incomplete_or_contradictory_assurance(self):
-        _, _, record = self._record()
+        _, _, record, original_body = self._record()
+        self.assertEqual(release.parse_release_record(original_body), record)
+        self.assertEqual(release.release_record_version(original_body), "v2")
+        start, end = release.RECORD_MARKERS["v2"]
+
+        def serialized(fields: dict[str, str], extra: tuple[str, ...] = ()) -> str:
+            lines = [f"{key}={value}" for key, value in fields.items()]
+            lines.extend(extra)
+            return "\n\n".join([start, *lines, end])
+
         evidence = json.loads(record["qualification_evidence"])
-        for value in ("invalid", "{}", json.dumps(dict(evidence, required=[])),
-                      json.dumps(dict(evidence, prepared=[])),
-                      json.dumps(dict(evidence, source=[dict(evidence["source"][0], state="SKIPPED")]))):
-            with self.assertRaises(release.ReleaseError):
-                release.validate_durable_qualification_evidence(dict(record, qualification_evidence=value))
-        for key, value in (("extra", "1"), ("operation_triggering_actor_id", "1"),
-                           ("version", "v1.2.3-rc"), ("candidate_sha", "short"),
-                           ("source_check_links", "https://github.com/wrong"),
-                           ("source_check_links", "elsewhere"), ("operation_run_attempt", "2")):
-            fields = [f"{k}={v}" for k, v in {**record, key: value}.items()]
-            body = "\n".join([release.RECORD_START, *fields, release.RECORD_END])
-            with self.subTest(field=key), self.assertRaises(release.ReleaseError):
+        cases = (
+            ("extra field", serialized(record, ("extra=1",)),
+             "Preparation record fields are incomplete or unexpected"),
+            ("triggering actor", serialized({**record, "operation_triggering_actor_id": "1"}),
+             "Preparation record has incomplete authorization identities"),
+            ("run attempt", serialized({**record, "operation_run_attempt": "2"}),
+             "Preparation record has incomplete authorization identities"),
+            ("prerelease version", serialized({**record, "version": "v1.2.3-rc"}),
+             "Preparation record does not identify a final SemVer release"),
+            ("short candidate sha", serialized({**record, "candidate_sha": "short"}),
+             "Preparation record has an invalid candidate_sha"),
+            ("wrong check host",
+             serialized({**record, "source_check_links": "https://example.com/wrong"}),
+             "Preparation record has invalid source check links"),
+            ("invalid source inventory", serialized({**record, "source_inventory": "four-v9"}),
+             "Preparation record has an invalid inventory contract"),
+            ("mixed candidate inventory",
+             serialized({**record, "candidate_inventory": "five-v2"}),
+             "Preparation record mixes source and candidate inventory"),
+            ("invalid threat-model blob",
+             serialized({**record, "threat_model_blob": "not-a-sha"}),
+             "Preparation record has an invalid threat-model blob"),
+            ("invalid compatibility reference",
+             serialized({**record, "compatibility_reference": "short"}),
+             "Preparation record has an invalid compatibility_reference"),
+            ("unknown compatibility evidence",
+             serialized({**record, "compatibility_reference_evidence": "historical:UNKNOWN"}),
+             "Preparation record has an invalid compatibility_reference_evidence"),
+            ("invalid qualification json",
+             serialized({**record, "qualification_evidence": "invalid"}),
+             "Preparation record has invalid durable qualification evidence"),
+            ("incomplete qualification evidence",
+             serialized({**record, "qualification_evidence": "{}"}),
+             "Preparation record has incomplete durable qualification evidence"),
+            ("empty required checks",
+             serialized({**record, "qualification_evidence": json.dumps(
+                 dict(evidence, required=[]))}),
+             "Preparation record has invalid durable source-check evidence"),
+            ("missing prepared checks",
+             serialized({**record, "qualification_evidence": json.dumps(
+                 dict(evidence, prepared=[]))}),
+             "Preparation record preparation PR checks do not match the accepted required set"),
+            ("skipped source check",
+             serialized({**record, "qualification_evidence": json.dumps(
+                 dict(evidence, source=[dict(evidence["source"][0], state="SKIPPED")]))}),
+             "Preparation record contains missing or failed source check evidence"),
+        )
+        for label, body, message in cases:
+            with self.subTest(case=label), self.assertRaises(release.ReleaseError) as raised:
                 release.parse_release_record(body)
+            self.assertEqual(str(raised.exception), message)
+
+        duplicate_body = serialized(
+            record, (f"version={record['version']}",),
+        )
+        with self.subTest(case="duplicate field"), self.assertRaises(release.ReleaseError) as raised:
+            release.parse_release_record(duplicate_body)
+        self.assertEqual(str(raised.exception), "Preparation record contains a duplicate or empty field")
+
+        v3_body = original_body.replace("native-skill-release-record-v2",
+                                        "native-skill-release-record-v3")
+        with self.subTest(case="unsupported v3 markers"), self.assertRaises(
+            release.ReleaseError,
+        ) as raised:
+            release.parse_release_record(v3_body)
+        self.assertEqual(
+            str(raised.exception),
+            "Release contains malformed or unsupported preparation record markers",
+        )
+
+        mismatched_body = original_body.replace(start, release.RECORD_MARKERS["v1"][0], 1)
+        with self.subTest(case="mixed marker versions"), self.assertRaises(
+            release.ReleaseError,
+        ) as raised:
+            release.parse_release_record(mismatched_body)
+        self.assertEqual(
+            str(raised.exception), "Release contains ambiguous preparation record markers",
+        )
 
     def test_release_record_binds_exact_version_and_rejects_duplicates(self):
-        prepared, version, record = self._record()
+        prepared, version, record, _ = self._record()
         self.assertEqual(record["candidate_sha"], prepared.candidate_sha)
         body = release.release_record_body(
             prepared, version, 50, 60, "v1.0.0", release.COMPATIBILITY_DISPOSITION,
@@ -1107,7 +1375,7 @@ class NativeEvidenceTests(unittest.TestCase):
             )
 
     def test_release_record_preserves_passing_check_dispositions_for_t4(self):
-        _, _, record = self._record()
+        _, _, record, _ = self._record()
         evidence = json.loads(record["qualification_evidence"])
         self.assertEqual(evidence["required"], ["CI"])
         self.assertEqual(evidence["source"][0]["bucket"], "pass")
@@ -1141,7 +1409,7 @@ class NativeEvidenceTests(unittest.TestCase):
             })
 
     def test_catalog_release_verification_uses_immutable_and_durable_checks(self):
-        _, _, record = self._record()
+        _, _, record, _ = self._record()
         controller = release.ReleaseController.__new__(release.ReleaseController)
         controller.github = Mock()
         controller.github.release_by_tag.return_value = {"id": 99}
@@ -1275,7 +1543,7 @@ class NativeEvidenceTests(unittest.TestCase):
             self.assertEqual(github.api.call_count, 2)
 
     def test_shared_verifier_checks_native_release_and_rejects_prerelease(self):
-        prepared, version, _ = self._record()
+        prepared, version, _, _ = self._record()
         body = release.release_record_body(
             prepared, version, 50, 60, "v1.0.0", release.COMPATIBILITY_DISPOSITION,
             40, ["https://github.com/danielbyon/development-process/actions/runs/40"],
@@ -1314,7 +1582,7 @@ class NativeEvidenceTests(unittest.TestCase):
             controller.verify_published(71, "v1.1.0", prepared.candidate_sha)
 
     def test_promotion_record_distinguishes_release_author_from_actual_publication_route(self):
-        _, _, record = self._record()
+        _, _, record, _ = self._record()
         automated = release._promotion_pr_body(record, {
             "id": 71, "author": {"login": "github-actions[bot]"},
             "publication_actor": {
@@ -1337,7 +1605,7 @@ class NativeEvidenceTests(unittest.TestCase):
         self.assertIn("reconciliation run `56`", d17)
 
     def test_draft_creation_is_checked_against_the_native_tag_and_record(self):
-        prepared, version, record = self._record()
+        prepared, version, record, _ = self._record()
         body = release.release_record_body(
             prepared, version, 50, 60, "v1.0.0", release.COMPATIBILITY_DISPOSITION,
             40, ["https://github.com/danielbyon/development-process/actions/runs/40"],
@@ -1697,7 +1965,7 @@ class CatalogPromotionCITests(unittest.TestCase):
 class ControlledGitHub(release.GitHub):
     """Model GitHub at the HTTP and CLI boundaries. Git commits and merges are real."""
 
-    def __init__(self, root):
+    def __init__(self, root, inventory=release.CURRENT_INVENTORY):
         import shutil
         super().__init__("danielbyon/fixture")
         self.root = root
@@ -1724,10 +1992,19 @@ class ControlledGitHub(release.GitHub):
             dest = root / path
             dest.parent.mkdir(exist_ok=True, parents=True)
             dest.write_text((ROOT / path).read_text().replace("danielbyon/development-process", self.repository))
+        metadata_paths = release.metadata_paths(inventory)
+        if inventory == release.LEGACY_INVENTORY:
+            process = root / "docs/PROCESS.md"
+            process.write_text(process.read_text().replace(
+                f"Skill inventory contract: {release.CURRENT_INVENTORY}",
+                f"Skill inventory contract: {release.LEGACY_INVENTORY}",
+            ))
+            for name in set(release.SKILLS) - set(release.LEGACY_SKILLS):
+                shutil.rmtree(root / release.PACKAGE / "skills" / name)
         # The exercise stays valid on the preparation and promotion PRs themselves.
         manifest = json.loads((root / release.METADATA_PATHS[0]).read_text())
         current = manifest["version"]
-        for path in release.METADATA_PATHS:
+        for path in metadata_paths:
             dest = root / path
             dest.write_text(dest.read_text().replace(f'"version": "{current}"', '"version": "1.0.0"')
                             .replace("Release SemVer: " + current, "Release SemVer: 1.0.0")
@@ -1754,9 +2031,11 @@ class ControlledGitHub(release.GitHub):
                            "independent_review": "accepted", "orchestrator_inspection": "accepted",
                            "required_ci": "passed", "checks": self.checks[1], "compatibility": "reuse"}
         self.acceptance.update({
-            "inventory": release.CURRENT_INVENTORY,
-            "threat_model_blob": self.git.blob_sha(
-                self.source, "docs/THREAT_MODEL.md"),
+            "inventory": inventory,
+            "threat_model_blob": (
+                self.git.blob_sha(self.source, "docs/THREAT_MODEL.md")
+                if inventory == release.CURRENT_INVENTORY else None
+            ),
             "compatibility_reference": self.source,
             "compatibility_reference_evidence": "historical:BASELINE",
             "compatibility_baseline": self.source,
@@ -1962,7 +2241,7 @@ class LifecycleTests(unittest.TestCase):
         self.addCleanup(env.stop)
         os.environ.pop("GITHUB_STEP_SUMMARY", None)
         self.root = Path(directory.name)
-        self.hub = ControlledGitHub(self.root)
+        self.hub = ControlledGitHub(self.root, release.LEGACY_INVENTORY)
         self.controller = release.ReleaseController(self.root, self.hub.repository)
         self.controller.github = self.hub
 
@@ -2347,8 +2626,9 @@ class LifecycleTests(unittest.TestCase):
             controller.prepare("1.1.0", None, "unknown")
         with self.assertRaises(release.ReleaseError):
             controller.prepare("1.1.0", hub.prs[1]["head"]["sha"], "publish")
-        manifest, skill, *_ = release.METADATA_PATHS
-        files = {p: hub.git.show(hub.source, p) for p in release.METADATA_PATHS}
+        paths = release.metadata_paths(release.declared_inventory(hub.git, hub.source))
+        manifest, skill, *_ = paths
+        files = {p: hub.git.show(hub.source, p) for p in paths}
         version = release.Version.parse("1.1.0")
         for change in ({}, {manifest: b"[]"}, {manifest: b"invalid"}, {manifest: b"{}"},
                        {manifest: files[manifest]}, dict(files, **{skill: b" " * 1000001}),
@@ -2773,6 +3053,68 @@ class LifecycleTests(unittest.TestCase):
             self.controller._publish_and_promote(draft, "v1.1.0", record, [release.CI_CONTEXT],
                                                  hub.native["actions/runs/45"])
         self.assertTrue(hub.releases[2]["draft"])
+
+
+class SourceAcceptanceOwnerGuardTests(unittest.TestCase):
+    def test_five_v2_acceptance_rejects_non_owner_merge_account(self):
+        with tempfile.TemporaryDirectory() as directory:
+            fixture = GitFixture(directory)
+            base, head = fixture.initial, fixture.main
+            tree = fixture.git.tree(head)
+            merged = fixture.git.commit_tree(
+                tree, [base, head], "Synthetic Owner integration",
+            )
+            repository = "danielbyon/fixture"
+            evidence = {
+                "base": base, "head": head, "tree": tree,
+                "acceptance_protocol": 2,
+                "verdict": "READY",
+                "independent_review": "accepted",
+                "orchestrator_inspection": "accepted",
+                "required_ci": "passed",
+                "checks": [{
+                    "name": release.CI_CONTEXT, "workflow": "CI",
+                    "state": "SUCCESS", "bucket": "pass",
+                    "link": f"https://github.com/{repository}/actions/runs/1/job/2",
+                }],
+                "mandatory_feedback": "resolved",
+                "inventory": release.CURRENT_INVENTORY,
+                "threat_model_blob": fixture.git.blob_sha(head, "docs/THREAT_MODEL.md"),
+                "supersedes": [],
+                "resolves": [],
+                "compatibility": "reuse",
+                "compatibility_reference": base,
+                "compatibility_reference_evidence": "historical:BASELINE",
+                "compatibility_baseline": base,
+                "compatibility_baseline_evidence": "historical:BASELINE",
+                "affected_hosts": ["ChatGPT Workspace", "Codex"],
+            }
+            comment = {
+                "id": 7, "user": {"id": release.OWNER_ID},
+                "issue_url": f"https://api.github.com/repos/{repository}/issues/1",
+                "created_at": "2026-01-01", "updated_at": "2026-01-01",
+                "body": "Accepted integration: " + json.dumps(evidence),
+            }
+            github = Mock(repository=repository)
+            github.api.return_value = [comment]
+            pr = {
+                "number": 1, "base": {"sha": base}, "head": {"sha": head},
+                "merge_commit_sha": merged, "merged_at": "2026-01-02",
+                "merged_by": {"id": release.OWNER_ID},
+            }
+            accepted = release._accepted_review(
+                fixture.git, github, pr, base, head, tree,
+            )
+            self.assertEqual(accepted["inventory"], release.CURRENT_INVENTORY)
+            self.assertEqual(accepted["acceptance_protocol"], 2)
+            guarded = dict(pr, merged_by={"id": release.OWNER_ID + 1})
+            with self.assertRaisesRegex(
+                release.ReleaseError, "Missing Owner merge authorization",
+            ):
+                release._accepted_review(
+                    fixture.git, github, guarded, base, head, tree,
+                )
+            self.assertEqual(github.api.call_count, 1)
 
 
 if __name__ == "__main__":

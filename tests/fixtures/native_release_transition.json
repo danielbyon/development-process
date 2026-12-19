@@ -348,7 +348,7 @@
         "threat_model_blob": "5555555555555555555555555555555555555555"
       },
       "BASELINE": {
-        "sha": "07e4446c4fbc171f9385b2697d8f4b657437bc05",
+        "sha": "f11fd839354468b545db82606eb8a7d863916880",
         "inventory": "three-v1"
       }
     },
@@ -359,7 +359,7 @@
         "tree": "b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1",
         "created_at": "2026-12-18T09:00:00Z",
         "updated_at": "2026-12-18T09:00:00Z",
-        "body": "Compatibility PASS b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1 ChatGPT Workspace and Codex\nInventory: five-v2\nReference: a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\nBaseline: 07e4446c4fbc171f9385b2697d8f4b657437bc05\nBaseline evidence: historical:BASELINE\nSkills: development-orchestrator, development-review, delegation-executor, development-planner, independent-reviewer\nThreat model: 5555555555555555555555555555555555555555\nChatGPT Workspace: PASS focused discovery\nCodex: PASS focused discovery"
+        "body": "Compatibility PASS b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1 ChatGPT Workspace and Codex\nInventory: five-v2\nReference: a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\nBaseline: f11fd839354468b545db82606eb8a7d863916880\nBaseline evidence: historical:BASELINE\nSkills: development-orchestrator, development-review, delegation-executor, development-planner, independent-reviewer\nThreat model: 5555555555555555555555555555555555555555\nChatGPT Workspace: PASS\nCodex: PASS"
       },
       "qualified_current_r2": {
         "comment_id": 9203,
@@ -367,7 +367,7 @@
         "tree": "b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
         "created_at": "2026-12-18T09:10:00Z",
         "updated_at": "2026-12-18T09:10:00Z",
-        "body": "Compatibility PASS b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2 ChatGPT Workspace and Codex\nInventory: five-v2\nReference: a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2\nBaseline: a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\nBaseline evidence: issuecomment-9201\nSkills: development-orchestrator, development-review, delegation-executor, development-planner, independent-reviewer\nThreat model: 5555555555555555555555555555555555555555\nChatGPT Workspace: PASS focused discovery\nCodex: PASS focused discovery"
+        "body": "Compatibility PASS b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2 ChatGPT Workspace and Codex\nInventory: five-v2\nReference: a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2\nBaseline: a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\nBaseline evidence: issuecomment-9201\nSkills: development-orchestrator, development-review, delegation-executor, development-planner, independent-reviewer\nThreat model: 5555555555555555555555555555555555555555\nChatGPT Workspace: PASS\nCodex: PASS"
       },
       "focused_codex": {
         "comment_id": 9202,
@@ -375,7 +375,7 @@
         "tree": "b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3",
         "created_at": "2026-12-18T09:20:00Z",
         "updated_at": "2026-12-18T09:20:00Z",
-        "body": "Compatibility PASS b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3 Codex\nInventory: five-v2\nReference: a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3\nBaseline: a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\nBaseline evidence: issuecomment-9201\nSkills: development-orchestrator, development-review, delegation-executor, development-planner, independent-reviewer\nThreat model: 5555555555555555555555555555555555555555\nChatGPT Workspace: INHERITED a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\nCodex: PASS focused discovery"
+        "body": "Compatibility PASS b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3 Codex\nInventory: five-v2\nReference: a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3\nBaseline: a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\nBaseline evidence: issuecomment-9201\nSkills: development-orchestrator, development-review, delegation-executor, development-planner, independent-reviewer\nThreat model: 5555555555555555555555555555555555555555\nChatGPT Workspace: INHERITED a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\nCodex: PASS"
       },
       "substituted_r3": {
         "comment_id": 9204,
@@ -383,7 +383,7 @@
         "tree": "b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3",
         "created_at": "2026-12-18T09:20:00Z",
         "updated_at": "2026-12-18T09:20:00Z",
-        "body": "Compatibility PASS b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3 Codex\nInventory: five-v2\nReference: a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3\nBaseline: a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\nBaseline evidence: issuecomment-9201\nSkills: development-orchestrator, development-review, delegation-executor, development-planner, independent-reviewer\nThreat model: 5555555555555555555555555555555555555555\nChatGPT Workspace: INHERITED a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\nCodex: PASS focused discovery"
+        "body": "Compatibility PASS b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3 Codex\nInventory: five-v2\nReference: a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3\nBaseline: a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\nBaseline evidence: issuecomment-9201\nSkills: development-orchestrator, development-review, delegation-executor, development-planner, independent-reviewer\nThreat model: 5555555555555555555555555555555555555555\nChatGPT Workspace: INHERITED a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\nCodex: PASS"
       },
       "incomplete": {
         "comment_id": 9205,
@@ -391,7 +391,7 @@
         "tree": "b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
         "created_at": "2026-12-18T09:10:00Z",
         "updated_at": "2026-12-18T09:10:00Z",
-        "body": "Compatibility PASS b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2 Codex\nInventory: five-v2\nReference: a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2\nBaseline: a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\nBaseline evidence: issuecomment-9201\nSkills: development-orchestrator, development-review, delegation-executor, development-planner, independent-reviewer\nThreat model: 5555555555555555555555555555555555555555\nCodex: PASS focused discovery"
+        "body": "Compatibility PASS b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2 Codex\nInventory: five-v2\nReference: a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2\nBaseline: a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\nBaseline evidence: issuecomment-9201\nSkills: development-orchestrator, development-review, delegation-executor, development-planner, independent-reviewer\nThreat model: 5555555555555555555555555555555555555555\nCodex: PASS"
       },
       "edited": {
         "comment_id": 9206,
@@ -399,7 +399,7 @@
         "tree": "b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
         "created_at": "2026-12-18T09:10:00Z",
         "updated_at": "2026-12-18T10:10:00Z",
-        "body": "Compatibility PASS b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2 ChatGPT Workspace and Codex\nInventory: five-v2\nReference: a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2\nBaseline: a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\nBaseline evidence: issuecomment-9201\nSkills: development-orchestrator, development-review, delegation-executor, development-planner, independent-reviewer\nThreat model: 5555555555555555555555555555555555555555\nChatGPT Workspace: PASS focused discovery\nCodex: PASS focused discovery"
+        "body": "Compatibility PASS b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2 ChatGPT Workspace and Codex\nInventory: five-v2\nReference: a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2\nBaseline: a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\nBaseline evidence: issuecomment-9201\nSkills: development-orchestrator, development-review, delegation-executor, development-planner, independent-reviewer\nThreat model: 5555555555555555555555555555555555555555\nChatGPT Workspace: PASS\nCodex: PASS"
       },
       "post_acceptance": {
         "comment_id": 9207,
@@ -407,7 +407,7 @@
         "tree": "b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1",
         "created_at": "2026-12-18T12:00:00Z",
         "updated_at": "2026-12-18T12:00:00Z",
-        "body": "Compatibility PASS b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1 ChatGPT Workspace and Codex\nInventory: five-v2\nReference: a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\nBaseline: 07e4446c4fbc171f9385b2697d8f4b657437bc05\nBaseline evidence: historical:BASELINE\nSkills: development-orchestrator, development-review, delegation-executor, development-planner, independent-reviewer\nThreat model: 5555555555555555555555555555555555555555\nChatGPT Workspace: PASS focused discovery\nCodex: PASS focused discovery"
+        "body": "Compatibility PASS b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1 ChatGPT Workspace and Codex\nInventory: five-v2\nReference: a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\nBaseline: f11fd839354468b545db82606eb8a7d863916880\nBaseline evidence: historical:BASELINE\nSkills: development-orchestrator, development-review, delegation-executor, development-planner, independent-reviewer\nThreat model: 5555555555555555555555555555555555555555\nChatGPT Workspace: PASS\nCodex: PASS"
       }
     },
     "cases": [
@@ -417,7 +417,7 @@
         "compatibility": "focused-pass:issuecomment-9201",
         "compatibility_reference": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
         "compatibility_reference_evidence": "issuecomment-9201",
-        "compatibility_baseline": "07e4446c4fbc171f9385b2697d8f4b657437bc05",
+        "compatibility_baseline": "f11fd839354468b545db82606eb8a7d863916880",
         "compatibility_baseline_evidence": "historical:BASELINE",
         "affected_hosts": [
           "ChatGPT Workspace",
@@ -469,7 +469,7 @@
         "compatibility_reference": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
         "compatibility_reference_evidence": "issuecomment-9204",
         "compatibility_baseline": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
-        "compatibility_baseline_evidence": "issuecomment-9201",
+        "compatibility_baseline_evidence": "issuecomment-9204",
         "affected_hosts": [],
         "observation": "substituted_r3",
         "acceptance_created_at": "2026-12-18T11:00:00Z",
@@ -553,7 +553,7 @@
         "compatibility_reference": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
         "compatibility_reference_evidence": "issuecomment-9207",
         "compatibility_baseline": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
-        "compatibility_baseline_evidence": "issuecomment-9201",
+        "compatibility_baseline_evidence": "issuecomment-9207",
         "affected_hosts": [],
         "observation": "post_acceptance",
         "acceptance_created_at": "2026-12-18T11:00:00Z",

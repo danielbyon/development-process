@@ -1,11 +1,13 @@
 """Check the committed portable package and catalog references without installing it."""
 from __future__ import annotations
 
+import importlib
 import json
 from pathlib import Path
 import re
 import runpy
 import subprocess
+import sys
 import tempfile
 import unittest
 
@@ -14,11 +16,12 @@ from jsonschema.validators import validator_for
 import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / 'scripts'))
+release = importlib.import_module('native_skill_release')
 PACKAGE = Path('plugins/development-process')
 ACTIVE_VERSION = json.loads((ROOT / PACKAGE / 'plugin.json').read_text())['version']
 LEGACY_SKILLS = ('development-orchestrator', 'development-review', 'delegation-executor')
 SKILLS = LEGACY_SKILLS + ('development-planner', 'independent-reviewer')
-LEGACY_REFS = {'v1.0.0', 'v1.1.0', 'v1.1.1', 'v1.1.2'}
 CATALOGS = ('.agents/plugins/marketplace.json', '.claude-plugin/marketplace.json')
 REPOSITORY = 'https://github.com/danielbyon/development-process.git'
 PLUGIN_SCHEMA_PATH = Path('tests/fixtures/agent-plugin-schema-1.0.0.json')
@@ -48,16 +51,17 @@ def validate_catalog(catalog: dict, repository: Path) -> None:
             raise ValueError('Catalog name/tag disagrees with referenced package')
         if 'version' in entry and entry['version'] != manifest['version']:
             raise ValueError('Catalog version disagrees with referenced package')
-        inventory = LEGACY_SKILLS if ref in LEGACY_REFS else SKILLS
-        for name in inventory:
+        inventory = release.declared_inventory(release.GitRepository(repository), revision)
+        skills = release.inventory_skills(inventory)
+        for name in skills:
             skill = git(repository, 'show', f'{revision}:{path}/skills/{name}/SKILL.md')
             if f'Release SemVer: {manifest["version"]}' not in skill:
                 raise ValueError('Referenced Skill version disagrees with manifest')
             policy = f'https://github.com/danielbyon/development-process/blob/{ref}/docs/PROCESS.md'
             if policy not in skill:
                 raise ValueError('Referenced Skill policy disagrees with tag')
-        if ref not in LEGACY_REFS:
-            for name in inventory:
+        if inventory == release.CURRENT_INVENTORY:
+            for name in skills:
                 skill = git(repository, 'show', f'{revision}:{path}/skills/{name}/SKILL.md')
                 threat = f'https://github.com/danielbyon/development-process/blob/{ref}/docs/THREAT_MODEL.md'
                 if threat not in skill:
@@ -345,6 +349,9 @@ class NativePluginTests(unittest.TestCase):
             git(root, 'config', 'user.email', 'plugin-test@example.invalid')
             package = root / PACKAGE
             package.mkdir(parents=True)
+            policy = root / 'docs' / 'PROCESS.md'
+            policy.parent.mkdir(parents=True)
+            policy.write_text('# Policy\n')
             manifest = package / 'plugin.json'
             manifest.write_text(json.dumps({'name': 'development-process', 'version': '1.0.0'}))
             for name in SKILLS:
@@ -358,6 +365,7 @@ class NativePluginTests(unittest.TestCase):
             git(root, 'add', '.')
             git(root, 'commit', '-qm', 'Release package fixture')
             git(root, 'tag', 'v1.0.0')
+            policy.write_text('# Policy\n\nSkill inventory contract: five-v2\n')
             def write_version(version: str) -> None:
                 current_version = json.loads(manifest.read_text())['version']
                 manifest.write_text(json.dumps({'name': 'development-process', 'version': version}))
@@ -409,6 +417,70 @@ class NativePluginTests(unittest.TestCase):
             with self.assertRaises(subprocess.CalledProcessError):
                 validate_catalog({'plugins': [entry_for('v9.0.0', '9.0.0')]}, root)
 
+    def test_catalog_validation_resolves_inventory_from_tagged_revision(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            git(root, 'init', '-q')
+            git(root, 'config', 'user.name', 'Plugin contract test')
+            git(root, 'config', 'user.email', 'plugin-test@example.invalid')
+            package = root / PACKAGE
+            package.mkdir(parents=True)
+            manifest = package / 'plugin.json'
+            policy = root / 'docs' / 'PROCESS.md'
+            policy.parent.mkdir(parents=True)
+
+            def write_skills(version: str, skills: tuple[str, ...], *, threat_model: bool) -> None:
+                for name in skills:
+                    skill = package / 'skills' / name / 'SKILL.md'
+                    skill.parent.mkdir(parents=True, exist_ok=True)
+                    content = (
+                        f'Release SemVer: {version}\n'
+                        f'Canonical policy: https://github.com/danielbyon/development-process/blob/v{version}/docs/PROCESS.md\n'
+                    )
+                    if threat_model:
+                        content += (
+                            f'Threat model: https://github.com/danielbyon/development-process/blob/v{version}/docs/THREAT_MODEL.md\n'
+                        )
+                    skill.write_text(content)
+
+            def commit_release(version: str, message: str) -> None:
+                manifest.write_text(json.dumps({'name': 'development-process', 'version': version}))
+                git(root, 'add', '.')
+                git(root, 'commit', '-qm', message)
+                git(root, 'tag', f'v{version}')
+
+            def entry_for(ref: str, version: str) -> dict:
+                return {'name': 'development-process', 'version': version, 'source': {
+                    'source': 'git-subdir', 'url': REPOSITORY,
+                    'path': './plugins/development-process', 'ref': ref}}
+
+            policy.write_text('# Policy\n')
+            write_skills('1.0.0', LEGACY_SKILLS, threat_model=False)
+            commit_release('1.0.0', 'Historical three-Skill release fixture')
+
+            # A newer SemVer tag with a three-Skill tree must use the documented
+            # three-v1 fallback instead of assuming the five-Skill inventory.
+            write_skills('1.2.0', LEGACY_SKILLS, threat_model=False)
+            commit_release('1.2.0', 'Newer three-Skill release fixture')
+
+            # A following five-Skill tag declares five-v2 in its own policy.
+            policy.write_text('# Policy\n\nSkill inventory contract: five-v2\n')
+            write_skills('2.0.0', SKILLS, threat_model=True)
+            commit_release('2.0.0', 'Five-Skill release fixture')
+
+            for ref, version in (('v1.0.0', '1.0.0'), ('v1.2.0', '1.2.0'), ('v2.0.0', '2.0.0')):
+                with self.subTest(ref=ref):
+                    validate_catalog({'plugins': [entry_for(ref, version)]}, root)
+
+            write_skills('2.0.1', SKILLS, threat_model=True)
+            (package / 'skills' / 'independent-reviewer' / 'SKILL.md').write_text(
+                'Release SemVer: 2.0.1\n'
+                'Canonical policy: https://github.com/danielbyon/development-process/blob/v2.0.1/docs/PROCESS.md\n'
+            )
+            commit_release('2.0.1', 'Five-Skill release missing threat-model reference fixture')
+            with self.assertRaisesRegex(ValueError, 'threat model disagrees'):
+                validate_catalog({'plugins': [entry_for('v2.0.1', '2.0.1')]}, root)
+
     def test_ci_preserves_integration_diff_guard_and_runs_retained_suites(self):
         workflow = yaml.safe_load((ROOT / '.github/workflows/ci.yml').read_text())
         job = workflow['jobs']['committed-pr-diff']
@@ -417,6 +489,7 @@ class NativePluginTests(unittest.TestCase):
         for suite in (
             'test_native_plugin.py', 'test_native_skill_release.py',
             'test_workflow_contract.py', 'test_primary_main_fast_forward.py',
+            'test_autonomous_orchestration.py', 'test_autonomous_policy_contract.py',
         ):
             steps = [s for s in job['steps'] if suite in s.get('run', '')]
             self.assertEqual(len(steps), 1, f'Missing mandatory suite {suite}')

@@ -28,7 +28,7 @@ Successful release qualification does not install or activate this Skill. Public
 
 Continue an existing task using its recorded SHA, CalVer, or SemVer and any source, policy, and builder identities. Preserve the approved handoff and historical provenance; a different installed version alone does not repin or block continuation. Stop material instruction conflicts for Owner adjudication. Publication never changes global instructions or migrates active tasks.
 - Follow the accepted issue, approved plan, and project instructions. Do not widen scope or silently change the task contract.
-- The Orchestrator approves technical plans, directly inspects final source and tests, adjudicates review, and decides technical readiness. The Implementor carries out only assigned work. The Owner decides material product, scope, architecture, and security trade-offs and explicitly authorizes merges.
+- The Orchestrator approves technical plans, directly inspects final source and tests, adjudicates review, and decides technical readiness. The Implementor carries out only assigned work. The Owner decides material product, scope, architecture, and security trade-offs and authorizes unmandated or exceptional merges; under a valid standing merge mandate, the Orchestrator integrates only after exact protocol-2 readiness evidence and the authenticated Owner account remains the merger.
 - This Skill does not authorize a merge, waive a required gate, or permit an external action outside the approved task.
 
 - At bootstrap, record the exact task root's enrollment disposition, supporting evidence, and rationale in existing task evidence, including manual execution. Determine applicability, authorization, and actual enrollment history separately. A `never-enrolled` disposition records observed registration history, not applicability, and does not require MCP connectivity for cleanup. `UNKNOWN_REPO` is not proof of non-enrollment. Missing handoff or authorization evidence, ambiguous configuration, unknown lookup, failed or uncertain attempt, and temporary outage leave applicable enrollment unresolved. Update the evidence if enrollment is attempted later or the disposition changes.
@@ -121,11 +121,11 @@ Preserve authenticated acceptance, hold, revocation, and hold-release records. A
 - Have an independent reviewer inspect every correction delta. Keep cumulative review evidence tied to the exact source revision. Rerun only validation invalidated by each change.
 - The Orchestrator must directly inspect the final source and tests before technical readiness. Do not claim that inspection happened unless it did.
 - After local checks and independent review, prepare a draft PR that references the accepted issue. Verify actual CI jobs and logs, including which suites ran, were skipped, or failed. Record the PR HEAD, tested integration SHA, and base relationship; a green summary alone is insufficient.
-- Keep the PR in draft and the issue open until the owner authorizes the next step. Never merge.
+- Keep PR in draft and issue open until the authorized Orchestrator or Owner directs the next step. Never merge under Implementor authority.
 
 ## Safe closeout
 
-After an owner-authorized merge, verify the merge result and applicable checks. Once required post-merge checks pass, follow the canonical process in §11 for primary-main synchronization and its verification.
+After an authorized merge, verify the merge result and applicable checks. Once required post-merge checks pass, follow the canonical process in §11 for primary-main synchronization and its verification.
 
 GPT Repo MCP lifecycle actions remain Owner-only; cleanup authority grants no server-administration access.
 

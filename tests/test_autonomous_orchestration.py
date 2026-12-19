@@ -7,6 +7,7 @@ import json
 import os
 from pathlib import Path
 import re
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -18,7 +19,9 @@ sys.path.insert(0, str(ROOT / "scripts"))
 sys.path.insert(0, str(ROOT / "tests"))
 release = importlib.import_module("native_skill_release")
 
-from test_native_skill_release import ControlledGitHub, GitFixture
+from test_native_skill_release import (
+    ControlledGitHub, GitFixture, _native_attestation_evidence,
+)
 
 
 REPOSITORY = "danielbyon/development-process"
@@ -126,19 +129,145 @@ HISTORICAL_TRANSPORT_B85 = (
 )
 
 
+HISTORICAL_API_B85 = (
+    "c-rk<33J=VlKv}Lre5v7#1wHK+||CwNAg_HwtVGS$0^nT7*Mc40Kp-JQR%;L&w-2LDFU*SH%XO64lzBAIeNOk>F&81d8j~9GM{})+|l%A<XvFz"
+    "a+a0xtjwa(baYV^X+E7yP#T`h!{VZJPrPI?$#9zF6CcGPj@)GuPkelZqa<D6xEQBd;^91>P+DW4l}{AI&@5HcHQO{tk48Wujc|ee87iO=RaVWh"
+    "qK*~&y<$&wW2!nI=u@#5m3f%N@JwEMgeWP_FxpgApK3O#dV!HYb2Ais7o_fG7)9d@M;PUJ!ryp&rJN`y>e!GqQ_~d7vgN8`eu1EttoWMk>#ic}"
+    "NcM2xnKs5ofDBF1bgW~?#D<3)pVTTA(MpH4I%`KaA+LZ}%qO&?C^wd2LVrzQNLD*8^heWn(W6m>TpZ=2=`W+wE#smbN6<NWG5Yn<C`Jnm9Q}x*"
+    "(1$_^cv*x6be;72trW%uo@a<OE%{*(0P#5S@r<-Edh&L5dHwYK$Mns=w3qf7{CD}{JbrgRho{KgKtN@YLjNo5JE_#-oE08Ffj0FF<08h{Y@Q`$"
+    "N}HEg%J|EF9~S>CUFnQbYAVu>l*xa(C98Gu+FDZcAP~q4lx?1Vy7qxRQ<N|$%|xe#I3)vhvt#-L5q-<_=PbU%g;b^zS+-DCE?k_^;kYMzw~zK<"
+    "%h=7<6SC%|q%5T30!#TahCfB<Nei6Ks~Om0Sl!96J}|>S;w%i7QiiWW@`!|DU!sDmwOp$8!I{=}GHndZG#~ue%i;naXgJdc<;<{mbM`C_lFY*r"
+    "{CkZuf1Jb->0By#B`$d-Sl^4JT96g*#<09QyLo>e1Mw)5-jVG>x?*CJ%14~y*vGNAZ1HRE;+J*Tfc(~i9sdrJvenD6Ps>}(T05C_24?nc8B6&^"
+    "n5M9vSO;Gx*<}zV*RasyA|r1=*Ij!~*aNa{Ol5gLw$mglkQ-qsjmmk*MFgM9n|XHz<z2P*<2{BMe1&<B*E57LokS7NYW~}tEAn>MtDYN}^)w3?"
+    "C|iyf2>Lugc`@cfMaofti={;LoDSd0F1}gQ1M>Yk$qQ+dbXLC*{tn%v)z8lM6Ha4A-BGpsa|Zfxe+nwFb;ri3#9O6PK6wt^(KfecRAdmN3#BQw"
+    "y`m6^GY$MXSSPaKSq^rPuLP#+2k5Ttqu68F8f)@<*_mqcRH1L{<J`-_v|xRCRu;*EY!b_)%o>>+z!ofpK1NcJkp0*%>8n6>c+I$=1_iU9X7Fo)"
+    ">91fHMr2p1jl}wMUWRnPVf;}hNI%mLX_PEUuXVo6_?SRhn0sZOv&Ne*GcpfZEm-!K@MjJZt6UHxD9=lrS07prQd<cA(uvIM0P-!2Ku{zx;U-1!"
+    "gIk6XQOMKMjY5xph@x4Be=CXM)cramiXpyUU)pLqE%OUvUEq0`7uj-_BJUE~qD55b(oZm@!Xn9*oi8(Z=@b>-MKe=j_V9vw7PTI#%g6}8JjTBl"
+    "IE&G$1$u#_v^}G7T+P>=7As81oPQrTb(ry~nRdM{?^suj3HkErOY_aokFQ_8|KX2UpXR6VV{#pnRSWa|3RXe3Y9P|WoO4{}I3s%#^e*M7oH&l+"
+    "{Nw6WuczpC1CtP_-eJNj+)Q9gxkBFZmQJb&x)7c@fJ|Mdt{=wpgX=?`n@IvP7kU7GCCrdXa|k2!`5XENdYe+nc&F0N-#NhSBOg=Jv#@v)&~4!9"
+    "`lt3-K3kq&I?E60cP08cz3{(}uG~+T#>@AYbX>DJh{->wu6)Q_Ks{=aV-JIl;?E8q)|Hyosyc`QJWtjgh_4y)7o-OQ6y=z0EE&+=pBS$JgG(m*"
+    "?G2?)1}87wS|lIBU8f$<DV8Z&b?2@A9_`r1+Vse?@O4H-7pKK#AnZ&j&K4mRy*XW@d`(YB*BO)Tw0nqjLwsuiSx>|$?7v|EkIxpkKwx*EcAbJK"
+    "X=s%cSC(4^WUl>If<aR(JH=E2be~MaC@CsQ-2SQAT{@-pmeMH&Nr2l0d{b!(*d_vvtQOZV$=`ngyb}bj`p!jvyHdLPy|tIL%UhemMUq@@_z5=T"
+    "PuS~J%&}L($7Qt=TEEa8rPKOV8NvKSZb*82hQJIcYW86w<Y490a-b#t%hX@NU1gJMS|%tSQyr|`+panQvxsgPnyDzVted8$-yVtm`q2Afls^d8"
+    "T5qdV2I@MpRmJqiUVxRc5h!?!OhX$hx~aLcY|4g;|BU$YFd#7)7in2gITFVS7XY9xl`#X2+ogjYG)!8pP$|41_T*?9!|DTJ3gcUU4hv9h>6hC("
+    "tMiv%j{tp#J4I<36GRVWB0IUiex<3FrCA4SSZi3WPFlu3d8xk{kKLsBoALB$E$o1%?yadE+{Q85+yRXpt?^NnerJPRM1YQOIjW}Gjas;~>My|Q"
+    "uN?vL`279sa{l!EyP$ag<m^6*;sG6We`WH3MvhQ84{D_krSyOX`%_#GX>`4E`#34~(`ol_YP;TBsjvBf2bPn%5u)0l*u&9~t+5um;LL1Q73==m"
+    "+ScE#ZtFq*GIf5Nuh8pjXQR|$Z)>r3@3Vh~e}#D(q2-Kk>cDi8;s4@$<=?0L^a)Gs{J+}l=$z=lK*#wIa2S>B#$|EA_GP>P<(24?itX5{t$x$h"
+    "v8e?8md@^z7<f*jWvfpcG;~d^5mT(G=Jo(h(TQ?^e!GCtBWTzjgHePFVlgh#bpy<7gCfIxt{O<yJ!GneWms5~4Gem?4@I^wyRz+gI&u``p@8sA"
+    "N2LY9k&(%~3lQf$Oy!%3RFGr~R8SEb5DALF@|?#Q_aa>?S~rtQ)o`Q4?SnKtKcTd4CSbf!%5>uQ!godLhJU)H>pO~&n}BVRWWAUGZF)DIudF!="
+    ")b`U7BXu)j#}F0yus7;q(F_BzB~XU@p-d=EZd?#xw<jkjH)KWJwosN{8eya+H{YbFxTvUSp<DJg&<(jR=F<c5HiEQrkirZ_A2g&WL4GfdRkZfB"
+    "xAr1hE2i|&q*5Enmp-UdI)pgcDft$$y$UslidlaPgh;B@MM7EtdD|CxLaIZ%K=Zz66H+y8it+V8m|=y-!AKQ2q#LTCtER259Iy4jCWBbl3Q*Qm"
+    "Z>xZ}Q~?ev?ey0|oAf1K_Cc7Cxgq~@GoSf)_CS~s0*+zXGQ#n^B)D`hv^lK`H}8WeBh)^??S*PhtUY*@EL*!S8r$eC#WSdBbVh#wt1k3<!!bMb"
+    "ZvK&nV8%T{u<xYAe)K}vQp0$Dd-PH2eWAXF`=g<}hSdF`x>XuSL2(VSqoKBjRt2Zg{%&Du?FZV&tZ&R8e|{BtpI$Cs{o(!b>iYCv$E&S(IRX`H"
+    "h#Z4@wW;)iYBdCVM6Fsx*P~KDz;k=TQth$bcHBx<4ml*_eL%p6K4b``(-v(Uvgm_$Me1h4)&&`XIr;<lqS!aYTBnx%(50j%H(cxDL+tj%c0+At"
+    ">h(uF<tP0;>7j%Sp@z|-7jlFShh=(GlQRl)@DV$jW{v-R87H%RTj)g0eCh|t*>)IA1_`#HL7O4;TYj6*I~&|j-;pEZ7j10$MTz6<CvT{aL_u&?"
+    "&dQ{6aszuIJXtOXnw=7_yQIvk@FVsf%rIYbW(#H<&M>G@{;Vce{UT66fdUE?P@sSU1r#WtKmi2`C{RFw0tysRpnw7e6eyrT0R;*uP{6+^3Yg(x"
+    "Q`1an0~^xhG=b{8V0&1BW^D{B0ONN)#~Ilph1b9E`WIgR!s}mn{U74>e>a%19fPRR{3e4YFsp<3$)eE}&9DvI(OTvGwcZ@1)a@|c6Q>W6_D_*5"
+    "SypzZ{nMtJa?iAXD&H%&x$KkIMH$|i_RsYKTSLC?sfy<tx~%%Dr69}I0#y%8Q^lUC`j%|>e>kW)nr6#Q*k;plb=W2^dcd@QuRert&UU5!W1J6{"
+    "_K(r;JMEvcZ`wa)N7_GibDFyS)BXVwbC|S$>M^O)ptAMQY5%IO7?9!q)BaWM4#@O9)BZgGXM?5vJCb)pe&Do!55RAKY5%JB24r@Kw13C4t$fC`"
+    "e@F4IZBLFdaN57B=kCe6CV!^1e^svy$oElc|Eea2=C9|pe-FU+J=6Ye<7}X`e~qfXKJ8y+Yl)nHBIlpT`6qJziJX5T=by;=CvyJ%m2>{djtqK{"
+    "W8NMK{Pv&oZ!^%^&G~0~mXCB*ADbG<`Da<?7+DzfFN6_tEHyAq{m%#<4}%bY-kg8@<sK;K-&VwTxFeLxl1MX=^G}@qi_?E``Y%rZzr37(d@FvS"
+    "oPWHvtvUZHRqT+Qe=kZjJ{vygU&Y#S2mkAH{_&|n)6CJs|D$sL?RFse>*xGCK)+qh`PU4Fn}z<o8ViO>dX8_YrY^g>>26N~sB&<(NdjmZZs6;t"
+    "=LZ42w1Yfk8iudvwrT4c3UpI3kl~rWNCGIre?|DO2>%t~zasosg#U{0UlIN*!hc2huL%DY;lCpMSA_qH@Lv)B`)`#5@N*y4wvzx>@iT)Z0c=i("
+    "2TcOVo4H34z_-zdGm!*Ppnw7e6eyrT0R;*uP(XnK3KUSFfC2>+D4;+A1qvuoK!E}Z6i}dmUw9Hg4uI{K1W?|c1W*-807V#p2m=sd03r<Ffs+7g"
+    "psEj*1h75;`a+Tbe%4qrVMz*0QdpAxSds(BHPK*~2a9WBt!<BMvTaM&ZS|nIrtrlN^9P7);;h{_u1QhW#WlTJm)DDqKTSnbMK!I<Akz(PBH6X}"
+    "30q=P=9}j2_Xr?*N*|UUlj*uCMv2$|c3pjzVWy5bYR3j)#WO5d@w5OVm>oL&<Jp0M71?n*F-I?HQY(UhNZcVn`pV|PMy;VFIVgT-2>#es#tSbU"
+    "!)OKJoQ6MLQStZ@{(nspWfU|6ne_6>Yl%Hn@-X@4S(+rSKsihWFCjVau1KCqj^l0(Y*OT@x)RuAnF#BSgB;Z|F|uXX^L5{}9LH20cwwxXo~0PB"
+    "Dgv8?OM`G}5H1bEr9rqf2$u%o(jZ(KgiC{PX%Ik^0HOpCC0rVWOM`G}__qpdIsh;0JFuzBhSUT$(UKtpn;1$wcwiH2rW@F_1B~4j^7L~2-PVvN"
+    "c89~blZ0yA+~FYNp#*p+z(WBZ3h+>XhXOnl;GqBy1$ZdHLjfKN@KAt<0z4Gpp#TpBc=-9_p%`wqPdt>qPc)RGe7Vt3LIn^ifKUPYQ319^<``2$"
+    "A1pGbI>G2h<`}AD$hvF|9hp<L(~iv9ab>KkMWJ>5{aGG_rXJ_9YHV~Z*Wb(9)G(%sbN9;F_9d{JuNOT8GU+iU(NtyKvD9t0=$(3v;5ef(0B2`E"
+    "oSl36+0Vb}xv&z&79qBXKf9H<a(C&5n@aCoJ9_sr&-FKRHn(E#BW~7jSe3+8cU+Wd=#C@X`&^W1KI}!A)pppu7qfbKb|Vt)@b+>4l-=wzJtV_w"
+    "<Gv8MiivGGun{)>K-aLRs|ZF+b3NI0Y~<O#=^AEmtouUic16?HWL@oCmC1^>ANA9_Yg@rRJFdwb+xmRhHJS3@*JQF6+jLFl=v`7~9=zy3&#0j}"
+    "mG<=}ktWi<@k$@#Cn)yW)uT;A`;I#_wC{~iALGaDs;Q=xedpvst-Q{X0(<2CRC0hkbm#FQYTwiP`t6j2w-HY270C-VT1Z_)Bv86Qcp^8#Qi0}E"
+    "b_194F+Pu@r4#^JiQi)^RYFn<$eDly+67d}P@EGd4(y+d*50K$V$GAVH+Ik3;TNk`BJQCsR^>~dGU^IdTd3MX)fTF@P__T<Rc(DL>tBMZ&D}|-"
+    "x@~K!Ez4%5T<@zcbrkbMT!TNWM()_QV(J}@oE5Ft$k|lo5%@HR0hd8Lwes_~m%pEVeyyCn+yh-+U(M}@(y{np-qr`MvnxeWXkX_!t~h3&dpwGr"
+    "=(eWowyf9_-p->|f{S}7BVi0Lq?z`?%1HM{-Tt!TZK8W`HDx=&V|12Hl>13;*QL(IMs*Exqsy$j*|@9Jyfoh|9QoDLXZrd3`SSef^Lr^Zn_l+*"
+    "8qOw)N2oiSN%o=pY@*(uBDArEBa_Q*pu1f|auc7RC;#&w<FWLX!$Tm-!E~Nucu%6QNT5Z;^OejoVJuaFA6#saunq|olHuxxCOf8X*qZ5DwxJrf"
+    "fqcW%ELqnz+rf_M7z&og<NqZYYQFkP`so4{|CviqE>JwjJ}LT2Iw#9j@@P^1G5%UQ^L@#MZOsRcScHj0PUQ1~@19qn*C02H!eS|9xX40y2X`rb"
+    "+X!94^x>O3*`p?wMOb)F97LtBEORO?&?QT#lVKtPvZch7$W9KO{+hQx(ri9ofBhXv48%GLgu~ZgPwzppiW;B_nS63`Qo$)7V>%Dk#_zy_O)`Ic"
+    "MIXC@`39YS+EmObwnOx;Q{8iI->^)>*L2(TJx%pA8=JPP%C2Fno-6yRYHCKS8UdY71KD*oTelQl)v;}14HP^R<_ro9&B54o9mg^p$0zl?3WuXD"
+    "?mOkWHCdw|YJJ^8s&1>;bX<fL6%<3obv#Aa0>xD<**9gGRAtw{(-ut=lvC5jmT$Wn#+pH3HrbX{-SaG64?M+i6da&dwZoeu3df-xN-G`Qoh>|k"
+    "mS(4xvs%ck5>Sm!6+<-*&`vB>rUT!>l0lk>J_*t~z4=I>C|2(ys4eVk=)>oaBaYR496kEjvQy|!+)|-G@uxd2l5*%1`orGCPAgHJk=CoVM*0Kk"
+    "ELyzx*nr&pI7&HU2vvW9w{uJH5*L(Cia7sK7+=zoBh4(`F<_)L%T{y}FF2tcqS=Nnn;LD1SQfOQA7LygI$fnM^QG5sJAkVn20`5)tkSz5o;-Q>"
+    "?j0?yj`ZmdPoBf8{tBf;Ll618?%xQh$=3IS^byQ-%TR4itNKWFGy}%p(1-7%+m<XN>&I?=M=+t&f+Pbxr2z&!RAOv_L2D?6<=9hKQ?ceC%|d3N"
+    "z%=(v$M!5$Cu`m`WMq1}XTh?!Ez9*0=!RH#<iOQ!UqPm9d#%>kLM6SLpAOlj&?0Pctiw*Zt=}o69w4EAN+++aD7K;9{hhniohsd*s2d!q%rL#~"
+    "kE`x-o1UYJ<>{S-g58H&xdl&2X2I^Sb!8Iwc6zTs*9`;@73+1dY=P!%*QHwo-N}oPX+5VI21U=Wv=qanIsLveoc{)mPC`MzPI@kqypSl9(0yFN"
+    "qMN|>ZJ(%X8&3_4_lhx9&8fyt4KfrIweEc!vQnAE@ZL;cQ7R*;vXSBIVo?_4aA-6wvJw;cF7Ch}N)5i$BwFzw&syM$?#Zv-zhlwKyzQ1ZH=X4h"
+    "Uf!N6#s}ulJ6mlGOa~W5Q7>-3l+vV4dXB4DJQBV=-FsWyh)8x{s7y&f;|lMrFz*lIxcLX^v_~|csTcR)HBAB8Kf<)9k>Hf7k?3MX>O){e99I<>"
+    "k-&%qMkFwzKNCi@x690d7*Q|Tj{Adch-1q@u#Hl|HtKz08+8S?+4qQT6}H*m|7R7p*>@JKfo=A8aq7S}`#Mpr!ZrsrSHU)ibZ7(H9MYXDu#K&4"
+    "gKZk8p@)KPS}nF=o4tp9KiFpPv3Y3NX662Rex@i}vaFZ_wyFCF21-#B!>s#AaZFRUbmzfg8(ZB6wy||bR>|a=%Cc-*I<~M5tJs&dz;{(w(OgZn"
+    "G|Mv`2V)p)1n;JrzNxEViCG{Gu!RC-=(;})Y_qjX_l9j+&KCl<>A*IJi1oX$jq)YIHuY6~^5C$ITEjNnY&{&dQMbT0{`Ye6{b8_8<x-;P>tGvo"
+    "IM_yA58E8zth6o2uzI1PV4E)LFeq%pn;H(bq3+XM0)wcej?<OK)W5S-C4@&?UHGi2THWAw==D2LwYqk*duPr*m&J5F=N#<#wv7~|Vh!u6uWLF|"
+    "0&E4cg<xtLAOZcrv%J1jac<nXS{`*(QI$stw3Jclg2X7t5h4x&pu$vwV?V87m$Ti!y#G6M-)u+&z*B}+oU_9ILwqaxj0-TkXY(v6Q`)?|Qr5YS"
+    "NII*5BmNNWNSXYno8;0yUc9!J)I2!a;+#jPo^EV(&dUp&l7YI}G4+ASwm>n?;yYYOWh#*+3uV={v^&|`6rXYXXb-mR-E2J}>s?C9LMkq>lrLlW"
+    "Q-q#GlV0%|*kV}y><s@%P!HlQa~0+lDnf-;Yq?bGgEOt|WZE8>X+HR`m&FBhlWo#)d}hv`#X&*>oZ#PU1lm_ZqLZqaJFv7-l*}bq-;1PLkQML7"
+    "pu8LMZr-2AKs<`LTk;hXn^ZpH6vqS{Shn~zKRds*V8_1`eYojm4imMQwRSPf+8dDBw`DBl7hy_}M%KZVMbXyiX$(TcwmmG{%6@F8Nk(;aDUHf`"
+    "$VCL7%A0w22IO6vs?L7A$LnHW8#}M&zs)(h+k6M>$^)>TW+CyQ9~0wN3Q%5*xlp0lcCnNS>M`Hqd&l-yHGNOMwLNC}Yhs~plFsTE!r!5Lw7QFJ"
+    "O&*x-C!EHLx}$3M=j_)$bI_0s_N%IT4VYB#@Vskj?TA-ZPGrNgzy?9S5}2+Zpu1*|Vvl8OtjX_X2i|n5Sa;)9&&ncMkUe5aB7|#^ORv%leT<|c"
+    "A=|NEdfWi2qg#2V^jXT{qZ#fM;rjAbmK3ZVs#WnvnIPTV$z$F5GUG!+FG=-E8lKkqQl;muGCn^V%|T$5i#pfsXeEztl~T6K)XL0&c9vC|t{;AI"
+    "%P?Z$Z1ixi8-cU(bw>0;e7(N3)pT0YTLUUb=ot^iZqgKvIyw5=U)tBa*1dAg3)bBQTbGd$*c^j=fupoNp>aHEj?eFV<WAiqR_=Oj8CNSO?LR-h"
+    "e);}~KVE&BpB^1b>^O>ZPrr<w+%S&yy6DZx;&`75_K}Y%>Dg5mij}c^wmiRdmLJsbO7wGj;eQ`pxt}hLm+vo+@SZr@S>kx#h+bVGdiQ+T<mhnT"
+    ">hD859u5l==4-l%2i_DoT-_)>YXuC~b(-LmHmN(Y#sr+3(c{=+*(qkXE_900FiMKMVaS~;6WXQqmeMH&Nr2l0d{b$MKa))a8d)t~jf!3X?*xFW"
+    "qokSWZ&ylJzpo9X?raJy_5IqPU_<_dy-vj(dnJ5aRx6?P3(peUD!M8o;<3U`US<fafTCu<3Ff{d{_g_rvPl&!6BG|>>~4(QmQ6=B4a?MTkA!{u"
+    "j@;e`wRS_fb?R}Bow4O%du*tndfCX*#+Gg%3(KC15c)I1$HQR6TLZF{fdjIumwSkS>|L1ea0e)jEkV>kCb31{T#>0oWNP`-W@@Q4seHhrvq{|u"
+    "*=31qPc&p}tc5O4Fk96My1%w|n0Ko?Opry_#)q>NdVL95N)5zpi?!oUpo!5Qq2;X3u-1obZY7`T)ad{h_doFFm>=0Z>i7w~096a<FiG`I(}UmA"
+    "S$z^G(6!OB)z=MP_mn;?JtkBBwz@{Hz<txDv*Z9hYXL(?P#F-niI-2MG{ey36>gvP&>p9*-DIhU3u3=4(z|1<ObrUw5+6)9UHA1`t#AAkmo|z^"
+    "8^xuK;?hQOX`{HbQC!+6E^QQ-Hi}Cd#ifk`c@oHzK%T^<jpEWqacSdU_R_{L=$w#m3!U(dPyGNn+m0s5Ai)+iXfuR<%Zc!LXM_9cJ92>eq75&<"
+    "DBryJ>BlpAVqXvp^={mx7n0CO7G=l68hI=Xdk<!quQ@>kGY)4YyxgxNDeGSZ3Mf!OfdUE?P@sSU1r#WtKmi2`C{RFw0tysRpnw7e6eyrT0R;;9"
+    "7exUxJZzqn32k6Q&Xy+H+hGOUo!ps6<60;8)wE_p2@pzvPy+s>O2EdvYAiZS`!MP=aDL5UL>=DDQhaNMZP+A3Q(fL)>kX`5w==rE{eLOMTSE"
+)
+
+
 def historical_transport() -> dict:
     payload = "".join(HISTORICAL_TRANSPORT_B85).encode("ascii")
     return json.loads(zlib.decompress(base64.b85decode(payload)).decode("utf-8"))
 
 
-def check_rows() -> list[dict]:
+def historical_api() -> dict:
+    payload = "".join(HISTORICAL_API_B85).encode("ascii")
+    return json.loads(zlib.decompress(base64.b85decode(payload)).decode("utf-8"))
+
+
+def check_rows(run: int = 1, job: int = 2) -> list[dict]:
     return [{
         "name": release.CI_CONTEXT,
         "state": "SUCCESS",
         "bucket": "pass",
-        "link": "https://github.com/owner/repo/actions/runs/1/job/2",
+        "link": f"https://github.com/owner/repo/actions/runs/{run}/job/{job}",
         "workflow": "CI",
     }]
+
+
+def ci_evidence_responses(repository: str, head: str, *, run: int, job: int,
+                          candidate: bool = False,
+                          candidate_step: bool | None = None) -> dict[str, dict]:
+    """Build the exact Actions and check-run records consumed by _ci_evidence."""
+    if candidate_step is None:
+        candidate_step = candidate
+    common = {"head_sha": head, "status": "completed", "conclusion": "success"}
+    steps = [{
+        "name": "Verify revision and check committed diff",
+        "conclusion": "success",
+    }]
+    if candidate_step:
+        steps.append({
+            "name": "Validate exact release candidate",
+            "conclusion": "success",
+        })
+    return {
+        f"/repos/{repository}/actions/runs/{run}": {
+            "id": run, "run_attempt": 1, "event": "pull_request",
+            "path": ".github/workflows/ci.yml", **common,
+        },
+        f"/repos/{repository}/actions/jobs/{job}": {
+            "id": job, "run_id": run, "run_attempt": 1,
+            "name": release.CI_CONTEXT, "steps": steps, **common,
+        },
+        f"/repos/{repository}/check-runs/{job}": {
+            "id": job, "name": release.CI_CONTEXT,
+            "app": {"slug": "github-actions"}, **common,
+        },
+    }
 
 
 def serialize_record(version: str, record: dict[str, str]) -> str:
@@ -149,14 +278,16 @@ def serialize_record(version: str, record: dict[str, str]) -> str:
 
 
 def record_body(version: str = "v2", *, bridge: str = "2" * 40,
-                base: str = "1" * 40) -> str:
+                base: str = "1" * 40, operation_run_id: int = 1,
+                check_run_id: int = 155371683042, source_run: int = 1,
+                source_job: int = 2) -> str:
     prepared = release.PreparedRevision(
         "a" * 40, "b" * 40, "c" * 40, "d" * 40,
         bridge, "e" * 40, base, "f" * 40, None,
         release.LEGACY_INVENTORY, release.LEGACY_INVENTORY,
     )
     run = {
-        "id": 1,
+        "id": operation_run_id,
         "run_attempt": 1,
         "actor": {"id": release.OWNER_ID},
         "triggering_actor": {"id": release.OWNER_ID},
@@ -167,9 +298,11 @@ def record_body(version: str = "v2", *, bridge: str = "2" * 40,
     }
     with patch.dict(os.environ, {"OPERATION": "publish", "RELEASE_APP_ID": "19"}):
         body = release.release_record_body(
-            prepared, release.Version.parse("1.2.0"), 83, 155371683042,
+            prepared, release.Version.parse("1.2.0"), 83, check_run_id,
             "v1.1.2", release.COMPATIBILITY_DISPOSITION, 82,
-            [check_rows()[0]["link"]], check_rows(), check_rows(),
+            [check_rows(source_run, source_job)[0]["link"]],
+            check_rows(source_run, source_job),
+            check_rows(source_run, source_job),
             [release.CI_CONTEXT], run, "issuecomment-1:abc",
         )
     if version == "v2":
@@ -223,27 +356,99 @@ class CommentsAPI:
         return list(self.comments)
 
 
-class HistoricalGitHub:
-    """Replay immutable PR transport while leaving external evidence to callers."""
+class APIGitHub:
+    """Serve exactly the API records a focused production test consumes."""
 
-    def __init__(self, payload: dict, git_repo):
-        self.repository = REPOSITORY
+    def __init__(self, responses: dict[str, dict], repository: str = "owner/repo"):
+        self.repository = repository
+        self.responses = responses
+
+    def api(self, path, **kwargs):
+        if path not in self.responses:
+            raise AssertionError((path, kwargs))
+        return self.responses[path]
+
+
+class HistoricalAttestationRunner:
+    """Return native verification evidence for the unchanged v1.1.2 release."""
+
+    def run(self, command, *, cwd=None, env=None, input_data=None,
+            check=True, timeout=None):
+        if command[:3] != ["gh", "release", "verify"] or command[3] != "v1.1.2":
+            raise AssertionError(command)
+        return subprocess.CompletedProcess(
+            command, 0,
+            _native_attestation_evidence(
+                V112_TARGET, repository=REPOSITORY, release_id=488328006,
+                tag="v1.1.2",
+            ),
+            "",
+        )
+
+
+class HistoricalGitHub(release.GitHub):
+    """Replay immutable historical PR, CI, release and attestation evidence."""
+
+    def __init__(self, payload: dict, git_repo, api_payload: dict | None = None):
+        super().__init__(REPOSITORY, runner=HistoricalAttestationRunner())
         self.git = git_repo
-        self.prs = {item["number"]: item for item in payload["pull_requests"]}
+        self.prs = {}
+        for item in payload["pull_requests"]:
+            pr = dict(item)
+            if pr.get("labels") and isinstance(pr["labels"][0], str):
+                pr["labels"] = [{"name": name} for name in pr["labels"]]
+            self.prs[pr["number"]] = pr
         self.comments = {item["id"]: item for item in payload["comments"]}
         self.releases = {item["id"]: item for item in payload["releases"]}
+        self.api_payload = api_payload or {}
+        for key in ("release_v111", "release_v112"):
+            item = self.api_payload.get(key)
+            if item:
+                self.releases[item["id"]] = item
+        self.runs = {
+            value["id"]: value for key, value in self.api_payload.items()
+            if key.endswith("_run")
+        }
+        self.jobs = {
+            value["id"]: value for key, value in self.api_payload.items()
+            if key.endswith("_job")
+        }
+        self.checks = {
+            value["id"]: value for key, value in self.api_payload.items()
+            if key.endswith("_check")
+        }
 
     def api(self, path, **kwargs):
         key = path.removeprefix(f"/repos/{self.repository}/")
+        if key == "branches/main":
+            return {"commit": {"sha": ISSUE_84_MERGE}}
         if key.startswith("commits/") and key.endswith("/pulls"):
             sha = key.split("/")[1]
             return [pr for pr in self.prs.values() if pr["merge_commit_sha"] == sha]
+        if key.startswith("commits/") and "/check-runs?" in key:
+            sha = key.split("/")[1]
+            rows = [item for item in self.checks.values()
+                    if item.get("head_sha") == sha]
+            return {"total_count": len(rows), "check_runs": rows}
         if key.startswith("pulls/"):
             return self.prs[int(key.split("/")[1])]
         if key.startswith("issues/comments/"):
             return self.comments[int(key.split("/")[2])]
+        if key.startswith("releases/tags/"):
+            tag = key.split("/")[2]
+            matches = [item for item in self.releases.values()
+                       if item.get("tag_name") == tag]
+            if len(matches) != 1:
+                raise AssertionError((path, tag))
+            return matches[0]
         if key.startswith("releases/"):
             return self.releases[int(key.split("/")[1])]
+        if key.startswith("actions/runs/"):
+            return self.runs[int(key.split("/")[2])]
+        if key.startswith("actions/jobs/"):
+            return self.jobs[int(key.split("/")[2])]
+        if key.startswith("check-runs/"):
+            return self.checks[int(key.split("/")[1])]
         raise AssertionError((path, kwargs))
 
     def resolve_tag(self, tag: str) -> str:
@@ -266,6 +471,19 @@ class CompatibilityReferenceTests(unittest.TestCase):
         self.controller.github = self.hub
         self.git = self.hub.git
         self.legacy = self.make_legacy(self.hub.source)
+        self.production_historical = {
+            key: dict(value)
+            for key, value in release.HISTORICAL_COMPATIBILITY_EVIDENCE.items()
+        }
+        historical = patch.dict(release.HISTORICAL_COMPATIBILITY_EVIDENCE, {
+            "historical:BASELINE": {
+                "revision": self.legacy,
+                "inventory": release.LEGACY_INVENTORY,
+                "hosts": SUPPORTED_HOSTS,
+            },
+        })
+        historical.start()
+        self.addCleanup(historical.stop)
         self.baseline = self.restore_current(self.legacy, self.hub.source)
         self.add_observation(
             9001, self.baseline, self.legacy, "historical:BASELINE",
@@ -382,7 +600,7 @@ class CompatibilityReferenceTests(unittest.TestCase):
     def test_reference_observation_must_be_authenticated_unedited_and_prior(self):
         valid = self.add_observation(
             9102, self.proposed, self.baseline, "issuecomment-9001",
-            pass_hosts=SUPPORTED_HOSTS,
+            pass_hosts={"Codex"}, inherited_hosts={"ChatGPT Workspace"},
         )
         source = self.source(
             self.proposed, "issuecomment-9102",
@@ -390,17 +608,114 @@ class CompatibilityReferenceTests(unittest.TestCase):
             compatibility="focused-pass:issuecomment-9102",
             affected_hosts=["Codex"],
         )
-        changes = (
-            {"user": {"id": 1}},
-            {"updated_at": "2026-01-02T00:00:00Z"},
-            {"issue_url": f"https://api.github.com/repos/{self.hub.repository}/issues/1"},
-            {"created_at": "2026-01-04T00:00:00Z",
-             "updated_at": "2026-01-04T00:00:00Z"},
+        self.assertEqual(
+            self.controller._compatibility(source, self.proposed),
+            "focused-pass:issuecomment-9102",
         )
-        for change in changes:
+        changes = (
+            ({"user": {"id": 1}}, "not authenticated or was edited"),
+            ({"updated_at": "2026-01-02T00:00:00Z"}, "not authenticated or was edited"),
+            ({"issue_url": f"https://api.github.com/repos/{self.hub.repository}/issues/1"},
+             "not authenticated or was edited"),
+            ({"created_at": "2026-01-04T00:00:00Z",
+              "updated_at": "2026-01-04T00:00:00Z"}, "postdates acceptance"),
+        )
+        for change, message in changes:
             with self.subTest(change=change), patch.dict(valid, change):
-                with self.assertRaises(release.ReleaseError):
+                with self.assertRaisesRegex(release.ReleaseError, message):
                     self.controller._compatibility(source, self.proposed)
+        with patch.dict(valid, {
+                "created_at": "2026-01-03T00:00:00Z",
+                "updated_at": "2026-01-03T00:00:00Z"}):
+            equal_source = dict(source, acceptance="issuecomment-1:" + "0" * 64)
+            with self.assertRaisesRegex(
+                    release.ReleaseError, "does not precede acceptance"):
+                self.controller._compatibility(equal_source, self.proposed)
+
+        original = valid["body"]
+        host_mutations = (
+            ("\n".join(line for line in original.splitlines()
+                        if not line.startswith("Codex:")), "lacks a host disposition"),
+            ("\n".join(line for line in original.splitlines()
+                        if not line.startswith("ChatGPT Workspace:")), "lacks a host disposition"),
+            (original.rsplit("\n", 1)[0], "lacks a host disposition"),
+            (original.replace("Codex: PASS", "Codex: PASSED"), "lacks a host disposition"),
+            (original.replace("Codex: PASS", "Codex: PASS extra"), "lacks a host disposition"),
+        )
+        for body, message in host_mutations:
+            with self.subTest(mutation=body[-80:]):
+                valid["body"] = body
+                with self.assertRaisesRegex(release.ReleaseError, message):
+                    self.controller._compatibility(source, self.proposed)
+        valid["body"] = original
+
+    def test_focused_requalification_requires_matching_acceptance_baseline(self):
+        self.add_observation(
+            9002, self.baseline, self.legacy, "historical:BASELINE",
+            pass_hosts=SUPPORTED_HOSTS,
+        )
+        valid = self.add_observation(
+            9110, self.proposed, self.baseline, "issuecomment-9002",
+            pass_hosts={"Codex"}, inherited_hosts={"ChatGPT Workspace"},
+        )
+        source = self.source(
+            self.proposed, "issuecomment-9110",
+            self.baseline, "issuecomment-9001",
+            compatibility="focused-pass:issuecomment-9110",
+            affected_hosts=["Codex"],
+        )
+        self.assertIn("Baseline evidence: issuecomment-9002", valid["body"])
+        self.assertNotEqual(
+            "issuecomment-9002", source["compatibility_baseline_evidence"],
+        )
+        with self.assertRaisesRegex(
+                release.ReleaseError, "baseline does not match acceptance"):
+            self.controller._compatibility(source, self.proposed)
+
+    def test_historical_compatibility_mapping_rejects_unknown_revision_and_inventory(self):
+        production = self.production_historical["historical:BASELINE"]
+        self.assertEqual(production["revision"], release.BASELINE)
+        self.assertEqual(production["inventory"], release.LEGACY_INVENTORY)
+        self.assertEqual(production["hosts"], SUPPORTED_HOSTS)
+        with self.assertRaisesRegex(release.ReleaseError, "Unknown historical"):
+            self.controller._qualified_reference(
+                self.legacy, "historical:UNKNOWN", release.LEGACY_INVENTORY,
+                None, None, allow_historical=True,
+            )
+        with patch.dict(release.HISTORICAL_COMPATIBILITY_EVIDENCE, {
+                "historical:BASELINE": {
+                    **release.HISTORICAL_COMPATIBILITY_EVIDENCE["historical:BASELINE"],
+                    "revision": "0" * 40,
+                },
+        }):
+            with self.assertRaisesRegex(release.ReleaseError, "does not bind the reference"):
+                self.controller._qualified_reference(
+                    self.legacy, "historical:BASELINE", release.LEGACY_INVENTORY,
+                    None, None, allow_historical=True,
+                )
+        with self.assertRaisesRegex(release.ReleaseError, "wrong inventory"):
+            self.controller._qualified_reference(
+                self.legacy, "historical:BASELINE", release.CURRENT_INVENTORY,
+                None, None, allow_historical=True,
+            )
+        with patch.dict(release.HISTORICAL_COMPATIBILITY_EVIDENCE, {
+                "historical:BASELINE": {
+                    "revision": self.legacy,
+                    "inventory": release.CURRENT_INVENTORY,
+                    "hosts": SUPPORTED_HOSTS,
+                },
+        }):
+            with self.assertRaisesRegex(release.ReleaseError, "wrong inventory"):
+                self.controller._qualified_reference(
+                    self.legacy, "historical:BASELINE", release.LEGACY_INVENTORY,
+                    None, None, allow_historical=True,
+                )
+        qualified = self.controller._qualified_reference(
+            self.legacy, "historical:BASELINE", release.LEGACY_INVENTORY,
+            None, None, allow_historical=True,
+        )
+        self.assertEqual(qualified["coverage"], SUPPORTED_HOSTS)
+        self.assertEqual(qualified["baseline"], self.legacy)
 
     def test_reference_rejects_unqualified_substituted_and_incomplete_observations(self):
         source = self.source(
@@ -434,11 +749,16 @@ class CompatibilityReferenceTests(unittest.TestCase):
 
         incomplete = self.add_observation(
             9105, self.proposed, self.baseline, "issuecomment-9001",
-            pass_hosts=SUPPORTED_HOSTS,
+            pass_hosts={"Codex"}, inherited_hosts={"ChatGPT Workspace"},
         )
-        for line in ("Codex: PASS", "Threat model: " + self.git.blob_sha(
-                self.proposed, "docs/THREAT_MODEL.md")):
-            incomplete["body"] = original.replace(line + "\n", "")
+        complete = incomplete["body"]
+        threat_line = "Threat model: " + self.git.blob_sha(
+            self.proposed, "docs/THREAT_MODEL.md",
+        )
+        for line in ("Codex: PASS", threat_line):
+            incomplete["body"] = "\n".join(
+                item for item in complete.splitlines() if item != line
+            )
             source["compatibility_reference_evidence"] = "issuecomment-9105"
             source["compatibility"] = "focused-pass:issuecomment-9105"
             with self.subTest(missing=line), self.assertRaises(release.ReleaseError):
@@ -964,24 +1284,207 @@ class AcceptanceLifecycleTests(unittest.TestCase):
         self.assertEqual(after, before)
 
     def test_protocol_one_equal_timestamp_semantics_are_preserved(self):
+        process = self.git.show(self.base, "docs/PROCESS.md").decode("utf-8")
+        legacy_process = process.replace(
+            f"Skill inventory contract: {release.CURRENT_INVENTORY}",
+            f"Skill inventory contract: {release.LEGACY_INVENTORY}",
+        )
+        remove = release.package_paths(release.CURRENT_INVENTORY) - release.package_paths(
+            release.LEGACY_INVENTORY
+        )
+        legacy_base = rewrite_commit(
+            self.git, self.base, remove=remove,
+            files={"docs/PROCESS.md": legacy_process},
+            message="Historical three-Skill base",
+        )
+        legacy_tree = self.git.write_tree(
+            legacy_base, {"feature.txt": b"reviewed\n"},
+        )
+        legacy_head = self.git.commit_tree(
+            legacy_tree, [legacy_base], "Historical reviewed head",
+        )
+        legacy_merged = self.git.commit_tree(
+            legacy_tree, [legacy_base, legacy_head], "Historical integration",
+        )
         evidence = {
             "verdict": "READY",
-            "base": self.base,
-            "head": self.head,
-            "tree": self.tree,
+            "base": legacy_base,
+            "head": legacy_head,
+            "tree": legacy_tree,
             "independent_review": "accepted",
             "orchestrator_inspection": "accepted",
             "required_ci": "passed",
             "checks": [{"name": release.CI_CONTEXT}],
             "compatibility": "reuse",
         }
+        pr = {**self.pr, "merge_commit_sha": legacy_merged}
         comment = self.comment(1070, "acceptance", evidence, self.merged_at)
         api = CommentsAPI("owner/repo", [comment])
         selected = release._accepted_review(
-            self.git, api, self.pr, self.base, self.head, self.tree,
+            self.git, api, pr, legacy_base, legacy_head, legacy_tree,
         )
         self.assertEqual(selected["acceptance_protocol"], 1)
         self.assertEqual(selected["acceptance_created_at"], self.merged_at)
+
+    def test_lifecycle_blockers_are_scoped_to_the_current_integration(self):
+        other = {"base": "4" * 40, "head": "5" * 40, "tree": "6" * 40}
+        previous_acceptance = self.comment(
+            1080, "acceptance", self.acceptance(**other),
+            self.merged_at,
+        )
+        previous_id = release._record_identity(previous_acceptance)
+        previous_revocation = self.comment(
+            1081, "revocation", {**other, "acceptance": previous_id},
+            "2026-01-03T00:00:00Z",
+        )
+        previous_hold = self.comment(
+            1082, "hold", other, "2025-12-31T00:00:00Z",
+        )
+        previous_hold_id = release._record_identity(previous_hold)
+        current = self.comment(
+            1083, "acceptance", self.acceptance(), "2026-01-01T12:00:00Z",
+        )
+        self.assertEqual(
+            self.verify_v2([
+                previous_acceptance, previous_revocation, previous_hold, current,
+            ])["acceptance"],
+            release._record_identity(current),
+        )
+
+        cross_acceptance = self.comment(
+            1084, "acceptance", self.acceptance(resolves=[previous_hold_id]),
+            "2026-01-01T13:00:00Z",
+        )
+        with self.assertRaisesRegex(release.ReleaseError, "another integration"):
+            self.verify_v2([previous_hold, cross_acceptance])
+
+        cross_revocation = self.comment(
+            1085, "revocation", {
+                "base": self.base, "head": self.head, "tree": self.tree,
+                "acceptance": previous_id,
+            }, "2026-01-01T14:00:00Z",
+        )
+        with self.assertRaisesRegex(release.ReleaseError, "another integration"):
+            self.verify_v2([previous_acceptance, current, cross_revocation])
+
+        cross_release = self.comment(
+            1086, "hold_release", {
+                "base": self.base, "head": self.head, "tree": self.tree,
+                "hold": previous_hold_id,
+            }, "2026-01-03T01:00:00Z",
+        )
+        with self.assertRaisesRegex(release.ReleaseError, "another integration"):
+            self.verify_v2([previous_hold, current, cross_release])
+
+    def test_supersession_history_must_remain_linear(self):
+        first = self.comment(
+            1090, "acceptance", self.acceptance(), "2026-01-01T00:00:00Z",
+        )
+        first_id = release._record_identity(first)
+        second = self.comment(
+            1091, "acceptance", self.acceptance(supersedes=[first_id]),
+            "2026-01-01T01:00:00Z",
+        )
+        branch = self.comment(
+            1092, "acceptance", self.acceptance(supersedes=[first_id]),
+            "2026-01-01T02:00:00Z",
+        )
+        with self.assertRaisesRegex(release.ReleaseError, "branched or invalid"):
+            self.verify_v2([first, second, branch])
+
+        second_id = release._record_identity(second)
+        third = self.comment(
+            1093, "acceptance", self.acceptance(supersedes=[second_id]),
+            "2026-01-01T03:00:00Z",
+        )
+        third_id = release._record_identity(third)
+        self.assertEqual(
+            self.verify_v2([first, second, third])["acceptance"], third_id,
+        )
+
+        merged = self.comment(
+            1094, "acceptance",
+            self.acceptance(supersedes=[second_id, third_id]),
+            "2026-01-01T04:00:00Z",
+        )
+        with self.assertRaisesRegex(release.ReleaseError, "branched or invalid"):
+            self.verify_v2([first, second, third, merged])
+
+        duplicate = self.comment(
+            1095, "acceptance", self.acceptance(supersedes=[first_id, first_id]),
+            "2026-01-01T05:00:00Z",
+        )
+        with self.assertRaisesRegex(release.ReleaseError, "branched or invalid"):
+            self.verify_v2([first, duplicate])
+
+    def test_protocol_selection_follows_immutable_inventory_contract(self):
+        self.assertEqual(
+            release.declared_inventory(self.git, self.head),
+            release.CURRENT_INVENTORY,
+        )
+        legacy_evidence = {
+            "verdict": "READY", "base": self.base, "head": self.head,
+            "tree": self.tree, "independent_review": "accepted",
+            "orchestrator_inspection": "accepted", "required_ci": "passed",
+            "checks": check_rows(), "compatibility": "reuse",
+        }
+        legacy_comment = self.comment(
+            1096, "acceptance", legacy_evidence, "2026-01-01T00:00:00Z",
+        )
+        with self.assertRaisesRegex(release.ReleaseError,
+                                    "Acceptance protocol is missing or unsupported"):
+            release._accepted_review(
+                self.git, CommentsAPI("owner/repo", [legacy_comment]), self.pr,
+                self.base, self.head, self.tree,
+            )
+
+        current_comment = self.comment(
+            1097, "acceptance", self.acceptance(checks=check_rows()),
+            "2026-01-01T00:00:00Z",
+        )
+        responses = {
+            "/repos/owner/repo/issues/1/comments?per_page=100&page=1": [
+                current_comment,
+            ],
+            **ci_evidence_responses("owner/repo", self.head, run=1, job=2),
+        }
+        api = APIGitHub(responses)
+        pr = {**self.pr, "user": {"login": "contributor"}}
+        with patch.dict(os.environ, {"RELEASE_APP_SLUG": "fixture"}), \
+                patch("native_skill_release._source_pr",
+                      return_value=(pr, self.base, self.head)):
+            selected = release._verify_source_eligibility(
+                self.git, api, self.merged, self.merged, [release.CI_CONTEXT],
+            )
+        self.assertEqual(
+            selected[0]["acceptance"], release._record_identity(current_comment),
+        )
+        self.assertEqual(selected[0]["acceptance_protocol"], 2)
+        self.assertEqual(selected[0]["inventory"], release.CURRENT_INVENTORY)
+
+        def accepted(**changes):
+            return {
+                "acceptance": "issuecomment-2:abc",
+                **self.acceptance(checks=check_rows(), **changes),
+            }
+
+        for changes, message in (
+            ({"inventory": release.LEGACY_INVENTORY},
+             "Accepted inventory does not match the selected source"),
+            ({"acceptance_protocol": 1},
+             "Accepted integration does not use the required acceptance protocol"),
+        ):
+            with self.subTest(changes=changes), \
+                    patch.dict(os.environ, {"RELEASE_APP_SLUG": "fixture"}), \
+                    patch("native_skill_release._source_pr",
+                          return_value=(pr, self.base, self.head)), \
+                    patch("native_skill_release._accepted_review",
+                          return_value=accepted(**changes)):
+                with self.assertRaisesRegex(release.ReleaseError, message):
+                    release._verify_source_eligibility(
+                        self.git, api, self.merged, self.merged,
+                        [release.CI_CONTEXT],
+                    )
 
 
 class ReleaseRecordTransitionTests(unittest.TestCase):
@@ -1050,37 +1553,142 @@ class ReleaseRecordTransitionTests(unittest.TestCase):
     def test_preparation_marker_selects_candidate_validation_not_catalog_promotion(self):
         base = "1" * 40
         bridge = "2" * 40
-        for version in ("v1", "v2"):
-            body = (
-                'Catalog qualification: {"misleading":"promotion marker"}\n\n'
-                + record_body(version, bridge=bridge, base=base)
-            )
+        source_base = "0" * 40
+        source_head = "5" * 40
+        misleading = 'Catalog qualification: {"misleading":"promotion marker"}\n\n'
+        substantive = {
+            "number": 82,
+            "user": {"login": "contributor"},
+            "merged_by": {"id": release.OWNER_ID},
+            "body": "Reviewed substantive source integration",
+        }
+        acceptance = {
+            "acceptance": "issuecomment-2:abc",
+            "checks": check_rows(13, 4),
+            "compatibility": "reuse",
+            "compatibility_reference": base,
+            "compatibility_reference_evidence": "historical:BASELINE",
+            "compatibility_baseline": base,
+            "compatibility_baseline_evidence": "historical:BASELINE",
+            "affected_hosts": [],
+            "inventory": release.LEGACY_INVENTORY,
+            "threat_model_blob": None,
+            "acceptance_protocol": 1,
+            "acceptance_created_at": "2026-01-01T00:00:00Z",
+        }
+
+        def exercise(version, body, record, *, candidate_step=True,
+                     expected=None):
             pr = {
                 "number": 83,
                 "user": {"login": "fixture[bot]"},
                 "merged_by": {"id": 41898282},
                 "body": body,
             }
+            operation_run = record["operation_run_id"]
+            preparation_check = int(record["preparation_check_run"])
+            responses = {
+                f"/repos/owner/repo/check-runs/{preparation_check}": {
+                    "id": preparation_check, "name": release.CHECK_NAME,
+                    "head_sha": record["candidate_sha"], "app": {"id": 19},
+                    "status": "completed", "conclusion": "success",
+                    "details_url": release._run_url("owner/repo", operation_run),
+                    "external_id": (
+                        f"release-preparation:{operation_run}:"
+                        f"{record['version']}:{record['bridge_sha']}"
+                    ),
+                },
+                f"/repos/owner/repo/actions/runs/{operation_run}": {
+                    "id": int(operation_run), "run_attempt": 1,
+                    "actor": {"id": release.OWNER_ID},
+                    "triggering_actor": {"id": release.OWNER_ID},
+                    "event": "workflow_dispatch", "head_branch": "main",
+                    "path": ".github/workflows/native-skill-release-controller.yml",
+                    "head_sha": record["operation_workflow_sha"],
+                    "status": "completed", "conclusion": "success",
+                },
+                **ci_evidence_responses(
+                    "owner/repo", bridge, run=11, job=2,
+                    candidate=True, candidate_step=candidate_step,
+                ),
+                **ci_evidence_responses(
+                    "owner/repo", source_head, run=13, job=4,
+                ),
+            }
             git = Mock()
             git.first_parent_contains.return_value = True
             git.run.return_value = release._seal(body)
-            with self.subTest(version=version), \
-                    patch.dict(os.environ, {
+            git.tree.return_value = "9" * 40
+            with patch.dict(os.environ, {
                         "RELEASE_APP_SLUG": "fixture", "RELEASE_APP_ID": "19"}), \
                     patch("native_skill_release.declared_inventory",
                           return_value=release.LEGACY_INVENTORY), \
                     patch("native_skill_release.validate_inventory"), \
                     patch("native_skill_release._source_pr",
-                          return_value=(pr, base, bridge)), \
+                          side_effect=[
+                              (pr, base, bridge),
+                              (substantive, source_base, source_head),
+                          ]), \
                     patch("native_skill_release.validate_prepared_lineage"), \
-                    patch("native_skill_release._app_check",
-                          side_effect=release.ReleaseError("candidate validation reached")), \
+                    patch("native_skill_release._accepted_review",
+                          return_value=acceptance), \
                     patch("native_skill_release.catalog_with_release") as catalog:
-                with self.assertRaisesRegex(release.ReleaseError, "candidate validation"):
-                    release._verify_source_eligibility(
-                        git, Mock(), "a" * 40, "a" * 40, [release.CI_CONTEXT],
+                if expected:
+                    with self.assertRaisesRegex(release.ReleaseError, expected):
+                        release._verify_source_eligibility(
+                            git, APIGitHub(responses), "a" * 40, "a" * 40,
+                            [release.CI_CONTEXT],
+                        )
+                else:
+                    source, checks = release._verify_source_eligibility(
+                        git, APIGitHub(responses), "a" * 40, "a" * 40,
+                        [release.CI_CONTEXT],
                     )
+                    self.assertEqual(source["acceptance"], "issuecomment-2:abc")
+                    self.assertEqual(source["inventory"], release.LEGACY_INVENTORY)
+                    self.assertEqual(source["acceptance_protocol"], 1)
+                    self.assertEqual(checks, check_rows(11, 2))
                 catalog.assert_not_called()
+
+        records = {}
+        for version in ("v1", "v2"):
+            body = record_body(
+                version, bridge=bridge, base=base,
+                operation_run_id=10, source_run=11,
+            )
+            with patch.dict(os.environ, {"RELEASE_APP_ID": "19"}):
+                records[version] = release.parse_release_record(body)
+            with self.subTest(version=version, case="candidate-validated"):
+                exercise(version, misleading + body, records[version])
+            with self.subTest(version=version, case="missing-candidate-step"):
+                exercise(
+                    version, misleading + body, records[version],
+                    candidate_step=False,
+                    expected="Required integration or candidate validation step did not pass",
+                )
+
+        v2 = record_body(
+            "v2", bridge=bridge, base=base,
+            operation_run_id=10, source_run=11,
+        )
+        start_v2, end_v2 = release.RECORD_MARKERS["v2"]
+        start_v1, end_v1 = release.RECORD_MARKERS["v1"]
+        malformed = {
+            "mixed-version": v2.replace(end_v2, end_v1),
+            "duplicate-end": v2.replace(end_v2, end_v2 + "\n" + end_v2),
+            "duplicate-start": v2.replace(start_v2, start_v2 + "\n" + start_v2),
+            "unsupported": v2.replace(start_v2, start_v2.replace("-v2", "-v3"))
+                             .replace(end_v2, end_v2.replace("-v2", "-v3")),
+            "decorated": v2.replace(start_v2, start_v2 + " extra"),
+            "untagged-mixed": v2.replace(start_v2, start_v1),
+            "missing-end": v2.replace(end_v2, ""),
+        }
+        for name, body in malformed.items():
+            with self.subTest(case=name):
+                exercise(
+                    "v2", misleading + body, records["v2"],
+                    expected="preparation record markers",
+                )
 
     def test_mixed_three_skill_source_uses_five_skill_base_bridge(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -1125,8 +1733,9 @@ class ReleaseRecordTransitionTests(unittest.TestCase):
                 fixture.git.run(
                     "diff", "--name-only", base, prepared.bridge_sha,
                 ).splitlines(),
-                sorted(release.metadata_paths(release.CURRENT_INVENTORY)),
+                [],
             )
+            self.assertEqual(fixture.git.tree(prepared.bridge_sha), fixture.git.tree(base))
             release.validate_inventory(
                 fixture.git, prepared.candidate_sha, release.LEGACY_INVENTORY,
             )
@@ -1212,7 +1821,84 @@ class ReleaseRecordTransitionTests(unittest.TestCase):
                 fixture.git.run(
                     "diff", "--name-only", new_base, refreshed.bridge_sha,
                 ).splitlines(),
-                sorted(release.metadata_paths(release.CURRENT_INVENTORY)),
+                [],
+            )
+            self.assertEqual(fixture.git.tree(refreshed.bridge_sha), fixture.git.tree(new_base))
+
+
+class LifecycleFixtureTests(unittest.TestCase):
+    def setUp(self):
+        self.fixture = json.loads(
+            (ROOT / "tests/fixtures/readiness_lifecycle.json").read_text()
+        )
+        self.records = {record["id"]: record for record in self.fixture["records"]}
+        self.aliases = {
+            record["alias"]: record for record in self.fixture["records"]
+        }
+        fixture = self
+
+        class LookupGitHub:
+            repository = fixture.fixture["repository"]
+
+            def api(self, path, **kwargs):
+                key = path.removeprefix(f"/repos/{self.repository}/")
+                if key.startswith("issues/comments/"):
+                    return fixture.records[int(key.split("/")[2])]
+                raise AssertionError((path, kwargs))
+
+        self.github = LookupGitHub()
+        self.git = Mock()
+        self.integration = self.fixture["integration"]
+        self.git.blob_sha.return_value = self.integration["threat_model_blob"]
+
+    def test_readiness_lifecycle_fixture_cases(self):
+        pr = self.fixture["pull_request"]
+        for case in self.fixture["cases"]:
+            comments = [self.aliases[alias] for alias in case["record_aliases"]]
+            self.git.run.return_value = "\n".join(case["merge_message_lines"])
+            with self.subTest(case=case["id"]), patch(
+                "native_skill_release.validate_inventory",
+            ):
+                if case["expected"]["valid"]:
+                    result = release._accepted_review_v2(
+                        self.git, self.github, pr,
+                        self.integration["base"], self.integration["head"],
+                        self.integration["tree"], comments,
+                    )
+                    self.assertEqual(result["acceptance_protocol"], 2)
+                    self.assertIn(
+                        result["acceptance"],
+                        {
+                            comment["identity"] for comment in comments
+                            if comment["kind"] == "acceptance"
+                        },
+                    )
+                else:
+                    with self.assertRaisesRegex(
+                        release.ReleaseError,
+                        re.escape(case["expected"]["error"]),
+                    ):
+                        release._accepted_review_v2(
+                            self.git, self.github, pr,
+                            self.integration["base"], self.integration["head"],
+                            self.integration["tree"], comments,
+                        )
+
+    def test_authorization_lookup_records_stay_outside_selected_lifecycle(self):
+        for alias in ("exception_authorization", "integration_authorization"):
+            self.assertIn(alias, self.aliases)
+        for case in self.fixture["cases"]:
+            self.assertNotIn("exception_authorization", case["record_aliases"])
+            self.assertNotIn("integration_authorization", case["record_aliases"])
+
+    def test_owner_account_boundary_rejects_non_owner_merge_actor(self):
+        pr = {**self.fixture["pull_request"], "merged_by": {"id": 1}}
+        with self.assertRaisesRegex(
+            release.ReleaseError, "Missing Owner merge authorization",
+        ):
+            release._accepted_review(
+                self.git, self.github, pr, self.integration["base"],
+                self.integration["head"], self.integration["tree"],
             )
 
 
@@ -1220,7 +1906,10 @@ class HistoricalTransportTests(unittest.TestCase):
     def setUp(self):
         self.git = release.GitRepository(ROOT)
         self.payload = historical_transport()
-        self.github = HistoricalGitHub(self.payload, self.git)
+        self.api_payload = historical_api()
+        self.github = HistoricalGitHub(
+            self.payload, self.git, api_payload=self.api_payload,
+        )
 
     def test_issue_82_acceptance_identity_matches_issue_83_record(self):
         pr = self.github.prs[82]
@@ -1249,7 +1938,14 @@ class HistoricalTransportTests(unittest.TestCase):
         self.assertEqual(expected, f"issuecomment-7849028684:{digest}")
 
     def test_issue_83_preparation_and_v1_1_2_release_remain_verifiable(self):
-        with patch.dict(os.environ, {"RELEASE_APP_ID": "6204972"}):
+        environment = {
+            "RELEASE_APP_ID": "6204972",
+            "RELEASE_APP_SLUG": "development-process-release-dbyon",
+            "OPERATION": "publish",
+            "GITHUB_TOKEN": "historical",
+            "APP_TOKEN": "historical",
+        }
+        with patch.dict(os.environ, environment):
             version, record = release.parse_versioned_release_record(
                 self.github.prs[83]["body"]
             )
@@ -1270,6 +1966,20 @@ class HistoricalTransportTests(unittest.TestCase):
             {**native, "resolved_target_sha": V112_TARGET},
             release_id=488328006, tag="v1.1.2", target_sha=V112_TARGET,
         )
+
+        controller = release.ReleaseController(ROOT, REPOSITORY)
+        controller.github = self.github
+        with patch.dict(os.environ, environment):
+            self.assertTrue(controller._verify_preparation_record(
+                record, 83, 155371683042, [release.CI_CONTEXT],
+                allow_durable_evidence=True,
+            ))
+            published = controller.verify_published(
+                488328006, "v1.1.2", V112_TARGET,
+            )
+        self.assertEqual(published["preparation_record"], record)
+        self.assertEqual(published["resolved_target_sha"], V112_TARGET)
+        self.assertIn("gh release verify passed", published["attestation_result"])
 
     def test_issue_84_catalog_transport_and_first_parent_chain_remain_verifiable(self):
         pr = self.github.prs[84]
@@ -1292,14 +2002,11 @@ class HistoricalTransportTests(unittest.TestCase):
 
         with patch.dict(os.environ, {
                 "RELEASE_APP_SLUG": "development-process-release-dbyon",
-                "RELEASE_APP_ID": "6204972"}), \
-                patch("native_skill_release._app_check"), \
-                patch("native_skill_release._operation_evidence"), \
-                patch("native_skill_release._publication_evidence"), \
-                patch("native_skill_release._ci_evidence"):
+                "RELEASE_APP_ID": "6204972"}):
             source, checks = release._verify_source_eligibility(
                 self.git, self.github, merged, merged, [release.CI_CONTEXT],
             )
+        self.assertEqual(source["number"], 84)
         self.assertEqual(
             source["acceptance"],
             release.HISTORICAL_ACCEPTANCE_IDENTITY[ISSUE_82_MERGE],

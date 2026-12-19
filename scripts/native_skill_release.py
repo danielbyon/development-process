@@ -306,7 +306,17 @@ def validate_inventory(git: GitRepository, revision: str, inventory: str) -> dic
             raise ReleaseError("Missing candidate policy or release guide")
     threat_model_blob = None
     if inventory == CURRENT_INVENTORY:
-        threat_model_blob = git.blob_sha(revision, "docs/THREAT_MODEL.md")
+        entries = git.run("ls-tree", revision, "--", "docs/THREAT_MODEL.md").splitlines()
+        if len(entries) != 1:
+            raise ReleaseError("Missing candidate universal threat model")
+        metadata, _, path = entries[0].partition("\t")
+        fields = metadata.split()
+        if (path != "docs/THREAT_MODEL.md" or len(fields) != 3
+                or fields[0] != "100644" or fields[1] != "blob"):
+            raise ReleaseError("Universal threat model must be a regular file")
+        threat_model_blob = fields[2]
+        if threat_model_blob != git.blob_sha(revision, "docs/THREAT_MODEL.md"):
+            raise ReleaseError("Universal threat model blob changed after lookup")
         if not git.show(revision, "docs/THREAT_MODEL.md").strip():
             raise ReleaseError("Missing candidate universal threat model")
     return {"inventory": inventory, "threat_model_blob": threat_model_blob}
@@ -325,13 +335,19 @@ def _active_links(text, repository, version, replacement=None, inventory=CURRENT
         documents.append(("THREAT_MODEL.md", ("Threat model: ", prefix), 1))
     for document, starts, limit in documents:
         expected = f"{prefix}{version}/docs/{document}"
+        escaped = re.escape(expected)
+        markdown_link = re.compile(r"\]\(" + escaped + r"\)")
+        standalone_link = re.compile(
+            r"(?<!\S)" + escaped + r"(?=$|[\s,;)]|\.(?=\s|$))"
+        )
         active = [i for i, line in enumerate(lines) if line.startswith(starts)
                   and (document in line or (document == "skill-releases.md"
                                             and line.startswith("Successful release qualification")))]
         if not active or len(active) > limit:
             raise ReleaseError(f"Missing or ambiguous active {document} reference")
         for i in active:
-            if lines[i].count(expected) != 1:
+            matches = [*markdown_link.finditer(lines[i]), *standalone_link.finditer(lines[i])]
+            if len(matches) != 1 or lines[i].count(expected) != 1:
                 raise ReleaseError(f"Wrong active {document} reference")
             if replacement:
                 lines[i] = lines[i].replace(expected, f"{prefix}{replacement}/docs/{document}")
@@ -372,6 +388,43 @@ def update_package_metadata(
         content = _active_links(content, repository, old_version, version, inventory)
         result[path] = content.encode("utf-8")
     return result
+
+
+def bridge_package_metadata(
+        files: dict[str, bytes], version: Version, repository: str,
+        source_inventory: str, base_inventory: str,
+) -> dict[str, bytes]:
+    """Update a same-inventory bridge and preserve valid pins across a mixed bridge."""
+    if source_inventory == base_inventory:
+        return update_package_metadata(files, version, repository, base_inventory)
+    manifest_path = f"{PACKAGE}/plugin.json"
+    if manifest_path not in files:
+        raise ReleaseError(f"Protected base is missing {manifest_path}")
+    manifest = _decode_json(files[manifest_path], "Plugin manifest")
+    current = manifest.get("version")
+    if manifest.get("name") != "development-process" or not isinstance(current, str):
+        raise ReleaseError("Plugin manifest identity or version invalid")
+    base_version = Version.parse(current)
+    validate_package_metadata(files, base_version, repository, base_inventory)
+    return dict(files)
+
+
+def validate_bridge_metadata(
+        files: dict[str, bytes], version: Version, repository: str,
+        source_inventory: str, base_inventory: str,
+) -> None:
+    """Validate bridge metadata against the release or preserved protected-base pins."""
+    if source_inventory == base_inventory:
+        validate_package_metadata(files, version, repository, base_inventory)
+        return
+    manifest_path = f"{PACKAGE}/plugin.json"
+    if manifest_path not in files:
+        raise ReleaseError(f"Protected base is missing {manifest_path}")
+    manifest = _decode_json(files[manifest_path], "Plugin manifest")
+    current = manifest.get("version")
+    if manifest.get("name") != "development-process" or not isinstance(current, str):
+        raise ReleaseError("Plugin manifest identity or version invalid")
+    validate_package_metadata(files, Version.parse(current), repository, base_inventory)
 
 
 def validate_package_metadata(files: dict[str, bytes], version: Version,
@@ -426,9 +479,13 @@ def prepare_revisions(git: GitRepository, source_ref: str, base_sha: str,
     source_files = {path: git.show(source_sha, path) for path in metadata_paths(source_inventory)}
     base_files = {path: git.show(base_sha, path) for path in metadata_paths(base_inventory)}
     candidate_files = update_package_metadata(source_files, version, repository, source_inventory)
-    bridge_files = update_package_metadata(base_files, version, repository, base_inventory)
+    bridge_files = bridge_package_metadata(
+        base_files, version, repository, source_inventory, base_inventory,
+    )
     validate_package_metadata(candidate_files, version, repository, source_inventory)
-    validate_package_metadata(bridge_files, version, repository, base_inventory)
+    validate_bridge_metadata(
+        bridge_files, version, repository, source_inventory, base_inventory,
+    )
 
     candidate_tree = git.write_tree(source_sha, candidate_files)
     candidate_sha = git.commit_tree(
@@ -455,9 +512,10 @@ def rebuild_bridge(git: GitRepository, prepared: PreparedRevision, base_sha: str
     base_sha = git.resolve(base_sha)
     base_tree = git.tree(base_sha)
     base_inventory = declared_inventory(git, base_sha)
-    files = update_package_metadata(
+    source_inventory = prepared.source_inventory or declared_inventory(git, prepared.source_sha)
+    files = bridge_package_metadata(
         {path: git.show(base_sha, path) for path in metadata_paths(base_inventory)},
-        version, repository, base_inventory,
+        version, repository, source_inventory, base_inventory,
     )
     tree = git.write_tree(base_sha, files)
     bridge = git.commit_tree(
@@ -504,16 +562,19 @@ def validate_prepared_lineage(git: GitRepository, prepared: PreparedRevision,
         "diff", "--name-only", prepared.base_sha, prepared.bridge_sha,
     ).splitlines()
     candidate_allowed = sorted(metadata_paths(source_inventory))
-    bridge_allowed = sorted(metadata_paths(base_inventory))
-    if candidate_paths != candidate_allowed or bridge_paths != bridge_allowed:
+    expected_bridge = bridge_package_metadata(
+        {path: git.show(prepared.base_sha, path) for path in metadata_paths(base_inventory)},
+        version, repository, source_inventory, base_inventory,
+    )
+    bridge_changed = sorted(
+        path for path in metadata_paths(base_inventory)
+        if expected_bridge[path] != git.show(prepared.base_sha, path)
+    )
+    if candidate_paths != candidate_allowed or bridge_paths != bridge_changed:
         raise ReleaseError("Candidate or bridge changes paths outside the release metadata contract")
     expected_candidate = update_package_metadata(
         {path: git.show(prepared.source_sha, path) for path in metadata_paths(source_inventory)},
         version, repository, source_inventory,
-    )
-    expected_bridge = update_package_metadata(
-        {path: git.show(prepared.base_sha, path) for path in metadata_paths(base_inventory)},
-        version, repository, base_inventory,
     )
     actual_candidate = {
         path: git.show(prepared.candidate_sha, path)
@@ -528,7 +589,9 @@ def validate_prepared_lineage(git: GitRepository, prepared: PreparedRevision,
             or actual_candidate != expected_candidate or actual_bridge != expected_bridge):
         raise ReleaseError("Prepared changes differ from deterministic metadata-only transformation")
     validate_package_metadata(actual_candidate, version, repository, source_inventory)
-    validate_package_metadata(actual_bridge, version, repository, base_inventory)
+    validate_bridge_metadata(
+        actual_bridge, version, repository, source_inventory, base_inventory,
+    )
 
 
 def ruleset_targets_branch(ruleset: dict[str, Any], branch: str, default_branch: str) -> bool:
@@ -853,8 +916,7 @@ def parse_versioned_release_record(body: str) -> tuple[str, dict[str, str]]:
                 raise ReleaseError(f"Preparation record has an invalid {field}")
         for field in (
                 "compatibility_reference_evidence", "compatibility_baseline_evidence"):
-            if (not re.fullmatch(r"(?:issuecomment-[1-9][0-9]*|historical:[A-Z_]+)",
-                                 result[field])):
+            if not compatibility_evidence_id_valid(result[field]):
                 raise ReleaseError(f"Preparation record has an invalid {field}")
     check_links = result["source_check_links"].split("|")
     if (not check_links or any(not value.startswith("https://github.com/")
@@ -1553,6 +1615,39 @@ def ci_identity(repository):
 BASELINE = "f11fd839354468b545db82606eb8a7d863916880"
 CHECK_NAME = "Native Skill release qualification"
 PROMOTION_MARKER = "Catalog qualification: "
+# This mapping is the complete allowlist for historical host coverage. The
+# controller-selected baseline inherits the Issue #56 final-tag observations
+# (Codex comment 7593354098, ChatGPT Workspace comments 7595730515 and
+# 7595705422) at 7d4c601f1bd11092c845d7f0380b9686ac6ef7f6 through the approved
+# reuse decisions in Issues #59 and #70, which excluded new live host
+# compatibility testing for the policy and Skill text change. It records that
+# approved reuse chain rather than claiming new observations on f11fd839.
+HISTORICAL_COMPATIBILITY_EVIDENCE = {
+    "historical:BASELINE": {
+        "revision": BASELINE,
+        "inventory": LEGACY_INVENTORY,
+        "hosts": frozenset({"ChatGPT Workspace", "Codex"}),
+        "observation_revision": "7d4c601f1bd11092c845d7f0380b9686ac6ef7f6",
+        "observation_comments": (7593354098, 7595705422, 7595730515),
+        "approved_reuse": ("Issue #59", "Issue #70"),
+    },
+}
+
+
+def compatibility_evidence_id_valid(value: str) -> bool:
+    """Recognize an issue-comment identity or approved historical evidence."""
+    return (value in HISTORICAL_COMPATIBILITY_EVIDENCE
+            or re.fullmatch(r"issuecomment-[1-9][0-9]*", value) is not None)
+
+
+def historical_compatibility_record(evidence_id: str, reference: str) -> dict[str, Any]:
+    """Resolve only explicitly approved historical compatibility identities."""
+    record = HISTORICAL_COMPATIBILITY_EVIDENCE.get(evidence_id)
+    if record is None:
+        raise ReleaseError("Unknown historical compatibility evidence")
+    if record["revision"] != reference:
+        raise ReleaseError("Historical compatibility evidence does not bind the reference")
+    return record
 
 
 def _digest(text: str) -> str:
@@ -1859,25 +1954,23 @@ def _accepted_review_v2(git, github, pr, base, head, tree, comments):
                     raise ReleaseError("Acceptance lacks exact compatibility references")
             for field in (
                     "compatibility_reference_evidence", "compatibility_baseline_evidence"):
-                if not re.fullmatch(
-                        r"(?:issuecomment-[1-9][0-9]*|historical:[A-Z_]+)",
-                        str(evidence.get(field, ""))):
+                if not compatibility_evidence_id_valid(str(evidence.get(field, ""))):
                     raise ReleaseError("Acceptance lacks compatibility evidence identity")
             if not isinstance(evidence.get("affected_hosts"), list) or any(
                     host not in {"ChatGPT Workspace", "Codex"}
                     for host in evidence["affected_hosts"]):
                 raise ReleaseError("Acceptance has an invalid affected-host scope")
+    current_ids = {record["identity"] for record in current}
     for record in records:
         if record["kind"] == "acceptance":
             continue
+        is_current = record["identity"] in current_ids
         evidence = record["evidence"]
-        if record["ordering"] == "ambiguous":
+        if is_current and record["ordering"] == "ambiguous":
             raise ReleaseError("Ambiguous lifecycle evidence at integration")
         if record["kind"] == "revocation":
             if not isinstance(evidence.get("acceptance"), str):
                 raise ReleaseError("Revocation lacks an acceptance identity")
-            if record["ordering"] == "post":
-                raise ReleaseError("Post-merge revocation blocks autonomous release")
             target = by_identity.get(evidence["acceptance"])
             if target is None or target["kind"] != "acceptance":
                 raise ReleaseError("Revocation references an unknown acceptance")
@@ -1887,6 +1980,8 @@ def _accepted_review_v2(git, github, pr, base, head, tree, comments):
             if (target["comment"]["created_at"], target["comment"]["id"]) >= (
                     record["comment"]["created_at"], record["comment"]["id"]):
                 raise ReleaseError("Revocation references a later lifecycle record")
+            if is_current and record["ordering"] == "post":
+                raise ReleaseError("Post-merge revocation blocks autonomous release")
         elif record["kind"] == "hold":
             if "acceptance" in evidence and not isinstance(evidence["acceptance"], str):
                 raise ReleaseError("Hold has an invalid acceptance identity")
@@ -1935,9 +2030,16 @@ def _accepted_review_v2(git, github, pr, base, head, tree, comments):
                 if any(target["evidence"].get(name) != evidence.get(name)
                        for name in ("base", "head", "tree")):
                     raise ReleaseError("Acceptance references another integration")
-    superseded = {
-        ref for record in acceptances for ref in record["evidence"]["supersedes"]
-    }
+    superseded_by: dict[str, str] = {}
+    for record in acceptances:
+        references = record["evidence"]["supersedes"]
+        if len(set(references)) != len(references) or len(references) > 1:
+            raise ReleaseError("Acceptance supersession history is branched or invalid")
+        for reference in references:
+            if reference in superseded_by:
+                raise ReleaseError("Acceptance supersession history is branched or invalid")
+            superseded_by[reference] = record["identity"]
+    superseded = set(superseded_by)
     revoked = {
         record["evidence"]["acceptance"] for record in current
         if record["kind"] == "revocation"
@@ -2043,16 +2145,8 @@ def _accepted_review(git, github, pr, base, head, tree):
         if len(batch) < 100:
             break
         page += 1
-    protocol_two = False
-    for comment in comments:
-        for line in (comment.get("body") or "").splitlines():
-            if not line.startswith("Accepted integration: "):
-                continue
-            evidence = _decode_json(line.removeprefix("Accepted integration: ").encode(),
-                                    "Orchestrator readiness")
-            if evidence.get("acceptance_protocol") == 2:
-                protocol_two = True
-    if protocol_two:
+    head_inventory = declared_inventory(git, head)
+    if head_inventory == CURRENT_INVENTORY:
         return _accepted_review_v2(git, github, pr, base, head, tree, comments)
 
     matches = []
@@ -2071,7 +2165,8 @@ def _accepted_review(git, github, pr, base, head, tree):
             or evidence.get("tree") != tree or evidence.get("independent_review") != "accepted"
             or evidence.get("orchestrator_inspection") != "accepted"
             or evidence.get("required_ci") != "passed" or not evidence.get("checks")
-            or evidence.get("verdict") != "READY"):
+            or evidence.get("verdict") != "READY"
+            or evidence.get("acceptance_protocol", 1) != 1):
         raise ReleaseError("Readiness does not establish the checked integration tree")
     return {
         "acceptance": f"issuecomment-{comment['id']}:{_digest(comment['body'])}",
@@ -2176,6 +2271,9 @@ def _verify_source_eligibility(git, github, source_sha, main_sha, required):
             selected[0]["acceptance_created_at"] = acceptance.get("acceptance_created_at")
             if selected[0]["inventory"] != revision_inventory:
                 raise ReleaseError("Accepted inventory does not match the selected source")
+            required_protocol = 2 if revision_inventory == CURRENT_INVENTORY else 1
+            if selected[0].get("acceptance_protocol") != required_protocol:
+                raise ReleaseError("Accepted integration does not use the required acceptance protocol")
             return selected
         sha = base
 
@@ -3444,14 +3542,19 @@ class ReleaseController:
         if evidence_id.startswith("historical:"):
             if not allow_historical or inventory != LEGACY_INVENTORY:
                 raise ReleaseError("Historical compatibility evidence has the wrong inventory")
+            historical = historical_compatibility_record(evidence_id, reference)
+            if historical["inventory"] != inventory:
+                raise ReleaseError("Historical compatibility evidence has the wrong inventory")
             validate_inventory(self.git, reference, LEGACY_INVENTORY)
+            hosts = set(historical["hosts"])
             return {
                 "inventory": LEGACY_INVENTORY,
-                "coverage": set(supported),
-                "pass_hosts": set(supported),
-                "scope": "ChatGPT Workspace and Codex",
+                "coverage": set(hosts),
+                "pass_hosts": set(hosts),
+                "scope": " and ".join(sorted(hosts)),
                 "reference": reference,
                 "baseline": reference,
+                "baseline_evidence": evidence_id,
                 "baseline_inventory": LEGACY_INVENTORY,
             }
         match = re.fullmatch(r"issuecomment-([1-9][0-9]*)", evidence_id)
@@ -3522,10 +3625,12 @@ class ReleaseController:
             raise ReleaseError("Compatibility observation lacks its baseline")
         baseline = fields["baseline"]
         baseline_evidence = fields["baseline_evidence"]
-        baseline_inventory = (
-            LEGACY_INVENTORY if baseline_evidence.startswith("historical:")
-            else declared_inventory(self.git, baseline)
-        )
+        if baseline_evidence.startswith("historical:"):
+            baseline_inventory = historical_compatibility_record(
+                baseline_evidence, baseline,
+            )["inventory"]
+        else:
+            baseline_inventory = declared_inventory(self.git, baseline)
         baseline_result = self._qualified_reference(
             baseline, baseline_evidence, baseline_inventory,
             acceptance_identity, acceptance_created_at,
@@ -3569,6 +3674,7 @@ class ReleaseController:
             "scope": expected_scope,
             "reference": reference,
             "baseline": baseline,
+            "baseline_evidence": baseline_evidence,
             "baseline_inventory": baseline_inventory,
         }
 
@@ -3616,10 +3722,12 @@ class ReleaseController:
         baseline_evidence = source["compatibility_baseline_evidence"]
         acceptance_identity = source.get("acceptance")
         acceptance_created_at = source.get("acceptance_created_at")
-        baseline_inventory = (
-            LEGACY_INVENTORY if baseline_evidence.startswith("historical:")
-            else declared_inventory(self.git, baseline)
-        )
+        if baseline_evidence.startswith("historical:"):
+            baseline_inventory = historical_compatibility_record(
+                baseline_evidence, baseline,
+            )["inventory"]
+        else:
+            baseline_inventory = declared_inventory(self.git, baseline)
         baseline_result = self._qualified_reference(
             baseline, baseline_evidence, baseline_inventory,
             acceptance_identity, acceptance_created_at,
@@ -3661,6 +3769,9 @@ class ReleaseController:
             acceptance_identity, acceptance_created_at,
             allow_historical=False,
         )
+        if (qualified["baseline"] != baseline
+                or qualified["baseline_evidence"] != baseline_evidence):
+            raise ReleaseError("Focused compatibility baseline does not match acceptance")
         if not affected:
             raise ReleaseError("Focused compatibility has no affected host")
         if set(qualified["scope"].split(" and ")) != affected:

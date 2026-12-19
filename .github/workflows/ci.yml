@@ -136,3 +136,13 @@ jobs:
         env:
           PYTHONSAFEPATH: "1"
         run: python3 -m unittest discover -s tests -p test_primary_main_fast_forward.py -v
+
+      - name: Run autonomous orchestration lifecycle contracts
+        env:
+          PYTHONSAFEPATH: "1"
+        run: python3 -m unittest discover -s tests -p test_autonomous_orchestration.py -v
+
+      - name: Run autonomous policy contract checks
+        env:
+          PYTHONSAFEPATH: "1"
+        run: python3 -m unittest discover -s tests -p test_autonomous_policy_contract.py -v

@@ -1,6 +1,7 @@
 """Policy-contract and fixture integrity checks for autonomous orchestration."""
 from __future__ import annotations
 
+import ast
 import importlib
 import json
 import os
@@ -29,6 +30,36 @@ def markdown_section(markdown: str, heading: str, end_heading: str | None = None
     return "\n".join(lines[start + 1:end]).casefold()
 
 
+def referenced_test_exists(reference: str) -> bool:
+    """Return whether a test reference resolves to an existing function or method."""
+    if not reference or "placeholder" in reference.casefold():
+        return False
+    path_text, *parts = reference.split("::")
+    if not path_text.startswith("tests/") or not path_text.endswith(".py"):
+        return False
+    if len(parts) not in (1, 2) or not parts[-1].startswith("test_"):
+        return False
+    path = ROOT / path_text
+    if not path.is_file():
+        return False
+    tree = ast.parse(path.read_text(), filename=str(path))
+    if len(parts) == 1:
+        return any(
+            isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
+            and node.name == parts[0]
+            for node in tree.body
+        )
+    class_name, method_name = parts
+    for node in tree.body:
+        if isinstance(node, ast.ClassDef) and node.name == class_name:
+            return any(
+                isinstance(item, (ast.FunctionDef, ast.AsyncFunctionDef))
+                and item.name == method_name
+                for item in node.body
+            )
+    return False
+
+
 bt = chr(96)
 SECTION_BOUNDARIES = {
     "2. Scope, planning, risk": "3. Engineering choices",
@@ -38,6 +69,8 @@ SECTION_BOUNDARIES = {
     "8. Merge readiness": "9. Exceptions and qualification",
     "12. Distribution/pinning": "13. Adoption and vocabulary",
     "Reassessing an external guarantee": "Project overrides",
+    "4. Worktrees and Delegation v3": "5. Validation and coverage",
+    "2. Catalog sources and promotion": "3. Routine release validation and evidence reuse",
 }
 
 
@@ -55,7 +88,7 @@ class AutonomousContractFixtureTests(unittest.TestCase):
                 self.assertGreater(len(description), 40, criterion)
 
         corrections = self.contract["independent_review_corrections"]
-        self.assertEqual(set(corrections), {f"F{number:02d}" for number in range(1, 7)})
+        self.assertEqual(set(corrections), {f"F{number:02d}" for number in range(1, 8)})
         for correction, references in corrections.items():
             self.assertTrue(references, correction)
             first = references[0] if isinstance(references, list) else references
@@ -98,14 +131,30 @@ class AutonomousContractFixtureTests(unittest.TestCase):
         cases = {case["id"]: case for case in self.contract["mutation_cases"]}
         self.assertGreaterEqual(len(cases), 10)
         self.assertEqual(cases["self-granted-mandate"]["expected"], "reject")
+        self.assertEqual(cases["superseded-writer-resumes"]["mechanism"], "policy-contract")
         mechanisms = {case["mechanism"] for case in cases.values()}
         self.assertEqual(
             mechanisms,
             {"executable-production-test", "policy-contract", "semantic-inspection"},
         )
         for case in cases.values():
-            self.assertTrue(case["mutation"])
-            self.assertIn(case["expected"], {"reject", "block", "preserve"})
+            with self.subTest(case=case["id"]):
+                self.assertTrue(case["mutation"])
+                self.assertIn(case["expected"], {"reject", "block", "preserve"})
+                self.assertIn(
+                    case["mechanism"],
+                    {"executable-production-test", "policy-contract", "semantic-inspection"},
+                )
+                if case["mechanism"] != "executable-production-test":
+                    continue
+                reference = case.get("test")
+                self.assertIsInstance(reference, str, case["id"])
+                self.assertTrue(reference.strip(), case["id"])
+                self.assertNotIn("placeholder", reference.casefold(), case["id"])
+                self.assertTrue(
+                    referenced_test_exists(reference),
+                    (case["id"], reference),
+                )
 
 
 class NativeReleaseTransitionFixtureTests(unittest.TestCase):

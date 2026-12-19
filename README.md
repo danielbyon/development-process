@@ -18,6 +18,8 @@ Issues define accepted scope. Task or delegation records identify execution and 
 
 ## Work ownership
 
+**Applicability:** The five-role model, standing mandates, and autonomous path below apply only after this revision is released immutably and explicitly adopted for the task. Until then, the recorded v1.1.2 policy pin governs, and its Owner approval requirements apply to each new implementation ticket's assurance contract and merge authorization.
+
 The policy defines five task-scoped roles:
 
 1. **Owner** sets direction, priorities, governance, and standing threat boundaries. Owner decides material changes and permitted exceptions, authorizes unmandated or exceptional integration, and may narrow or revoke a standing mandate.
@@ -32,11 +34,11 @@ A standing mandate must identify its projects, accepted work, permitted operatio
 
 ## Assurance, scheduling, and adoption
 
-Every new implementation ticket needs an authoritative issue-bound Threat Model & Qualification Strategy. Under a valid standing mandate, Orchestrator may establish a conforming contract without individual Owner approval. Work outside a mandate, and material expansion or relaxation of the approved boundary, still requires Owner approval.
+After this revision is released immutably and explicitly adopted for the task, every new implementation ticket needs an authoritative issue-bound Threat Model & Qualification Strategy. Under a valid standing mandate, Orchestrator may establish a conforming contract without individual Owner approval. Work outside a mandate, and material expansion or relaxation of the approved boundary, still requires Owner approval. Until adoption, the recorded v1.1.2 policy pin remains governing and Owner approval is required for each new implementation ticket's assurance contract.
 
 The universal threat model supplies default boundaries. A project may maintain `docs/THREAT_MODEL_OVERRIDES.md` and link it from `AGENTS.md`. Approved override identities and the universal revision together form the effective model. Missing previously established overrides and unresolved contradictions block only the affected decisions.
 
-Concurrent implementation is the default under a standing mandate. Before scheduling a group, Orchestrator must reconcile assignments and supersession, then inspect file overlap, interfaces, migrations, mutable resources, shared tests, integration order, and conflicts across the whole group. Serialize only the affected work when conflicts or unverified compatibility require it.
+After immutable release and explicit adoption for the task, concurrent implementation is the default under a standing mandate. Before scheduling a group, Orchestrator must reconcile assignments and supersession, then inspect file overlap, interfaces, migrations, mutable resources, shared tests, integration order, and conflicts across the whole group. Serialize only the affected work when conflicts or unverified compatibility require it.
 
 Publication, installation, activation, and adoption are separate operations. The autonomy proposed by Issue #85 cannot authorize its own implementation, merge, publication, activation, or adoption. Existing tasks retain their approved handoff identities and restrictions. One explicit Owner action may adopt a qualified immutable autonomous amendment for identified active tasks, but it does not implicitly migrate tasks or reopen completed work.
 
