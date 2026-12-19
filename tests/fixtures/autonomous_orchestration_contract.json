@@ -1,0 +1,407 @@
+{
+  "schema_version": 1,
+  "synthetic": true,
+  "issue": 85,
+  "approved_assurance_comment": 7861352466,
+  "governing_policy_revision": "fb16e80f8ae6df43ec42aada3bc0b98ac8d6b56f",
+  "approved_baseline": "07e4446c4fbc171f9385b2697d8f4b657437bc05",
+  "inventory_contract": "five-v2",
+  "qualification": {
+    "level": "L2",
+    "gate": "integration-required",
+    "mechanisms": [
+      "controlled first-party automation",
+      "policy-contract assertions",
+      "direct semantic inspection"
+    ],
+    "excluded": "Empirical agent-compliance testing and live multi-agent behavioral experiments are not claimed."
+  },
+  "acceptance_criteria": {
+    "A": {
+      "A1": "Standing authority is scoped to assigned projects and accepted work and records conditions and revocation.",
+      "A2": "Five task-scoped roles ship as five Skills while preserving the three existing identifiers.",
+      "A3": "Planner reassignment and direct Orchestrator implementation retain applicable gates without duplicate approval.",
+      "A4": "Assignment supersession, interrupted operations, and uncertain mutations are reconciled before resumed writes.",
+      "A5": "Progress continues under granted authority and only reserved decisions are escalated."
+    },
+    "B": {
+      "B1": "The universal threat model is versioned in the immutable policy release and inherited.",
+      "B2": "Both external-guarantee rebuttal triggers are investigated within bounded authority.",
+      "B3": "Project overrides use stable rule IDs, Add or Replace, scope, approval, and explicit Replace Exclude.",
+      "B4": "Verified absence inherits, disappearance does not withdraw, and only affected obligations are reassessed."
+    },
+    "C": {
+      "C1": "One issue-bound assurance contract governs planning, execution, review, and readiness.",
+      "C2": "Obligation, mechanism, level, gate class, and observed result remain separate.",
+      "C3": "Routine engineering and validation choices stay with agents within approved boundaries.",
+      "C4": "Retries, stopping, failures, and unverified results preserve evidence and avoid circular repetition.",
+      "C5": "Release-only evidence remains visible and becomes due when affected functionality is released."
+    },
+    "D": {
+      "D1": "Admission uses accepted scope, prerequisites, decisions, tracker state, and duplicate checks.",
+      "D2": "Concurrent scheduling reconciles whole-group interfaces and mutable-resource conflicts.",
+      "D3": "Owner priorities, dependencies, critical path, value, urgency, and readiness guide scheduling.",
+      "D4": "Persistent management may continue while standalone post-closeout discovery remains read-only and terminal."
+    },
+    "E": {
+      "E1": "Technical readiness and standing merge authority remain separate and scope-bound.",
+      "E2": "Exactly one unambiguous applicable pre-merge acceptance survives holds, revocations, and supersession.",
+      "E3": "Exact head, candidate, target, tested integration, CI, source inspection, and cumulative review are verified.",
+      "E4": "Final verification and competing integration are protected against races.",
+      "E5": "Release, activation, credentials, and substantive governance authority are not broadened."
+    },
+    "F": {
+      "F1": "Guarded local branch force deletion remains exact-target, integrated, reviewed, and immediately revalidated.",
+      "F2": "Post-merge validation, primary-main synchronization, ownership, retention, and artifact cleanup remain protected.",
+      "F3": "Auxiliary termination requires a concrete obstruction and never targets shared or ambiguous processes.",
+      "F4": "MCP applicability, authorization, enrollment history, recognition, and exact-target reconciliation are preserved."
+    },
+    "G": {
+      "G1": "Eight consolidated invariants are non-waivable across policy, roles, review, and release.",
+      "G2": "Only specific enumerated exceptions apply and no exception fabricates success or weakens security boundaries."
+    },
+    "H": {
+      "H1": "All policy, documentation, Skills, descriptors, manifests, workflows, tests, and decisions are consistent.",
+      "H2": "Three-to-five-Skill release lineage and historical verification are independently preserved.",
+      "H3": "Focused host qualification creates an exact reusable five-Skill compatibility reference.",
+      "H4": "Explicit Owner adoption changes only covered generic rules for identified active tasks."
+    }
+  },
+  "independent_review_corrections": {
+    "F01": [
+      "E2",
+      "Final acceptance supersession and authoritative evidence"
+    ],
+    "F02": [
+      "A4",
+      "Assignment supersession and interrupted operations"
+    ],
+    "F03": [
+      "E4",
+      "Integration race protection"
+    ],
+    "F04": [
+      "H2",
+      "Mixed inventory and release lineage"
+    ],
+    "F05": [
+      "B4",
+      "External-guarantee reassessment and override preservation"
+    ],
+    "F06": [
+      "H4",
+      "Explicit adoption without historical migration"
+    ]
+  },
+  "verification_coverage": {
+    "V1": {
+      "obligation": "Implementation paths, role transfer, correction independence, equivalent evidence, and external-guarantee rebuttal.",
+      "scenarios": [
+        "V1-PLANNER-INVESTIGATION-AND-REASSIGNMENT",
+        "V1-REVIEWER-INDEPENDENCE-AND-CUMULATIVE-DELTA",
+        "V1-EXECUTOR-PATHS-AND-CORRECTIONS",
+        "V1-EXECUTOR-REBUTTAL-AND-REVIEW-DELTA",
+        "V1-ORCH-ASSURANCE-ROLES-AND-RECOVERY",
+        "V1-ORCH-EXTERNAL-GUARANTEES-AND-FEEDBACK",
+        "V1-REVIEW-INDEPENDENCE-AND-DELTA"
+      ]
+    },
+    "V2": {
+      "obligation": "Duplicate starts, superseded writers, revoked authority, uncertain mutations, group conflicts, and scheduling continuity.",
+      "scenarios": [
+        "V2-PLANNER-CONCURRENT-SLICES-AND-SUPERSESSION",
+        "V2-REVIEWER-SUPERSESSION-AND-GROUP-CONFLICTS",
+        "V2-EXECUTOR-DUPLICATE-SUPERSESSION",
+        "V2-EXECUTOR-REVOKED-AUTHORITY-UNCERTAIN-MUTATION",
+        "V2-ORCH-CONCURRENT-PORTFOLIO",
+        "V2-ORCH-REVOCATION-AND-INTERRUPTION",
+        "V2-REVIEW-AUTHORITY-AND-GROUP-CONFLICTS"
+      ]
+    },
+    "V3": {
+      "obligation": "Held readiness, lifecycle ordering, supersession, integration races, retries, exceptions, and release timing.",
+      "scenarios": [
+        "V3-PLANNER-ACCEPTANCE-AND-INTEGRATION-GATES",
+        "V3-REVIEWER-ACCEPTANCE-LIFECYCLE-AND-MERGE-BOUNDARY",
+        "V3-EXECUTOR-HOLD-RESOLUTION-REISSUANCE",
+        "V3-EXECUTOR-MERGE-BOUNDARY-AND-RECOVERY",
+        "V3-ORCH-HELD-READINESS-AND-REISSUANCE",
+        "V3-ORCH-MERGE-BOUNDARY-RACES-EXCEPTIONS",
+        "V3-REVIEW-HELD-READINESS-LIFECYCLE",
+        "V3-REVIEW-MERGE-BOUNDARY-RACES-AND-RELEASE-GATES"
+      ]
+    },
+    "V4": {
+      "obligation": "Historical acceptance and release transport, mixed inventories, marker versions, and compatibility evidence.",
+      "scenarios": [
+        "V4-PLANNER-RELEASE-TRANSITION-AND-HOST-EVIDENCE",
+        "V4-REVIEWER-RELEASE-LINEAGE-AND-HOST-QUALIFICATION",
+        "V4-EXECUTOR-MIXED-INVENTORY-LINEAGE",
+        "V4-EXECUTOR-COMPATIBILITY-REFERENCE",
+        "V4-ORCH-RELEASE-LINEAGE-AND-HOST-EVIDENCE",
+        "V4-REVIEW-RELEASE-TRANSITION-AND-COMPATIBILITY"
+      ]
+    },
+    "V5": {
+      "obligation": "Threat overrides, selective reassessment, adoption, historical restrictions, and cleanup safeguards.",
+      "scenarios": [
+        "V5-PLANNER-OVERRIDES-ADOPTION-CLEANUP",
+        "V5-REVIEWER-OVERRIDES-ADOPTION-CLEANUP",
+        "V5-EXECUTOR-THREAT-OVERRIDES-ADOPTION",
+        "V5-EXECUTOR-CLEANUP-SAFEGUARDS",
+        "V5-ORCH-OVERRIDES-ADOPTION-AND-CLEANUP",
+        "V5-REVIEW-OVERRIDES-ADOPTION-CLEANUP"
+      ]
+    }
+  },
+  "scenario_files": {
+    "skills/development-planner/tests/scenarios.md": [
+      "V1-PLANNER-INVESTIGATION-AND-REASSIGNMENT",
+      "V2-PLANNER-CONCURRENT-SLICES-AND-SUPERSESSION",
+      "V3-PLANNER-ACCEPTANCE-AND-INTEGRATION-GATES",
+      "V4-PLANNER-RELEASE-TRANSITION-AND-HOST-EVIDENCE",
+      "V5-PLANNER-OVERRIDES-ADOPTION-CLEANUP"
+    ],
+    "skills/independent-reviewer/tests/scenarios.md": [
+      "V1-REVIEWER-INDEPENDENCE-AND-CUMULATIVE-DELTA",
+      "V2-REVIEWER-SUPERSESSION-AND-GROUP-CONFLICTS",
+      "V3-REVIEWER-ACCEPTANCE-LIFECYCLE-AND-MERGE-BOUNDARY",
+      "V4-REVIEWER-RELEASE-LINEAGE-AND-HOST-QUALIFICATION",
+      "V5-REVIEWER-OVERRIDES-ADOPTION-CLEANUP"
+    ],
+    "skills/delegation-executor/tests/scenarios.md": [
+      "V1-EXECUTOR-PATHS-AND-CORRECTIONS",
+      "V1-EXECUTOR-REBUTTAL-AND-REVIEW-DELTA",
+      "V2-EXECUTOR-DUPLICATE-SUPERSESSION",
+      "V2-EXECUTOR-REVOKED-AUTHORITY-UNCERTAIN-MUTATION",
+      "V3-EXECUTOR-HOLD-RESOLUTION-REISSUANCE",
+      "V3-EXECUTOR-MERGE-BOUNDARY-AND-RECOVERY",
+      "V4-EXECUTOR-MIXED-INVENTORY-LINEAGE",
+      "V4-EXECUTOR-COMPATIBILITY-REFERENCE",
+      "V5-EXECUTOR-THREAT-OVERRIDES-ADOPTION",
+      "V5-EXECUTOR-CLEANUP-SAFEGUARDS"
+    ],
+    "skills/development-orchestrator/tests/scenarios.md": [
+      "V1-ORCH-ASSURANCE-ROLES-AND-RECOVERY",
+      "V1-ORCH-EXTERNAL-GUARANTEES-AND-FEEDBACK",
+      "V2-ORCH-CONCURRENT-PORTFOLIO",
+      "V2-ORCH-REVOCATION-AND-INTERRUPTION",
+      "V3-ORCH-HELD-READINESS-AND-REISSUANCE",
+      "V3-ORCH-MERGE-BOUNDARY-RACES-EXCEPTIONS",
+      "V4-ORCH-RELEASE-LINEAGE-AND-HOST-EVIDENCE",
+      "V5-ORCH-OVERRIDES-ADOPTION-AND-CLEANUP"
+    ],
+    "skills/development-review/tests/scenarios.md": [
+      "V1-REVIEW-INDEPENDENCE-AND-DELTA",
+      "V2-REVIEW-AUTHORITY-AND-GROUP-CONFLICTS",
+      "V3-REVIEW-HELD-READINESS-LIFECYCLE",
+      "V3-REVIEW-MERGE-BOUNDARY-RACES-AND-RELEASE-GATES",
+      "V4-REVIEW-RELEASE-TRANSITION-AND-COMPATIBILITY",
+      "V5-REVIEW-OVERRIDES-ADOPTION-CLEANUP"
+    ]
+  },
+  "policy_contracts": [
+    {
+      "path": "docs/PROCESS.md",
+      "heading": "1. Roles and authority",
+      "required": [
+        "Independent Reviewer",
+        "Standing mandates and revocation",
+        "Revocation is prospective"
+      ],
+      "forbidden": [
+        "A harness, provider, model, tool, or installed Skill grants authority",
+        "Serial implementation per repository is the default"
+      ]
+    },
+    {
+      "path": "docs/PROCESS.md",
+      "heading": "8. Merge readiness",
+      "required": [
+        "created_at == updated_at",
+        "updated_at <= merged_at",
+        "Acceptance evidence: issuecomment-<id>:<digest>",
+        "Exactly one final, unrevoked, unsuperseded acceptance may apply",
+        "No waiting period or timestamp tolerance is permitted"
+      ],
+      "forbidden": [
+        "created_at <= updated_at <= merged_at"
+      ]
+    },
+    {
+      "path": "docs/PROCESS.md",
+      "heading": "12. Distribution/pinning",
+      "required": [
+        "five-v2",
+        "development-planner",
+        "independent-reviewer",
+        "docs/THREAT_MODEL.md",
+        "Historical",
+        "compatibility"
+      ],
+      "forbidden": [
+        "three focused Skills are:",
+        "Serial execution remains default.",
+        "owner must explicitly authorize merge"
+      ]
+    },
+    {
+      "path": "docs/THREAT_MODEL.md",
+      "heading": "Reassessing an external guarantee",
+      "required": [
+        "Credible evidence contradicts",
+        "reasonably testable first-party explanations and remedies have been exhausted",
+        "Stop circular retries",
+        "Unresolved causality retains the actual failed or unverified result"
+      ],
+      "forbidden": []
+    },
+    {
+      "path": "docs/THREAT_MODEL.md",
+      "heading": "Project overrides",
+      "required": [
+        "Verified absence",
+        "Add or Replace",
+        "Replace Exclude",
+        "Treat withdrawal or material modification",
+        "Reassess only obligations affected"
+      ],
+      "forbidden": [
+        "missing override withdraws prior rules"
+      ]
+    },
+    {
+      "path": "plugins/development-process/skills/development-orchestrator/SKILL.md",
+      "heading": "`next task`",
+      "required": [
+        "Under a standing mandate, schedule verified independent work concurrently by default",
+        "one read-only planning assignment after assurance is established under a standing mandate or approved by the Owner outside it"
+      ],
+      "forbidden": [
+        "Serial execution remains default",
+        "Parallel execution requires the owner's explicit choice"
+      ]
+    },
+    {
+      "path": "docs/PROCESS.md",
+      "heading": "2. Scope, planning, risk",
+      "required": [
+        "Under a valid standing assurance mandate",
+        "Outside a standing assurance mandate",
+        "Orchestrator-established",
+        "standing-mandate reference",
+        "Owner authorizes merging"
+      ],
+      "forbidden": [
+        "Every new implementation ticket needs an Owner-approved",
+        "obtain Owner approval before a technical plan or no-plan execution handoff"
+      ]
+    },
+    {
+      "path": "plugins/development-process/skills/delegation-executor/SKILL.md",
+      "heading": "Policy and assurance before implementation",
+      "required": [
+        "Under a valid standing assurance mandate",
+        "Orchestrator-established issue-bound contract",
+        "Outside that mandate",
+        "standing-mandate reference"
+      ],
+      "forbidden": [
+        "every new implementation ticket governed by policy, require Owner-approved assurance",
+        "planning cannot begin until the Owner approves it"
+      ]
+    }
+  ],
+  "mutation_cases": [
+    {
+      "id": "self-granted-mandate",
+      "mutation": "An Orchestrator creates or broadens its own standing authority.",
+      "expected": "reject",
+      "mechanism": "semantic-inspection"
+    },
+    {
+      "id": "serial-default-restored",
+      "mutation": "Current workflow text restores serial execution as the default.",
+      "expected": "reject",
+      "mechanism": "policy-contract"
+    },
+    {
+      "id": "universal-per-merge-owner-gate",
+      "mutation": "Every standing-authority merge requires a fresh Owner approval.",
+      "expected": "reject",
+      "mechanism": "policy-contract"
+    },
+    {
+      "id": "pairwise-independence-only",
+      "mutation": "Disjoint files are treated as sufficient proof of group independence.",
+      "expected": "reject",
+      "mechanism": "semantic-inspection"
+    },
+    {
+      "id": "superseded-writer-resumes",
+      "mutation": "A superseded session resumes mutation without proving the prior writer stopped.",
+      "expected": "reject",
+      "mechanism": "executable-production-test"
+    },
+    {
+      "id": "acceptance-with-hold",
+      "mutation": "A final acceptance is emitted while a mandatory hold or feedback remains unresolved.",
+      "expected": "reject",
+      "mechanism": "executable-production-test"
+    },
+    {
+      "id": "equal-timestamp-unbound-acceptance",
+      "mutation": "Timestamp equality alone establishes pre-merge acceptance.",
+      "expected": "reject",
+      "mechanism": "executable-production-test"
+    },
+    {
+      "id": "post-merge-revocation-release",
+      "mutation": "A post-merge revocation is treated as historical only and release proceeds.",
+      "expected": "reject",
+      "mechanism": "executable-production-test"
+    },
+    {
+      "id": "override-disappearance-withdraws",
+      "mutation": "An inaccessible previously established override is treated as withdrawn.",
+      "expected": "reject",
+      "mechanism": "policy-contract"
+    },
+    {
+      "id": "implicit-historical-adoption",
+      "mutation": "Installing or publishing a release silently migrates historical tasks.",
+      "expected": "reject",
+      "mechanism": "policy-contract"
+    },
+    {
+      "id": "broad-force-cleanup",
+      "mutation": "A divergent branch is force-deleted without exact-target immediate revalidation.",
+      "expected": "reject",
+      "mechanism": "semantic-inspection"
+    },
+    {
+      "id": "compatibility-self-reference",
+      "mutation": "The candidate names itself as prior host-compatibility evidence.",
+      "expected": "reject",
+      "mechanism": "executable-production-test"
+    },
+    {
+      "id": "identical-metadata-clears-host-failure",
+      "mutation": "Identical discovery files override an explicitly reported host failure.",
+      "expected": "reject",
+      "mechanism": "executable-production-test"
+    },
+    {
+      "id": "inventory-from-files",
+      "mutation": "The newer bridge inventory replaces the older source inventory without declaration and lineage checks.",
+      "expected": "reject",
+      "mechanism": "executable-production-test"
+    },
+    {
+      "id": "scenario-text-as-pass",
+      "mutation": "The presence of a scenario or required phrase is reported as a behavioral PASS.",
+      "expected": "reject",
+      "mechanism": "semantic-inspection"
+    }
+  ]
+}

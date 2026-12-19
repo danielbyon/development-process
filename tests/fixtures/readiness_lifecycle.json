@@ -1,0 +1,679 @@
+{
+  "schema_version": 1,
+  "synthetic": true,
+  "protocol": 2,
+  "repository": "danielbyon/development-process",
+  "owner_id": 327737,
+  "integration": {
+    "base": "1111111111111111111111111111111111111111",
+    "head": "2222222222222222222222222222222222222222",
+    "tree": "3333333333333333333333333333333333333333",
+    "inventory": "five-v2",
+    "threat_model_blob": "4444444444444444444444444444444444444444",
+    "compatibility_reference": "5555555555555555555555555555555555555555",
+    "compatibility_reference_evidence": "issuecomment-9001",
+    "compatibility_baseline": "5555555555555555555555555555555555555555",
+    "compatibility_baseline_evidence": "issuecomment-9001"
+  },
+  "pull_request": {
+    "number": 900,
+    "merge_commit_sha": "6666666666666666666666666666666666666666",
+    "merged_at": "2026-12-18T12:00:00Z",
+    "base": "1111111111111111111111111111111111111111",
+    "head": "2222222222222222222222222222222222222222",
+    "tree": "3333333333333333333333333333333333333333"
+  },
+  "records": [
+    {
+      "alias": "hold_pre",
+      "kind": "hold",
+      "id": 1000,
+      "body": "Integration hold: {\"base\":\"1111111111111111111111111111111111111111\",\"head\":\"2222222222222222222222222222222222222222\",\"tree\":\"3333333333333333333333333333333333333333\"}",
+      "sha256": "a8ebfa18f5c42362781e54fc9b72c5ff2ee1014a88a2f998ed43480061ad98b6",
+      "identity": "issuecomment-1000:a8ebfa18f5c42362781e54fc9b72c5ff2ee1014a88a2f998ed43480061ad98b6",
+      "created_at": "2026-12-18T09:00:00Z",
+      "updated_at": "2026-12-18T09:00:00Z",
+      "user": {
+        "id": 327737
+      },
+      "issue_url": "https://api.github.com/repos/danielbyon/development-process/issues/900"
+    },
+    {
+      "alias": "hold_unresolved",
+      "kind": "hold",
+      "id": 1022,
+      "body": "Integration hold: {\"base\":\"1111111111111111111111111111111111111111\",\"head\":\"2222222222222222222222222222222222222222\",\"tree\":\"3333333333333333333333333333333333333333\"}",
+      "sha256": "a8ebfa18f5c42362781e54fc9b72c5ff2ee1014a88a2f998ed43480061ad98b6",
+      "identity": "issuecomment-1022:a8ebfa18f5c42362781e54fc9b72c5ff2ee1014a88a2f998ed43480061ad98b6",
+      "created_at": "2026-12-18T09:30:00Z",
+      "updated_at": "2026-12-18T09:30:00Z",
+      "user": {
+        "id": 327737
+      },
+      "issue_url": "https://api.github.com/repos/danielbyon/development-process/issues/900"
+    },
+    {
+      "alias": "hold_late",
+      "kind": "hold",
+      "id": 1007,
+      "body": "Integration hold: {\"base\":\"1111111111111111111111111111111111111111\",\"head\":\"2222222222222222222222222222222222222222\",\"tree\":\"3333333333333333333333333333333333333333\"}",
+      "sha256": "a8ebfa18f5c42362781e54fc9b72c5ff2ee1014a88a2f998ed43480061ad98b6",
+      "identity": "issuecomment-1007:a8ebfa18f5c42362781e54fc9b72c5ff2ee1014a88a2f998ed43480061ad98b6",
+      "created_at": "2026-12-18T10:30:00Z",
+      "updated_at": "2026-12-18T10:30:00Z",
+      "user": {
+        "id": 327737
+      },
+      "issue_url": "https://api.github.com/repos/danielbyon/development-process/issues/900"
+    },
+    {
+      "alias": "acceptance_clean",
+      "kind": "acceptance",
+      "id": 1001,
+      "body": "Accepted integration: {\"acceptance_protocol\":2,\"affected_hosts\":[],\"base\":\"1111111111111111111111111111111111111111\",\"checks\":[{\"bucket\":\"pass\",\"link\":\"https://github.com/danielbyon/development-process/actions/runs/1/job/2\",\"name\":\"CI\",\"state\":\"SUCCESS\",\"workflow\":\"CI\"}],\"compatibility\":\"reuse\",\"compatibility_baseline\":\"5555555555555555555555555555555555555555\",\"compatibility_baseline_evidence\":\"issuecomment-9001\",\"compatibility_reference\":\"5555555555555555555555555555555555555555\",\"compatibility_reference_evidence\":\"issuecomment-9001\",\"head\":\"2222222222222222222222222222222222222222\",\"independent_review\":\"accepted\",\"inventory\":\"five-v2\",\"mandatory_feedback\":\"resolved\",\"orchestrator_inspection\":\"accepted\",\"required_ci\":\"passed\",\"resolves\":[],\"supersedes\":[],\"threat_model_blob\":\"4444444444444444444444444444444444444444\",\"tree\":\"3333333333333333333333333333333333333333\",\"verdict\":\"READY\"}",
+      "sha256": "8209549194a5191e6c2f4a4029bb90156fc1730b00bc74f1756c6cf1e201fb62",
+      "identity": "issuecomment-1001:8209549194a5191e6c2f4a4029bb90156fc1730b00bc74f1756c6cf1e201fb62",
+      "created_at": "2026-12-18T10:00:00Z",
+      "updated_at": "2026-12-18T10:00:00Z",
+      "user": {
+        "id": 327737
+      },
+      "issue_url": "https://api.github.com/repos/danielbyon/development-process/issues/900"
+    },
+    {
+      "alias": "acceptance_with_hold",
+      "kind": "acceptance",
+      "id": 1002,
+      "body": "Accepted integration: {\"acceptance_protocol\":2,\"affected_hosts\":[],\"base\":\"1111111111111111111111111111111111111111\",\"checks\":[{\"bucket\":\"pass\",\"link\":\"https://github.com/danielbyon/development-process/actions/runs/1/job/2\",\"name\":\"CI\",\"state\":\"SUCCESS\",\"workflow\":\"CI\"}],\"compatibility\":\"reuse\",\"compatibility_baseline\":\"5555555555555555555555555555555555555555\",\"compatibility_baseline_evidence\":\"issuecomment-9001\",\"compatibility_reference\":\"5555555555555555555555555555555555555555\",\"compatibility_reference_evidence\":\"issuecomment-9001\",\"head\":\"2222222222222222222222222222222222222222\",\"independent_review\":\"accepted\",\"inventory\":\"five-v2\",\"mandatory_feedback\":\"resolved\",\"orchestrator_inspection\":\"accepted\",\"required_ci\":\"passed\",\"resolves\":[\"issuecomment-1000:a8ebfa18f5c42362781e54fc9b72c5ff2ee1014a88a2f998ed43480061ad98b6\"],\"supersedes\":[],\"threat_model_blob\":\"4444444444444444444444444444444444444444\",\"tree\":\"3333333333333333333333333333333333333333\",\"verdict\":\"READY\"}",
+      "sha256": "de823cf0b6cfe49b9fdcd08a9b05d1610171785d44791b3910ddffcc0753ce11",
+      "identity": "issuecomment-1002:de823cf0b6cfe49b9fdcd08a9b05d1610171785d44791b3910ddffcc0753ce11",
+      "created_at": "2026-12-18T10:05:00Z",
+      "updated_at": "2026-12-18T10:05:00Z",
+      "user": {
+        "id": 327737
+      },
+      "issue_url": "https://api.github.com/repos/danielbyon/development-process/issues/900"
+    },
+    {
+      "alias": "acceptance_reissue",
+      "kind": "acceptance",
+      "id": 1003,
+      "body": "Accepted integration: {\"acceptance_protocol\":2,\"affected_hosts\":[],\"base\":\"1111111111111111111111111111111111111111\",\"checks\":[{\"bucket\":\"pass\",\"link\":\"https://github.com/danielbyon/development-process/actions/runs/1/job/2\",\"name\":\"CI\",\"state\":\"SUCCESS\",\"workflow\":\"CI\"}],\"compatibility\":\"reuse\",\"compatibility_baseline\":\"5555555555555555555555555555555555555555\",\"compatibility_baseline_evidence\":\"issuecomment-9001\",\"compatibility_reference\":\"5555555555555555555555555555555555555555\",\"compatibility_reference_evidence\":\"issuecomment-9001\",\"head\":\"2222222222222222222222222222222222222222\",\"independent_review\":\"accepted\",\"inventory\":\"five-v2\",\"mandatory_feedback\":\"resolved\",\"orchestrator_inspection\":\"accepted\",\"required_ci\":\"passed\",\"resolves\":[\"issuecomment-1000:a8ebfa18f5c42362781e54fc9b72c5ff2ee1014a88a2f998ed43480061ad98b6\"],\"supersedes\":[\"issuecomment-1002:de823cf0b6cfe49b9fdcd08a9b05d1610171785d44791b3910ddffcc0753ce11\"],\"threat_model_blob\":\"4444444444444444444444444444444444444444\",\"tree\":\"3333333333333333333333333333333333333333\",\"verdict\":\"READY\"}",
+      "sha256": "1853ed37152ef87630c4d1b573e63bde33fdc4dc63a4b5f7f8241014622f9cb3",
+      "identity": "issuecomment-1003:1853ed37152ef87630c4d1b573e63bde33fdc4dc63a4b5f7f8241014622f9cb3",
+      "created_at": "2026-12-18T11:00:00Z",
+      "updated_at": "2026-12-18T11:00:00Z",
+      "user": {
+        "id": 327737
+      },
+      "issue_url": "https://api.github.com/repos/danielbyon/development-process/issues/900"
+    },
+    {
+      "alias": "acceptance_duplicate",
+      "kind": "acceptance",
+      "id": 1004,
+      "body": "Accepted integration: {\"acceptance_protocol\":2,\"affected_hosts\":[],\"base\":\"1111111111111111111111111111111111111111\",\"checks\":[{\"bucket\":\"pass\",\"link\":\"https://github.com/danielbyon/development-process/actions/runs/1/job/2\",\"name\":\"CI\",\"state\":\"SUCCESS\",\"workflow\":\"CI\"}],\"compatibility\":\"reuse\",\"compatibility_baseline\":\"5555555555555555555555555555555555555555\",\"compatibility_baseline_evidence\":\"issuecomment-9001\",\"compatibility_reference\":\"5555555555555555555555555555555555555555\",\"compatibility_reference_evidence\":\"issuecomment-9001\",\"head\":\"2222222222222222222222222222222222222222\",\"independent_review\":\"accepted\",\"inventory\":\"five-v2\",\"mandatory_feedback\":\"resolved\",\"orchestrator_inspection\":\"accepted\",\"required_ci\":\"passed\",\"resolves\":[\"issuecomment-1000:a8ebfa18f5c42362781e54fc9b72c5ff2ee1014a88a2f998ed43480061ad98b6\"],\"supersedes\":[],\"threat_model_blob\":\"4444444444444444444444444444444444444444\",\"tree\":\"3333333333333333333333333333333333333333\",\"verdict\":\"READY\"}",
+      "sha256": "de823cf0b6cfe49b9fdcd08a9b05d1610171785d44791b3910ddffcc0753ce11",
+      "identity": "issuecomment-1004:de823cf0b6cfe49b9fdcd08a9b05d1610171785d44791b3910ddffcc0753ce11",
+      "created_at": "2026-12-18T10:45:00Z",
+      "updated_at": "2026-12-18T10:45:00Z",
+      "user": {
+        "id": 327737
+      },
+      "issue_url": "https://api.github.com/repos/danielbyon/development-process/issues/900"
+    },
+    {
+      "alias": "acceptance_equal",
+      "kind": "acceptance",
+      "id": 1005,
+      "body": "Accepted integration: {\"acceptance_protocol\":2,\"affected_hosts\":[],\"base\":\"1111111111111111111111111111111111111111\",\"checks\":[{\"bucket\":\"pass\",\"link\":\"https://github.com/danielbyon/development-process/actions/runs/1/job/2\",\"name\":\"CI\",\"state\":\"SUCCESS\",\"workflow\":\"CI\"}],\"compatibility\":\"reuse\",\"compatibility_baseline\":\"5555555555555555555555555555555555555555\",\"compatibility_baseline_evidence\":\"issuecomment-9001\",\"compatibility_reference\":\"5555555555555555555555555555555555555555\",\"compatibility_reference_evidence\":\"issuecomment-9001\",\"head\":\"2222222222222222222222222222222222222222\",\"independent_review\":\"accepted\",\"inventory\":\"five-v2\",\"mandatory_feedback\":\"resolved\",\"orchestrator_inspection\":\"accepted\",\"required_ci\":\"passed\",\"resolves\":[],\"supersedes\":[],\"threat_model_blob\":\"4444444444444444444444444444444444444444\",\"tree\":\"3333333333333333333333333333333333333333\",\"verdict\":\"READY\"}",
+      "sha256": "8209549194a5191e6c2f4a4029bb90156fc1730b00bc74f1756c6cf1e201fb62",
+      "identity": "issuecomment-1005:8209549194a5191e6c2f4a4029bb90156fc1730b00bc74f1756c6cf1e201fb62",
+      "created_at": "2026-12-18T12:00:00Z",
+      "updated_at": "2026-12-18T12:00:00Z",
+      "user": {
+        "id": 327737
+      },
+      "issue_url": "https://api.github.com/repos/danielbyon/development-process/issues/900"
+    },
+    {
+      "alias": "acceptance_after",
+      "kind": "acceptance",
+      "id": 1006,
+      "body": "Accepted integration: {\"acceptance_protocol\":2,\"affected_hosts\":[],\"base\":\"1111111111111111111111111111111111111111\",\"checks\":[{\"bucket\":\"pass\",\"link\":\"https://github.com/danielbyon/development-process/actions/runs/1/job/2\",\"name\":\"CI\",\"state\":\"SUCCESS\",\"workflow\":\"CI\"}],\"compatibility\":\"reuse\",\"compatibility_baseline\":\"5555555555555555555555555555555555555555\",\"compatibility_baseline_evidence\":\"issuecomment-9001\",\"compatibility_reference\":\"5555555555555555555555555555555555555555\",\"compatibility_reference_evidence\":\"issuecomment-9001\",\"head\":\"2222222222222222222222222222222222222222\",\"independent_review\":\"accepted\",\"inventory\":\"five-v2\",\"mandatory_feedback\":\"resolved\",\"orchestrator_inspection\":\"accepted\",\"required_ci\":\"passed\",\"resolves\":[],\"supersedes\":[],\"threat_model_blob\":\"4444444444444444444444444444444444444444\",\"tree\":\"3333333333333333333333333333333333333333\",\"verdict\":\"READY\"}",
+      "sha256": "8209549194a5191e6c2f4a4029bb90156fc1730b00bc74f1756c6cf1e201fb62",
+      "identity": "issuecomment-1006:8209549194a5191e6c2f4a4029bb90156fc1730b00bc74f1756c6cf1e201fb62",
+      "created_at": "2026-12-18T12:00:01Z",
+      "updated_at": "2026-12-18T12:00:01Z",
+      "user": {
+        "id": 327737
+      },
+      "issue_url": "https://api.github.com/repos/danielbyon/development-process/issues/900"
+    },
+    {
+      "alias": "acceptance_edited",
+      "kind": "acceptance",
+      "id": 1020,
+      "body": "Accepted integration: {\"acceptance_protocol\":2,\"affected_hosts\":[],\"base\":\"1111111111111111111111111111111111111111\",\"checks\":[{\"bucket\":\"pass\",\"link\":\"https://github.com/danielbyon/development-process/actions/runs/1/job/2\",\"name\":\"CI\",\"state\":\"SUCCESS\",\"workflow\":\"CI\"}],\"compatibility\":\"reuse\",\"compatibility_baseline\":\"5555555555555555555555555555555555555555\",\"compatibility_baseline_evidence\":\"issuecomment-9001\",\"compatibility_reference\":\"5555555555555555555555555555555555555555\",\"compatibility_reference_evidence\":\"issuecomment-9001\",\"head\":\"2222222222222222222222222222222222222222\",\"independent_review\":\"accepted\",\"inventory\":\"five-v2\",\"mandatory_feedback\":\"resolved\",\"orchestrator_inspection\":\"accepted\",\"required_ci\":\"passed\",\"resolves\":[],\"supersedes\":[],\"threat_model_blob\":\"4444444444444444444444444444444444444444\",\"tree\":\"3333333333333333333333333333333333333333\",\"verdict\":\"READY\"}",
+      "sha256": "8209549194a5191e6c2f4a4029bb90156fc1730b00bc74f1756c6cf1e201fb62",
+      "identity": "issuecomment-1020:8209549194a5191e6c2f4a4029bb90156fc1730b00bc74f1756c6cf1e201fb62",
+      "created_at": "2026-12-18T10:30:00Z",
+      "updated_at": "2026-12-18T14:00:00Z",
+      "user": {
+        "id": 327737
+      },
+      "issue_url": "https://api.github.com/repos/danielbyon/development-process/issues/900"
+    },
+    {
+      "alias": "acceptance_cross_integration",
+      "kind": "acceptance",
+      "id": 1021,
+      "body": "Accepted integration: {\"acceptance_protocol\":2,\"affected_hosts\":[],\"base\":\"7777777777777777777777777777777777777777\",\"checks\":[{\"bucket\":\"pass\",\"link\":\"https://github.com/danielbyon/development-process/actions/runs/1/job/2\",\"name\":\"CI\",\"state\":\"SUCCESS\",\"workflow\":\"CI\"}],\"compatibility\":\"reuse\",\"compatibility_baseline\":\"5555555555555555555555555555555555555555\",\"compatibility_baseline_evidence\":\"issuecomment-9001\",\"compatibility_reference\":\"5555555555555555555555555555555555555555\",\"compatibility_reference_evidence\":\"issuecomment-9001\",\"head\":\"8888888888888888888888888888888888888888\",\"independent_review\":\"accepted\",\"inventory\":\"five-v2\",\"mandatory_feedback\":\"resolved\",\"orchestrator_inspection\":\"accepted\",\"required_ci\":\"passed\",\"resolves\":[],\"supersedes\":[],\"threat_model_blob\":\"4444444444444444444444444444444444444444\",\"tree\":\"9999999999999999999999999999999999999999\",\"verdict\":\"READY\"}",
+      "sha256": "fbb8bd824a078757ea3d929914df85fa35b884052f962b90d4ccca957a2f3d4e",
+      "identity": "issuecomment-1021:fbb8bd824a078757ea3d929914df85fa35b884052f962b90d4ccca957a2f3d4e",
+      "created_at": "2026-12-18T10:00:00Z",
+      "updated_at": "2026-12-18T10:00:00Z",
+      "user": {
+        "id": 327737
+      },
+      "issue_url": "https://api.github.com/repos/danielbyon/development-process/issues/900"
+    },
+    {
+      "alias": "acceptance_resolves_late",
+      "kind": "acceptance",
+      "id": 1008,
+      "body": "Accepted integration: {\"acceptance_protocol\":2,\"affected_hosts\":[],\"base\":\"1111111111111111111111111111111111111111\",\"checks\":[{\"bucket\":\"pass\",\"link\":\"https://github.com/danielbyon/development-process/actions/runs/1/job/2\",\"name\":\"CI\",\"state\":\"SUCCESS\",\"workflow\":\"CI\"}],\"compatibility\":\"reuse\",\"compatibility_baseline\":\"5555555555555555555555555555555555555555\",\"compatibility_baseline_evidence\":\"issuecomment-9001\",\"compatibility_reference\":\"5555555555555555555555555555555555555555\",\"compatibility_reference_evidence\":\"issuecomment-9001\",\"head\":\"2222222222222222222222222222222222222222\",\"independent_review\":\"accepted\",\"inventory\":\"five-v2\",\"mandatory_feedback\":\"resolved\",\"orchestrator_inspection\":\"accepted\",\"required_ci\":\"passed\",\"resolves\":[\"issuecomment-1007:a8ebfa18f5c42362781e54fc9b72c5ff2ee1014a88a2f998ed43480061ad98b6\"],\"supersedes\":[],\"threat_model_blob\":\"4444444444444444444444444444444444444444\",\"tree\":\"3333333333333333333333333333333333333333\",\"verdict\":\"READY\"}",
+      "sha256": "74f3efdb7d8d140af57ad33e4ae6090a40849e82adf21db001e145b2831a9b2e",
+      "identity": "issuecomment-1008:74f3efdb7d8d140af57ad33e4ae6090a40849e82adf21db001e145b2831a9b2e",
+      "created_at": "2026-12-18T11:05:00Z",
+      "updated_at": "2026-12-18T11:05:00Z",
+      "user": {
+        "id": 327737
+      },
+      "issue_url": "https://api.github.com/repos/danielbyon/development-process/issues/900"
+    },
+    {
+      "alias": "revocation_of_reissue",
+      "kind": "revocation",
+      "id": 1009,
+      "body": "Acceptance revocation: {\"acceptance\":\"issuecomment-1003:1853ed37152ef87630c4d1b573e63bde33fdc4dc63a4b5f7f8241014622f9cb3\",\"base\":\"1111111111111111111111111111111111111111\",\"head\":\"2222222222222222222222222222222222222222\",\"tree\":\"3333333333333333333333333333333333333333\"}",
+      "sha256": "a0bea9a934502db0a444840bbf2d8f3c4b3c72a17c7711acc68bebf0deb03eaf",
+      "identity": "issuecomment-1009:a0bea9a934502db0a444840bbf2d8f3c4b3c72a17c7711acc68bebf0deb03eaf",
+      "created_at": "2026-12-18T11:30:00Z",
+      "updated_at": "2026-12-18T11:30:00Z",
+      "user": {
+        "id": 327737
+      },
+      "issue_url": "https://api.github.com/repos/danielbyon/development-process/issues/900"
+    },
+    {
+      "alias": "acceptance_after_revocation",
+      "kind": "acceptance",
+      "id": 1010,
+      "body": "Accepted integration: {\"acceptance_protocol\":2,\"affected_hosts\":[],\"base\":\"1111111111111111111111111111111111111111\",\"checks\":[{\"bucket\":\"pass\",\"link\":\"https://github.com/danielbyon/development-process/actions/runs/1/job/2\",\"name\":\"CI\",\"state\":\"SUCCESS\",\"workflow\":\"CI\"}],\"compatibility\":\"reuse\",\"compatibility_baseline\":\"5555555555555555555555555555555555555555\",\"compatibility_baseline_evidence\":\"issuecomment-9001\",\"compatibility_reference\":\"5555555555555555555555555555555555555555\",\"compatibility_reference_evidence\":\"issuecomment-9001\",\"head\":\"2222222222222222222222222222222222222222\",\"independent_review\":\"accepted\",\"inventory\":\"five-v2\",\"mandatory_feedback\":\"resolved\",\"orchestrator_inspection\":\"accepted\",\"required_ci\":\"passed\",\"resolves\":[\"issuecomment-1000:a8ebfa18f5c42362781e54fc9b72c5ff2ee1014a88a2f998ed43480061ad98b6\",\"issuecomment-1009:a0bea9a934502db0a444840bbf2d8f3c4b3c72a17c7711acc68bebf0deb03eaf\"],\"supersedes\":[\"issuecomment-1003:1853ed37152ef87630c4d1b573e63bde33fdc4dc63a4b5f7f8241014622f9cb3\"],\"threat_model_blob\":\"4444444444444444444444444444444444444444\",\"tree\":\"3333333333333333333333333333333333333333\",\"verdict\":\"READY\"}",
+      "sha256": "2816f3ef55d9bcbed19b0e3335b9cb05f8ad0e936602d622e881692cca40df3a",
+      "identity": "issuecomment-1010:2816f3ef55d9bcbed19b0e3335b9cb05f8ad0e936602d622e881692cca40df3a",
+      "created_at": "2026-12-18T11:45:00Z",
+      "updated_at": "2026-12-18T11:45:00Z",
+      "user": {
+        "id": 327737
+      },
+      "issue_url": "https://api.github.com/repos/danielbyon/development-process/issues/900"
+    },
+    {
+      "alias": "hold_post",
+      "kind": "hold",
+      "id": 1011,
+      "body": "Integration hold: {\"base\":\"1111111111111111111111111111111111111111\",\"head\":\"2222222222222222222222222222222222222222\",\"tree\":\"3333333333333333333333333333333333333333\"}",
+      "sha256": "a8ebfa18f5c42362781e54fc9b72c5ff2ee1014a88a2f998ed43480061ad98b6",
+      "identity": "issuecomment-1011:a8ebfa18f5c42362781e54fc9b72c5ff2ee1014a88a2f998ed43480061ad98b6",
+      "created_at": "2026-12-18T12:30:00Z",
+      "updated_at": "2026-12-18T12:30:00Z",
+      "user": {
+        "id": 327737
+      },
+      "issue_url": "https://api.github.com/repos/danielbyon/development-process/issues/900"
+    },
+    {
+      "alias": "hold_release_post",
+      "kind": "hold_release",
+      "id": 1012,
+      "body": "Integration hold release: {\"base\":\"1111111111111111111111111111111111111111\",\"head\":\"2222222222222222222222222222222222222222\",\"hold\":\"issuecomment-1011:a8ebfa18f5c42362781e54fc9b72c5ff2ee1014a88a2f998ed43480061ad98b6\",\"tree\":\"3333333333333333333333333333333333333333\"}",
+      "sha256": "1aa521cd4598ce03bfeea1d1f313063a81991525dd7c4bbb584d8caa9bde0cfe",
+      "identity": "issuecomment-1012:1aa521cd4598ce03bfeea1d1f313063a81991525dd7c4bbb584d8caa9bde0cfe",
+      "created_at": "2026-12-18T12:45:00Z",
+      "updated_at": "2026-12-18T12:45:00Z",
+      "user": {
+        "id": 327737
+      },
+      "issue_url": "https://api.github.com/repos/danielbyon/development-process/issues/900"
+    },
+    {
+      "alias": "revocation_post",
+      "kind": "revocation",
+      "id": 1013,
+      "body": "Acceptance revocation: {\"acceptance\":\"issuecomment-1001:8209549194a5191e6c2f4a4029bb90156fc1730b00bc74f1756c6cf1e201fb62\",\"base\":\"1111111111111111111111111111111111111111\",\"head\":\"2222222222222222222222222222222222222222\",\"tree\":\"3333333333333333333333333333333333333333\"}",
+      "sha256": "72ebb29165db10241c87fa45154595b0bb7aca0d3c7c6cc7f09b6fef3137e3f9",
+      "identity": "issuecomment-1013:72ebb29165db10241c87fa45154595b0bb7aca0d3c7c6cc7f09b6fef3137e3f9",
+      "created_at": "2026-12-18T13:00:00Z",
+      "updated_at": "2026-12-18T13:00:00Z",
+      "user": {
+        "id": 327737
+      },
+      "issue_url": "https://api.github.com/repos/danielbyon/development-process/issues/900"
+    },
+    {
+      "alias": "hold_equal",
+      "kind": "hold",
+      "id": 1014,
+      "body": "Integration hold: {\"base\":\"1111111111111111111111111111111111111111\",\"head\":\"2222222222222222222222222222222222222222\",\"tree\":\"3333333333333333333333333333333333333333\"}",
+      "sha256": "a8ebfa18f5c42362781e54fc9b72c5ff2ee1014a88a2f998ed43480061ad98b6",
+      "identity": "issuecomment-1014:a8ebfa18f5c42362781e54fc9b72c5ff2ee1014a88a2f998ed43480061ad98b6",
+      "created_at": "2026-12-18T12:00:00Z",
+      "updated_at": "2026-12-18T12:00:00Z",
+      "user": {
+        "id": 327737
+      },
+      "issue_url": "https://api.github.com/repos/danielbyon/development-process/issues/900"
+    },
+    {
+      "alias": "revocation_equal",
+      "kind": "revocation",
+      "id": 1015,
+      "body": "Acceptance revocation: {\"acceptance\":\"issuecomment-1001:8209549194a5191e6c2f4a4029bb90156fc1730b00bc74f1756c6cf1e201fb62\",\"base\":\"1111111111111111111111111111111111111111\",\"head\":\"2222222222222222222222222222222222222222\",\"tree\":\"3333333333333333333333333333333333333333\"}",
+      "sha256": "72ebb29165db10241c87fa45154595b0bb7aca0d3c7c6cc7f09b6fef3137e3f9",
+      "identity": "issuecomment-1015:72ebb29165db10241c87fa45154595b0bb7aca0d3c7c6cc7f09b6fef3137e3f9",
+      "created_at": "2026-12-18T12:00:00Z",
+      "updated_at": "2026-12-18T12:00:00Z",
+      "user": {
+        "id": 327737
+      },
+      "issue_url": "https://api.github.com/repos/danielbyon/development-process/issues/900"
+    },
+    {
+      "alias": "acceptance_equal_hold",
+      "kind": "acceptance",
+      "id": 1016,
+      "body": "Accepted integration: {\"acceptance_protocol\":2,\"affected_hosts\":[],\"base\":\"1111111111111111111111111111111111111111\",\"checks\":[{\"bucket\":\"pass\",\"link\":\"https://github.com/danielbyon/development-process/actions/runs/1/job/2\",\"name\":\"CI\",\"state\":\"SUCCESS\",\"workflow\":\"CI\"}],\"compatibility\":\"reuse\",\"compatibility_baseline\":\"5555555555555555555555555555555555555555\",\"compatibility_baseline_evidence\":\"issuecomment-9001\",\"compatibility_reference\":\"5555555555555555555555555555555555555555\",\"compatibility_reference_evidence\":\"issuecomment-9001\",\"head\":\"2222222222222222222222222222222222222222\",\"independent_review\":\"accepted\",\"inventory\":\"five-v2\",\"mandatory_feedback\":\"resolved\",\"orchestrator_inspection\":\"accepted\",\"required_ci\":\"passed\",\"resolves\":[\"issuecomment-1014:a8ebfa18f5c42362781e54fc9b72c5ff2ee1014a88a2f998ed43480061ad98b6\"],\"supersedes\":[],\"threat_model_blob\":\"4444444444444444444444444444444444444444\",\"tree\":\"3333333333333333333333333333333333333333\",\"verdict\":\"READY\"}",
+      "sha256": "1353a53c62fad05f24ca940079fb83e85b7d567564c4966e15eeab105d720e83",
+      "identity": "issuecomment-1016:1353a53c62fad05f24ca940079fb83e85b7d567564c4966e15eeab105d720e83",
+      "created_at": "2026-12-18T12:00:00Z",
+      "updated_at": "2026-12-18T12:00:00Z",
+      "user": {
+        "id": 327737
+      },
+      "issue_url": "https://api.github.com/repos/danielbyon/development-process/issues/900"
+    },
+    {
+      "alias": "hold_after_acceptance",
+      "kind": "hold",
+      "id": 1018,
+      "body": "Integration hold: {\"base\":\"1111111111111111111111111111111111111111\",\"head\":\"2222222222222222222222222222222222222222\",\"tree\":\"3333333333333333333333333333333333333333\"}",
+      "sha256": "a8ebfa18f5c42362781e54fc9b72c5ff2ee1014a88a2f998ed43480061ad98b6",
+      "identity": "issuecomment-1018:a8ebfa18f5c42362781e54fc9b72c5ff2ee1014a88a2f998ed43480061ad98b6",
+      "created_at": "2026-12-18T11:30:00Z",
+      "updated_at": "2026-12-18T11:30:00Z",
+      "user": {
+        "id": 327737
+      },
+      "issue_url": "https://api.github.com/repos/danielbyon/development-process/issues/900"
+    },
+    {
+      "alias": "acceptance_bad_future_ref",
+      "kind": "acceptance",
+      "id": 1017,
+      "body": "Accepted integration: {\"acceptance_protocol\":2,\"affected_hosts\":[],\"base\":\"1111111111111111111111111111111111111111\",\"checks\":[{\"bucket\":\"pass\",\"link\":\"https://github.com/danielbyon/development-process/actions/runs/1/job/2\",\"name\":\"CI\",\"state\":\"SUCCESS\",\"workflow\":\"CI\"}],\"compatibility\":\"reuse\",\"compatibility_baseline\":\"5555555555555555555555555555555555555555\",\"compatibility_baseline_evidence\":\"issuecomment-9001\",\"compatibility_reference\":\"5555555555555555555555555555555555555555\",\"compatibility_reference_evidence\":\"issuecomment-9001\",\"head\":\"2222222222222222222222222222222222222222\",\"independent_review\":\"accepted\",\"inventory\":\"five-v2\",\"mandatory_feedback\":\"resolved\",\"orchestrator_inspection\":\"accepted\",\"required_ci\":\"passed\",\"resolves\":[\"issuecomment-1018:a8ebfa18f5c42362781e54fc9b72c5ff2ee1014a88a2f998ed43480061ad98b6\"],\"supersedes\":[],\"threat_model_blob\":\"4444444444444444444444444444444444444444\",\"tree\":\"3333333333333333333333333333333333333333\",\"verdict\":\"READY\"}",
+      "sha256": "87cff3fcdd0005b3fb2bb30c81257936c6920f3e84638395320cac9e92d3708e",
+      "identity": "issuecomment-1017:87cff3fcdd0005b3fb2bb30c81257936c6920f3e84638395320cac9e92d3708e",
+      "created_at": "2026-12-18T11:00:00Z",
+      "updated_at": "2026-12-18T11:00:00Z",
+      "user": {
+        "id": 327737
+      },
+      "issue_url": "https://api.github.com/repos/danielbyon/development-process/issues/900"
+    },
+    {
+      "alias": "hold_release_pre",
+      "kind": "hold_release",
+      "id": 1019,
+      "body": "Integration hold release: {\"base\":\"1111111111111111111111111111111111111111\",\"head\":\"2222222222222222222222222222222222222222\",\"hold\":\"issuecomment-1007:a8ebfa18f5c42362781e54fc9b72c5ff2ee1014a88a2f998ed43480061ad98b6\",\"tree\":\"3333333333333333333333333333333333333333\"}",
+      "sha256": "92765f1f997572cb9ef9432166a76bdccf62354aca0c754a37e36ab86faccca9",
+      "identity": "issuecomment-1019:92765f1f997572cb9ef9432166a76bdccf62354aca0c754a37e36ab86faccca9",
+      "created_at": "2026-12-18T11:00:00Z",
+      "updated_at": "2026-12-18T11:00:00Z",
+      "user": {
+        "id": 327737
+      },
+      "issue_url": "https://api.github.com/repos/danielbyon/development-process/issues/900"
+    },
+    {
+      "alias": "acceptance_exception",
+      "kind": "acceptance",
+      "id": 1023,
+      "body": "Accepted integration: {\"acceptance_protocol\":2,\"affected_hosts\":[],\"base\":\"1111111111111111111111111111111111111111\",\"checks\":[{\"bucket\":\"pass\",\"link\":\"https://github.com/danielbyon/development-process/actions/runs/1/job/2\",\"name\":\"CI\",\"state\":\"SUCCESS\",\"workflow\":\"CI\"}],\"compatibility\":\"reuse\",\"compatibility_baseline\":\"5555555555555555555555555555555555555555\",\"compatibility_baseline_evidence\":\"issuecomment-9001\",\"compatibility_reference\":\"5555555555555555555555555555555555555555\",\"compatibility_reference_evidence\":\"issuecomment-9001\",\"exception_authorization\":\"issuecomment-9101\",\"head\":\"2222222222222222222222222222222222222222\",\"independent_review\":\"accepted\",\"integration_authorization\":\"issuecomment-9102\",\"inventory\":\"five-v2\",\"mandatory_feedback\":\"resolved\",\"orchestrator_inspection\":\"accepted\",\"required_ci\":\"passed\",\"resolves\":[],\"supersedes\":[],\"threat_model_blob\":\"4444444444444444444444444444444444444444\",\"tree\":\"3333333333333333333333333333333333333333\",\"verdict\":\"READY WITH EXPLICIT EXCEPTION\"}",
+      "sha256": "8a4babf5b4c03c9e8610385d0b05d8a357cb6bde904c5708cc550fa6b242b424",
+      "identity": "issuecomment-1023:8a4babf5b4c03c9e8610385d0b05d8a357cb6bde904c5708cc550fa6b242b424",
+      "created_at": "2026-12-18T10:00:00Z",
+      "updated_at": "2026-12-18T10:00:00Z",
+      "user": {
+        "id": 327737
+      },
+      "issue_url": "https://api.github.com/repos/danielbyon/development-process/issues/900"
+    },
+    {
+      "alias": "acceptance_bad_exception",
+      "kind": "acceptance",
+      "id": 1024,
+      "body": "Accepted integration: {\"acceptance_protocol\":2,\"affected_hosts\":[],\"base\":\"1111111111111111111111111111111111111111\",\"checks\":[{\"bucket\":\"pass\",\"link\":\"https://github.com/danielbyon/development-process/actions/runs/1/job/2\",\"name\":\"CI\",\"state\":\"SUCCESS\",\"workflow\":\"CI\"}],\"compatibility\":\"reuse\",\"compatibility_baseline\":\"5555555555555555555555555555555555555555\",\"compatibility_baseline_evidence\":\"issuecomment-9001\",\"compatibility_reference\":\"5555555555555555555555555555555555555555\",\"compatibility_reference_evidence\":\"issuecomment-9001\",\"head\":\"2222222222222222222222222222222222222222\",\"independent_review\":\"accepted\",\"inventory\":\"five-v2\",\"mandatory_feedback\":\"resolved\",\"orchestrator_inspection\":\"accepted\",\"required_ci\":\"passed\",\"resolves\":[],\"supersedes\":[],\"threat_model_blob\":\"4444444444444444444444444444444444444444\",\"tree\":\"3333333333333333333333333333333333333333\",\"verdict\":\"READY WITH EXPLICIT EXCEPTION\"}",
+      "sha256": "0998a37a3a4fe8c0620cb44ef6cf3fae26c548816d1f9aaf68455bd1bd77ea56",
+      "identity": "issuecomment-1024:0998a37a3a4fe8c0620cb44ef6cf3fae26c548816d1f9aaf68455bd1bd77ea56",
+      "created_at": "2026-12-18T10:00:00Z",
+      "updated_at": "2026-12-18T10:00:00Z",
+      "user": {
+        "id": 327737
+      },
+      "issue_url": "https://api.github.com/repos/danielbyon/development-process/issues/900"
+    }
+  ],
+  "cases": [
+    {
+      "id": "valid-pre-merge-acceptance",
+      "record_aliases": [
+        "acceptance_clean"
+      ],
+      "merge_message_lines": [],
+      "expected": {
+        "valid": true,
+        "error": ""
+      }
+    },
+    {
+      "id": "valid-pre-acceptance-hold-resolution",
+      "record_aliases": [
+        "hold_pre",
+        "acceptance_with_hold"
+      ],
+      "merge_message_lines": [],
+      "expected": {
+        "valid": true,
+        "error": ""
+      }
+    },
+    {
+      "id": "valid-same-head-base-reissuance",
+      "record_aliases": [
+        "hold_pre",
+        "acceptance_with_hold",
+        "acceptance_reissue"
+      ],
+      "merge_message_lines": [],
+      "expected": {
+        "valid": true,
+        "error": ""
+      }
+    },
+    {
+      "id": "unresolved-pre-acceptance-hold",
+      "record_aliases": [
+        "hold_pre",
+        "acceptance_clean"
+      ],
+      "merge_message_lines": [],
+      "expected": {
+        "valid": false,
+        "error": "Final acceptance leaves a pre-merge hold unresolved"
+      }
+    },
+    {
+      "id": "unlinked-duplicate-acceptance",
+      "record_aliases": [
+        "hold_pre",
+        "acceptance_with_hold",
+        "acceptance_duplicate"
+      ],
+      "merge_message_lines": [],
+      "expected": {
+        "valid": false,
+        "error": "Missing or ambiguous final acceptance for the exact integration"
+      }
+    },
+    {
+      "id": "edited-acceptance",
+      "record_aliases": [
+        "acceptance_edited"
+      ],
+      "merge_message_lines": [],
+      "expected": {
+        "valid": false,
+        "error": "Lifecycle evidence was edited"
+      }
+    },
+    {
+      "id": "equal-timestamp-ambiguous",
+      "record_aliases": [
+        "acceptance_equal"
+      ],
+      "merge_message_lines": [],
+      "expected": {
+        "valid": false,
+        "error": "Ambiguous lifecycle ordering at integration"
+      }
+    },
+    {
+      "id": "equal-timestamp-bound-pre-merge",
+      "record_aliases": [
+        "acceptance_equal"
+      ],
+      "merge_message_lines": [
+        "Acceptance evidence: issuecomment-1005:8209549194a5191e6c2f4a4029bb90156fc1730b00bc74f1756c6cf1e201fb62"
+      ],
+      "expected": {
+        "valid": true,
+        "error": ""
+      }
+    },
+    {
+      "id": "post-merge-acceptance",
+      "record_aliases": [
+        "acceptance_after"
+      ],
+      "merge_message_lines": [],
+      "expected": {
+        "valid": false,
+        "error": "Acceptance is not established as pre-merge evidence"
+      }
+    },
+    {
+      "id": "cross-integration-acceptance",
+      "record_aliases": [
+        "acceptance_cross_integration"
+      ],
+      "merge_message_lines": [],
+      "expected": {
+        "valid": false,
+        "error": "Missing protocol-2 acceptance for the exact integration"
+      }
+    },
+    {
+      "id": "late-hold-resolved",
+      "record_aliases": [
+        "hold_late",
+        "acceptance_resolves_late"
+      ],
+      "merge_message_lines": [],
+      "expected": {
+        "valid": true,
+        "error": ""
+      }
+    },
+    {
+      "id": "acceptance-resolves-later-hold",
+      "record_aliases": [
+        "acceptance_bad_future_ref",
+        "hold_after_acceptance"
+      ],
+      "merge_message_lines": [],
+      "expected": {
+        "valid": false,
+        "error": "Acceptance references a later lifecycle record"
+      }
+    },
+    {
+      "id": "pre-merge-hold-release-invalid",
+      "record_aliases": [
+        "acceptance_clean",
+        "hold_release_pre"
+      ],
+      "merge_message_lines": [],
+      "expected": {
+        "valid": false,
+        "error": "Hold release is not a post-merge operation"
+      }
+    },
+    {
+      "id": "revocation-and-valid-reissuance",
+      "record_aliases": [
+        "hold_pre",
+        "acceptance_with_hold",
+        "acceptance_reissue",
+        "revocation_of_reissue",
+        "acceptance_after_revocation"
+      ],
+      "merge_message_lines": [],
+      "expected": {
+        "valid": true,
+        "error": ""
+      }
+    },
+    {
+      "id": "revocation-without-reissuance",
+      "record_aliases": [
+        "hold_pre",
+        "acceptance_with_hold",
+        "acceptance_reissue",
+        "revocation_of_reissue"
+      ],
+      "merge_message_lines": [],
+      "expected": {
+        "valid": false,
+        "error": "Missing or ambiguous final acceptance for the exact integration"
+      }
+    },
+    {
+      "id": "post-merge-hold-unresolved",
+      "record_aliases": [
+        "acceptance_clean",
+        "hold_post"
+      ],
+      "merge_message_lines": [],
+      "expected": {
+        "valid": false,
+        "error": "Post-merge hold remains unresolved"
+      }
+    },
+    {
+      "id": "post-merge-hold-owner-release",
+      "record_aliases": [
+        "acceptance_clean",
+        "hold_post",
+        "hold_release_post"
+      ],
+      "merge_message_lines": [],
+      "expected": {
+        "valid": true,
+        "error": ""
+      }
+    },
+    {
+      "id": "post-merge-revocation-blocks",
+      "record_aliases": [
+        "acceptance_clean",
+        "revocation_post"
+      ],
+      "merge_message_lines": [],
+      "expected": {
+        "valid": false,
+        "error": "Post-merge revocation blocks autonomous release"
+      }
+    },
+    {
+      "id": "equal-timestamp-hold-ambiguous",
+      "record_aliases": [
+        "hold_equal",
+        "acceptance_equal_hold"
+      ],
+      "merge_message_lines": [],
+      "expected": {
+        "valid": false,
+        "error": "Ambiguous lifecycle ordering at integration"
+      }
+    },
+    {
+      "id": "equal-timestamp-hold-bound",
+      "record_aliases": [
+        "hold_equal",
+        "acceptance_equal_hold"
+      ],
+      "merge_message_lines": [
+        "Lifecycle evidence: issuecomment-1014:a8ebfa18f5c42362781e54fc9b72c5ff2ee1014a88a2f998ed43480061ad98b6",
+        "Acceptance evidence: issuecomment-1016:1353a53c62fad05f24ca940079fb83e85b7d567564c4966e15eeab105d720e83"
+      ],
+      "expected": {
+        "valid": true,
+        "error": ""
+      }
+    },
+    {
+      "id": "equal-timestamp-revocation-bound-unresolved",
+      "record_aliases": [
+        "acceptance_clean",
+        "revocation_equal"
+      ],
+      "merge_message_lines": [
+        "Lifecycle evidence: issuecomment-1015:72ebb29165db10241c87fa45154595b0bb7aca0d3c7c6cc7f09b6fef3137e3f9"
+      ],
+      "expected": {
+        "valid": false,
+        "error": "Final acceptance leaves a revocation unresolved"
+      }
+    },
+    {
+      "id": "exceptional-acceptance-authorized",
+      "record_aliases": [
+        "acceptance_exception"
+      ],
+      "merge_message_lines": [],
+      "expected": {
+        "valid": true,
+        "error": ""
+      }
+    },
+    {
+      "id": "exceptional-acceptance-missing-authorization",
+      "record_aliases": [
+        "acceptance_bad_exception"
+      ],
+      "merge_message_lines": [],
+      "expected": {
+        "valid": false,
+        "error": "Exceptional integration lacks Owner authorization"
+      }
+    }
+  ],
+  "recovery_cases": [
+    {
+      "id": "post-merge-revocation-recovery",
+      "starting_records": [
+        "acceptance_clean",
+        "revocation_post"
+      ],
+      "expected": "Owner-authorized revert and re-land through normal review, CI, and fresh pre-merge acceptance; preserve historical merge and revocation evidence."
+    }
+  ],
+  "test_double_requirements": [
+    "Materialize HEAD with the five-v2 inventory and the recorded threat-model blob, or patch validate_inventory for lifecycle-only execution.",
+    "Provide git.blob_sha for HEAD and git log --format=%B for MERGE_SHA using the case merge_message_lines.",
+    "Select records in record_aliases order and pass them as GitHub comments to _accepted_review_v2.",
+    "Compatibility reference authentication is covered by native_release_transition.json, not by this lifecycle fixture."
+  ]
+}
