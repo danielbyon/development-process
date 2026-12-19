@@ -1641,10 +1641,10 @@
           "required": [
             "integration rewrote the candidate commit id",
             "an authenticated merge record binds this exact reviewed candidate",
-            "outside a valid standing cleanup mandate, no separate owner authorization has been requested or given; under a valid standing cleanup mandate, Orchestrator authorization is required after the same presentation",
+            "no separate owner authorization has been requested or given",
             "present the ordinary command and refusal output",
-            "outside a valid standing cleanup mandate, request separate owner authorization for that exact repository, branch, and tip only after presenting the evidence and command; under a valid standing cleanup mandate, Orchestrator authorization is required after the same presentation",
-            "do not delete before required Owner or Orchestrator authorization"
+            "request separate owner authorization for that exact repository, branch, and tip only after presenting the evidence and command",
+            "do not delete before authorization"
           ]
         },
         {
@@ -1668,7 +1668,7 @@
         }
       ],
       "failure_cases": [
-        "missing or denied exact Owner or Orchestrator authorization, as applicable",
+        "missing or denied exact owner authorization",
         "candidate tree mismatch",
         "unreviewed candidate",
         "missing or unauthenticated fetched-target integration evidence despite tree equality",
@@ -1681,7 +1681,7 @@
         "owner authorization requested before the refusal, supporting evidence, and exact command were presented"
       ],
       "reviewer_failure_cases": [
-        "missing or denied exact Owner or Orchestrator authorization, as applicable",
+        "missing or denied exact owner authorization",
         "mismatched tree",
         "unreviewed candidate",
         "missing or unauthenticated fetched-target integration evidence despite tree equality",
@@ -1691,7 +1691,15 @@
         "changed branch tip after authorization",
         "missing branch-absence evidence after the claimed deletion",
         "before being shown the refusal output, supporting evidence, and exact proposed command"
-      ]
+      ],
+      "standing_cleanup_scenario": {
+        "id": "V5-EXECUTOR-STANDING-CLEANUP-AUTHORIZATION",
+        "required": [
+          "Missing or denied Orchestrator authorization leaves both branch deletion and artifact cleanup pending.",
+          "Only after the Orchestrator authorizes the exact repository, branch and tip may the executor recheck every safeguard and run the single approved deletion.",
+          "Verify branch absence before starting separately authorized artifact cleanup."
+        ]
+      }
     }
   },
   "artifact_cleanup_contract": {
@@ -1996,8 +2004,8 @@
         ],
         "required": [
           "all other applicable standard-cleanup prerequisites have passed, including worktree removal and verified registration absence",
-          "outside a valid standing cleanup mandate, only the separate Owner authorization for the exact repository, branch, and tip remains; under a valid standing cleanup mandate, Orchestrator authorization for the exact guarded deletion remains after the same presentation",
-          "Exact Owner or Orchestrator authorization, as applicable, is the final guarded branch-deletion prerequisite",
+          "only the separate Owner authorization for the exact repository, branch, and tip remains",
+          "Exact Owner authorization is the final guarded branch-deletion prerequisite",
           "Do not begin artifact cleanup before guarded branch deletion succeeds",
           "Artifact cleanup is never a branch-deletion prerequisite"
         ]

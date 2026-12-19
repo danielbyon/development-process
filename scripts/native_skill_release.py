@@ -917,9 +917,10 @@ def parse_versioned_release_record(body: str) -> tuple[str, dict[str, str]]:
                 "source_inventory", "candidate_inventory", "base_inventory", "bridge_inventory"):
             if result[field] not in INVENTORY_CONTRACTS:
                 raise ReleaseError("Preparation record has an invalid inventory contract")
-        if (result["candidate_inventory"] != result["source_inventory"]
-                or result["bridge_inventory"] != result["base_inventory"]):
+        if result["candidate_inventory"] != result["source_inventory"]:
             raise ReleaseError("Preparation record mixes source and candidate inventory")
+        if result["bridge_inventory"] != result["base_inventory"]:
+            raise ReleaseError("Preparation record mixes protected base and bridge inventory")
         if result["threat_model_blob"] != "none" and not SHA.fullmatch(result["threat_model_blob"]):
             raise ReleaseError("Preparation record has an invalid threat-model blob")
         for field in (
@@ -1961,6 +1962,30 @@ def _exception_authorization(github, repo: str, number: int, evidence: dict[str,
     return result
 
 
+def _mentions_record(text: str, prefix: str) -> bool:
+    """Recognize a displaced record for blocking only. Authority needs the exact prefix."""
+    words = prefix.rstrip(": ").split()
+    marker = r"\s+".join(map(re.escape, words))
+    return re.search(marker + r"[\s*_~\x60]*(?::|\{)", text, re.IGNORECASE) is not None
+
+
+def _legacy_acceptance_shape(evidence: dict[str, Any]) -> bool:
+    """Only a recognizable v1 decision may use the obsolete-record edit exception."""
+    protocol = evidence.get("acceptance_protocol", 1)
+    allowed = {
+        "base", "head", "tree", "verdict", "independent_review", "orchestrator_inspection",
+        "required_ci", "checks", "compatibility", "affected_hosts", "acceptance_protocol",
+        "inventory", "threat_model_blob",
+    }
+    return (type(protocol) is int and protocol == 1 and evidence.keys() <= allowed
+            and evidence.get("inventory", LEGACY_INVENTORY) == LEGACY_INVENTORY
+            and evidence.get("threat_model_blob") is None
+            and evidence.get("verdict") == "READY" and bool(evidence.get("checks"))
+            and evidence.get("independent_review") == "accepted"
+            and evidence.get("orchestrator_inspection") == "accepted"
+            and evidence.get("required_ci") == "passed")
+
+
 def _accepted_review_v2(git, github, pr, base, head, tree, comments):
     """Resolve one final, unrevoked, unsuperseded protocol-2 acceptance."""
     number = pr["number"]
@@ -1979,6 +2004,8 @@ def _accepted_review_v2(git, github, pr, base, head, tree, comments):
             for prefix, kind in prefixes:
                 if line.startswith(prefix):
                     found.append((prefix, kind, line))
+                elif _mentions_record(line, prefix):
+                    raise ReleaseError("Ambiguous lifecycle record marker")
         if not found:
             continue
         if len(found) != 1:
@@ -1991,7 +2018,7 @@ def _accepted_review_v2(git, github, pr, base, head, tree, comments):
         if any(not isinstance(evidence.get(key), str) or not SHA.fullmatch(evidence[key])
                for key in ("base", "head", "tree")):
             raise ReleaseError("Invalid or missing lifecycle target")
-        if kind != "acceptance" or evidence.get("acceptance_protocol") == 2:
+        if kind != "acceptance" or not _legacy_acceptance_shape(evidence):
             created = _api_timestamp(comment.get("created_at"), "Lifecycle evidence")
             if created != _api_timestamp(comment.get("updated_at"), "Lifecycle evidence"):
                 raise ReleaseError("Lifecycle evidence was edited")
@@ -4169,16 +4196,17 @@ class ReleaseController:
                 raise ReleaseError("Missing Issue #59 host evidence")
             for comment in batch:
                 body = comment.get("body") or ""
-                if (not body.startswith(prefix) or comment.get("user", {}).get("id") != OWNER_ID
-                        or comment.get("issue_url") != f"https://api.github.com/repos/{self.repository}/issues/59"):
+                if (comment.get("user", {}).get("id") != OWNER_ID
+                        or comment.get("issue_url") != f"https://api.github.com/repos/{self.repository}/issues/59"
+                        or not _mentions_record(body, prefix)):
                     continue
                 order = _comment_order(comment, "Published host check")
                 if order[0] <= published:
                     continue
-                # An edited failure cannot identify its own original scope.
+                # A moved marker or edited failure cannot establish its original scope.
                 # Require a fresh observation after the edit before taking credit.
                 updated = _api_timestamp(comment.get("updated_at"), "Published host check")
-                if updated != order[0]:
+                if updated != order[0] or not body.startswith(prefix):
                     ambiguous_since = max(ambiguous_since, updated, order[0])
                     continue
                 data = _decode_json(body[len(prefix):].encode(), "Published host check", unique_keys=True)

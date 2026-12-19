@@ -1700,6 +1700,26 @@ class CompatibilityReferenceTests(unittest.TestCase):
                     self.git, self.hub, merged, merged, [release.CI_CONTEXT],
                 )
 
+        for prefix in (" ", "- ", "> ", "Details follow.\n"):
+            hold = dict(acceptance, id=8002, updated_at="2026-01-04T00:00:00Z",
+                        body=prefix + "Integration hold: " + json.dumps(target))
+            self.hub.issue_comments[3] = [acceptance, hold]
+            with self.subTest(prefix=prefix), self.assertRaisesRegex(
+                    release.ReleaseError, "marker|edited"):
+                release._verify_source_eligibility(
+                    self.git, self.hub, merged, merged, [release.CI_CONTEXT],
+                )
+        duplicate = json.loads(acceptance["body"].split(": ", 1)[1])
+        duplicate.update(base="a" * 40, acceptance_protocol="2")
+        self.hub.issue_comments[3] = [acceptance, dict(
+            acceptance, id=8003, updated_at="2026-01-04T00:00:00Z",
+            body="Accepted integration: " + json.dumps(duplicate),
+        )]
+        with self.assertRaisesRegex(release.ReleaseError, "edited"):
+            release._verify_source_eligibility(
+                self.git, self.hub, merged, merged, [release.CI_CONTEXT],
+            )
+
     def require_published_check(self):
         _, merged, evidence, comment = self.focused_substantive_source()
         evidence["published_host_checks"] = {"Codex": "tag-install"}
@@ -1764,12 +1784,25 @@ class CompatibilityReferenceTests(unittest.TestCase):
                 with self.subTest(edited=field), self.assertRaisesRegex(
                         release.ReleaseError, "Codex.*tag-install"):
                     self.controller._check_published_hosts(published, {"Codex": "tag-install"})
+            for prefix in (" ", "- ", "\n", "__", "Details follow.\n"):
+                moved = dict(failure, id=9515, updated_at="2026-01-07T00:00:00Z",
+                             body=prefix + failure["body"])
+                hub.issue_comments[59] = [valid, moved]
+                with self.subTest(prefix=prefix), self.assertRaisesRegex(
+                        release.ReleaseError, "Codex.*tag-install"):
+                    self.controller._check_published_hosts(published, {"Codex": "tag-install"})
             hub.start(45, "publish")
             with self.assertRaisesRegex(release.ReleaseError, "Codex.*tag-install"):
                 self.controller.prepare("1.1.0", merged, "publish")
-            fresh = dict(valid, id=9512, created_at="2026-01-08T00:00:00Z",
+            fresh = dict(valid, id=9517, created_at="2026-01-08T00:00:00Z",
                          updated_at="2026-01-08T00:00:00Z")
-            hub.issue_comments[59] = [valid, edited, fresh]
+            both = {"Codex": "tag-install", "ChatGPT Workspace": "tag-install"}
+            workspace = dict(valid, id=9513, body=valid["body"].replace("Codex", "ChatGPT Workspace"))
+            hub.issue_comments[59] = [valid, workspace, moved, fresh]
+            with self.assertRaisesRegex(release.ReleaseError, "ChatGPT Workspace.*tag-install"):
+                self.controller._check_published_hosts(published, both)
+            hub.issue_comments[59].append(dict(fresh, id=9516, body=workspace["body"]))
+            self.controller._check_published_hosts(published, both)
             hub.start(46, "publish")
             self.controller.prepare("1.1.0", merged, "publish")
             publish.assert_called_once_with(2)
@@ -2363,6 +2396,20 @@ class AcceptanceLifecycleTests(unittest.TestCase):
                 with self.subTest(target=fields), self.assertRaisesRegex(
                         release.ReleaseError, "lifecycle target"):
                     self.verify_v2([ready, hold(fields)])
+
+    def test_displaced_markers_and_changed_protocol_cannot_hide_a_decision(self):
+        ready = self.comment(1250, "acceptance", self.acceptance(), "2026-01-01T00:00:00Z")
+        for prefix in (" ", "- ", "> ", "Note: ", "__"):
+            with self.subTest(prefix=prefix), self.assertRaisesRegex(release.ReleaseError, "marker"):
+                self.verify_v2([dict(ready, body=prefix + ready["body"])])
+        for protocol in ("2", 1, None):
+            evidence = self.acceptance(base="a" * 40, acceptance_protocol=protocol)
+            if protocol is None:
+                del evidence["acceptance_protocol"]
+            duplicate = self.comment(1251, "acceptance", evidence, "2026-01-01T01:00:00Z",
+                                     "2026-01-01T02:00:00Z")
+            with self.subTest(protocol=protocol), self.assertRaisesRegex(release.ReleaseError, "edited"):
+                self.verify_v2([ready, duplicate])
 
     def test_reissuance_requires_unchanged_compatibility_identity(self):
         first = self.comment(1202, "acceptance", self.acceptance(), "2026-01-01T00:00:00Z")
@@ -3320,10 +3367,13 @@ class ReleaseRecordTransitionTests(unittest.TestCase):
         fixture = json.loads(
             (ROOT / "tests/fixtures/native_release_transition.json").read_text()
         )
+        required = {"v1-preparation", "v2-preparation"}
+        exercised = set()
         for case in fixture["classification_cases"]:
-            if not case.get("candidate_validation_required"):
+            if case["id"] not in required:
                 continue
             with self.subTest(case=case["id"]):
+                self.assertIs(case.get("candidate_validation_required"), True)
                 with patch.dict(os.environ, {"RELEASE_APP_ID": fixture["release_app_id"]}):
                     _, record = release.parse_versioned_release_record(case["body"])
                 head = record["bridge_sha"]
@@ -3347,6 +3397,8 @@ class ReleaseRecordTransitionTests(unittest.TestCase):
                                 api, checks, [release.CI_CONTEXT], head,
                                 retained=False, candidate=True,
                             )
+                exercised.add(case["id"])
+        self.assertEqual(exercised, required)
 
 
 class LifecycleFixtureTests(unittest.TestCase):

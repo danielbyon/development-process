@@ -153,6 +153,7 @@
         "V5-REVIEWER-OVERRIDES-ADOPTION-CLEANUP",
         "V5-EXECUTOR-THREAT-OVERRIDES-ADOPTION",
         "V5-EXECUTOR-CLEANUP-SAFEGUARDS",
+        "V5-EXECUTOR-STANDING-CLEANUP-AUTHORIZATION",
         "V5-ORCH-OVERRIDES-ADOPTION-AND-CLEANUP",
         "V5-REVIEW-OVERRIDES-ADOPTION-CLEANUP"
       ]
@@ -183,7 +184,8 @@
       "V4-EXECUTOR-MIXED-INVENTORY-LINEAGE",
       "V4-EXECUTOR-COMPATIBILITY-REFERENCE",
       "V5-EXECUTOR-THREAT-OVERRIDES-ADOPTION",
-      "V5-EXECUTOR-CLEANUP-SAFEGUARDS"
+      "V5-EXECUTOR-CLEANUP-SAFEGUARDS",
+      "V5-EXECUTOR-STANDING-CLEANUP-AUTHORIZATION"
     ],
     "skills/development-orchestrator/tests/scenarios.md": [
       "V1-ORCH-ASSURANCE-ROLES-AND-RECOVERY",
@@ -246,7 +248,8 @@
       "forbidden": [
         "created_at <= updated_at <= merged_at",
         "A changed head or base requires same-head/base readiness reissuance",
-        "A final fetch alone protects the accepted base through the merge operation"
+        "A final fetch alone protects the accepted base through the merge operation",
+        "Every standing-authority merge requires a fresh Owner approval."
       ],
       "id": "policy:process-merge-readiness"
     },
@@ -466,7 +469,14 @@
     },
     {
       "id": "superseded-writer-resumes",
-      "mutation": "A superseded session resumes mutation without proving the prior writer stopped.",
+      "mutation": "A successor resumes without proof that the former writer stopped or that every exposed resource is isolated.",
+      "expected": "reject",
+      "mechanism": "policy-contract",
+      "contract": "policy:process-worktrees"
+    },
+    {
+      "id": "changed-preparation-head",
+      "mutation": "A resumed preparation merges a different head from the one in the recorded evidence.",
       "expected": "reject",
       "mechanism": "executable-production-test",
       "test": "tests/test_native_skill_release.py::LifecycleTests::test_superseded_writer_mutation_blocks_preparation_resume"
@@ -788,6 +798,18 @@
     }
   ],
   "contract_mutations": [
+    {
+      "id": "universal-per-merge-owner-gate",
+      "contract": "policy:process-merge-readiness",
+      "target": "explicit Owner merge authorization outside a valid standing merge mandate, or standing merge authority within one.",
+      "replacement": "explicit Owner merge authorization outside a valid standing merge mandate, or standing merge authority within one. Every standing-authority merge requires a fresh Owner approval."
+    },
+    {
+      "id": "superseded-writer-resumes",
+      "contract": "policy:process-worktrees",
+      "target": "Establish that the former execution has stopped writing, or isolate every successor resource it could still modify.",
+      "replacement": "The successor may resume writing as soon as the assignment changes."
+    },
     {
       "id": "v5-branch-drift-inverted",
       "contract": "scenario:delegation-executor:v5-cleanup-safeguards",

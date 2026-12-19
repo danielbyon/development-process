@@ -7,6 +7,7 @@ import json
 import os
 from pathlib import Path
 import re
+import subprocess
 import sys
 import unittest
 from unittest.mock import patch
@@ -96,7 +97,7 @@ def scenario_section(markdown: str, scenario_id: str) -> str:
     """Return one scenario body, case-folded, without its trailing siblings."""
     lines = markdown.splitlines()
     for index, line in enumerate(lines):
-        if line.startswith(f"## {scenario_id}"):
+        if line.startswith(f"## {scenario_id}: "):
             end = next(
                 (position for position in range(index + 1, len(lines))
                  if lines[position].startswith("## ")),
@@ -140,7 +141,7 @@ class AutonomousContractFixtureTests(unittest.TestCase):
                 ]
                 self.assertEqual(len(matches), 1, (obligation, scenario, matches))
                 section = (ROOT / matches[0]).read_text()
-                self.assertIn(f"## {scenario}", section)
+                self.assertTrue(scenario_section(section, scenario).strip(), scenario)
         self.assertIn(
             "Empirical agent-compliance testing",
             self.contract["qualification"]["excluded"],
@@ -159,11 +160,16 @@ class AutonomousContractFixtureTests(unittest.TestCase):
                     contract_violations(section, contract), [], contract.get("id"),
                 )
 
+    def test_scenario_id_must_end_at_the_title_separator(self):
+        sibling = "## V1-PLAN-LONG: sibling\nwrong"
+        with self.assertRaisesRegex(AssertionError, "missing"):
+            scenario_section(sibling, "V1-PLAN")
+        self.assertEqual(scenario_section(sibling + "\n## V1-PLAN: exact\nright", "V1-PLAN"), "right")
+
     def test_scenario_outcome_contracts_preserve_required_semantics(self):
         for contract in self.contract["scenario_contracts"]:
             with self.subTest(contract=contract["id"], path=contract["path"]):
                 content = (ROOT / contract["path"]).read_text()
-                self.assertIn(f"## {contract['scenario']}", content)
                 section = scenario_section(content, contract["scenario"])
                 self.assertEqual(
                     contract_violations(section, contract), [], contract["id"],
@@ -233,11 +239,13 @@ class AutonomousContractFixtureTests(unittest.TestCase):
         self.assertGreaterEqual(len(cases), 10)
         self.assertEqual(cases["self-granted-mandate"]["expected"], "reject")
         self.assertEqual(
-            cases["superseded-writer-resumes"]["mechanism"],
-            "executable-production-test",
+            cases["superseded-writer-resumes"]["contract"], "policy:process-worktrees",
         )
         self.assertEqual(
-            cases["superseded-writer-resumes"]["test"],
+            cases["changed-preparation-head"]["mechanism"], "executable-production-test",
+        )
+        self.assertEqual(
+            cases["changed-preparation-head"]["test"],
             "tests/test_native_skill_release.py::LifecycleTests::"
             "test_superseded_writer_mutation_blocks_preparation_resume",
         )
@@ -283,6 +291,10 @@ class AutonomousContractFixtureTests(unittest.TestCase):
         for mutation_id in mutation_ids:
             self.assertIn(mutation_id, cases)
             self.assertEqual(cases[mutation_id]["mechanism"], "policy-contract")
+        for name in ("universal-per-merge-owner-gate", "superseded-writer-resumes"):
+            self.assertIn(name, mutation_ids)
+            mutation = next(m for m in self.contract["contract_mutations"] if m["id"] == name)
+            self.assertEqual(mutation["contract"], cases[name]["contract"])
         self.assertIn("v5-branch-drift-inverted", mutation_ids)
         self.assertIn("section-15-invariants-optional", mutation_ids)
 
@@ -416,15 +428,35 @@ class NativeReleaseTransitionFixtureTests(unittest.TestCase):
                     self.assertNotEqual(
                         classified, case["forced_classification"],
                     )
-                if "candidate_validation_required" in case:
-                    self.assertIs(case["candidate_validation_required"], True)
-                if case.get("requires_catalog_diff_validation"):
-                    self.assertTrue(case["requires_catalog_diff_validation"])
+                if case["id"] in {"v1-preparation", "v2-preparation"}:
+                    self.assertIs(case.get("candidate_validation_required"), True)
+                if case["id"] == "catalog-promotion-without-record":
+                    self.assertIs(case.get("requires_catalog_diff_validation"), True)
                     self.assertEqual(classified, "catalog_promotion")
-                    workflow = (ROOT / ".github/workflows/ci.yml").read_text()
-                    self.assertRegex(
-                        workflow, r"validate-catalog-promotion\s+--base-sha",
-                    )
+                    self.assert_catalog_dispatch()
+
+    def assert_catalog_dispatch(self):
+        """Run the workflow shell with a local stand-in for the controller."""
+        import yaml
+
+        workflow = yaml.safe_load((ROOT / ".github/workflows/ci.yml").read_text())
+        steps = workflow["jobs"]["committed-pr-diff"]["steps"]
+        guard, = [s for s in steps if s.get("name") == "Enforce forward-only release catalog promotions"]
+        self.assertNotIn("if", guard)
+        self.assertEqual(guard["env"]["EXPECTED_BASE_SHA"], "${{ github.event.pull_request.base.sha }}")
+        self.assertEqual(guard["env"]["EXPECTED_TEST_SHA"], "${{ github.sha }}")
+        base, integration = "a" * 40, "b" * 40
+        stub = """set -eu
+python3() { printf '%s\\n' "$@"; }
+"""
+        result = subprocess.run(
+            ["bash", "-c", stub + guard["run"]], check=True, capture_output=True, text=True,
+            env={"EXPECTED_BASE_SHA": base, "EXPECTED_TEST_SHA": integration},
+        )
+        self.assertEqual(result.stdout.splitlines(), [
+            "scripts/native_skill_release.py", "validate-catalog-promotion",
+            "--base-sha", base, "--integration-sha", integration,
+        ])
 
 
 class LifecycleAndThreatFixtureTests(unittest.TestCase):

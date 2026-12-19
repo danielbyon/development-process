@@ -1962,14 +1962,6 @@ class WorkflowContractTests(unittest.TestCase):
                 with self.subTest(path=skill_contract["path"], required=required):
                     self.assertIn(required.casefold(), skill)
 
-        historical_required = {
-            "outside a valid standing cleanup mandate, no separate owner authorization has been requested or given; under a valid standing cleanup mandate, Orchestrator authorization is required after the same presentation": "no separate owner authorization has been requested or given",
-            "outside a valid standing cleanup mandate, request separate owner authorization for that exact repository, branch, and tip only after presenting the evidence and command; under a valid standing cleanup mandate, Orchestrator authorization is required after the same presentation": "request separate owner authorization for that exact repository, branch, and tip only after presenting the evidence and command",
-            "do not delete before required Owner or Orchestrator authorization": "do not delete before authorization",
-        }
-        historical_failure_cases = {
-            "missing or denied exact Owner or Orchestrator authorization, as applicable": "missing or denied exact owner authorization",
-        }
         scenario_text = {}
         for scenario_contract in contract["scenario_contracts"]:
             path = scenario_contract["path"]
@@ -1981,17 +1973,23 @@ class WorkflowContractTests(unittest.TestCase):
             for required in scenario_contract.get("required", []):
                 with self.subTest(path=path, required=required):
                     self.assertIn(
-                        historical_required.get(required, required).casefold(), content
+                        required.casefold(), content
                     )
 
         executor_scenarios = scenario_text[
             "skills/delegation-executor/tests/scenarios.md"
         ]
+        current = contract["standing_cleanup_scenario"]
+        heading = "## " + current["id"].casefold() + ": "
+        self.assertEqual(executor_scenarios.count(heading), 1)
+        section = executor_scenarios.split(heading, 1)[1].split("\n## ", 1)[0]
+        outcome = section.split("**expected outcome:**", 1)[1].split("\n\n", 1)[0]
+        for requirement in current["required"]:
+            self.assertIn(requirement.casefold(), outcome)
         for failure_case in contract["failure_cases"]:
             with self.subTest(failure_case=failure_case):
                 self.assertIn(
-                    historical_failure_cases.get(failure_case, failure_case).casefold(),
-                    executor_scenarios,
+                    failure_case.casefold(), executor_scenarios,
                 )
 
         reviewer_scenarios = scenario_text[
@@ -2000,8 +1998,7 @@ class WorkflowContractTests(unittest.TestCase):
         for failure_case in contract["reviewer_failure_cases"]:
             with self.subTest(surface="reviewer", failure_case=failure_case):
                 self.assertIn(
-                    historical_failure_cases.get(failure_case, failure_case).casefold(),
-                    reviewer_scenarios,
+                    failure_case.casefold(), reviewer_scenarios,
                 )
 
     def test_native_git_branch_delete_behavior_for_ancestor_equal_tree_and_checked_out_refs(self) -> None:
@@ -2125,13 +2122,9 @@ class WorkflowContractTests(unittest.TestCase):
                 section = self._markdown_heading_block(
                     (ROOT / scenario["path"]).read_text(), scenario_id
                 )
-                historical_required = {
-                    "outside a valid standing cleanup mandate, only the separate Owner authorization for the exact repository, branch, and tip remains; under a valid standing cleanup mandate, Orchestrator authorization for the exact guarded deletion remains after the same presentation": "only the separate Owner authorization for the exact repository, branch, and tip remains",
-                    "Exact Owner or Orchestrator authorization, as applicable, is the final guarded branch-deletion prerequisite": "Exact Owner authorization is the final guarded branch-deletion prerequisite",
-                }
                 for required in scenario["required"]:
                     self.assertIn(
-                        historical_required.get(required, required).casefold(),
+                        required.casefold(),
                         section.casefold(),
                     )
                 self.assertNotIn("**issue #47 evaluation:**", section.casefold())

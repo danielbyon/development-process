@@ -261,7 +261,7 @@
       "bridge_inventory": "three-v1",
       "expected": "reject",
       "validator": "parse_versioned_release_record",
-      "error": "Preparation record mixes source and candidate inventory"
+      "error": "Preparation record mixes protected base and bridge inventory"
     },
     {
       "id": "missing-independent-reviewer",
