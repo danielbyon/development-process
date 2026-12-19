@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted for Issue #55. The policy applies prospectively after integration. Existing tasks continue under their approved handoff and recorded policy pin.
+Accepted for Issue #55. The policy applies prospectively after integration. Existing tasks continue under their approved handoff and recorded policy pin. Issue #85 prospectively defines five roles and bounded standing authority subject to the approved release and adoption boundaries; the historical four-role record and completed evidence remain unchanged.
 
 ## Context
 
@@ -48,3 +48,28 @@ Keep Skill identifiers and compatible interfaces stable. Product names remain wh
 - Conditional integrations remain enforceable when used; unavailable capabilities do not become passes.
 - Existing Skill names, distribution contracts, task pins, historical records, and published releases remain unchanged.
 - L1/L2 qualification uses current contract assertions and existing automated suites; live harness, end-to-end, and empirical agent testing remain excluded.
+
+## Amendment for Issue #85: five roles and standing authority
+
+Issue #85 extends the role model from four roles to five. The historical four-role decision remains intact. Its active interpretation is amended as follows.
+
+- **Planner** performs read-only investigation and prepares or revises technical plans, alternatives, interfaces, dependencies, failure modes, and validation. Planner cannot expand scope or approve its own delegated plan. Explicit reassignment may make Planner the Implementor without another Owner approval when scope and authority remain unchanged.
+- **Independent Reviewer** is a named role using a separate non-authoring execution. It inspects the full candidate and each correction with cumulative coverage. A reviewer who authors a correction cannot independently review that correction.
+- **Standing mandates** carry bounded Owner authority for assigned projects, accepted work, permitted operations, conditions, exclusions, policy and threat-model identities, source approval, and revocation state. Orchestrator may establish conforming assurance contracts, approve delegated plans, schedule eligible work, and integrate final `READY` changes within that record. Material decisions, substantive exceptions, unmandated integration, exceptional integration, and prospective revocation remain with Owner.
+- **Concurrent scheduling** is the default under a valid mandate. Orchestrator checks the entire proposed group for assignment, interface, file, migration, mutable-resource, shared-test, infrastructure, and integration-order conflicts. Pairwise independence is insufficient. Only affected work is serialized when conflicts or unverified compatibility require it.
+- **Assignment supersession** explicitly replaces prior implementation, merge, or cleanup authority. Before mutation resumes, the successor establishes that the former execution stopped writing or isolates resources it could still modify. Uncertain operations are reconciled rather than replayed.
+- **Final acceptance** uses the protocol-2 lifecycle. Orchestrator enforces current authority, feedback, holds, revocations, exact base/head/tree, review, inspection, checks, and readiness before integration, including `READY` and separate Owner-authorized `READY WITH EXPLICIT EXCEPTION` decisions and protection of the accepted base through the merge with strict up-to-date checks, a merge queue, or shared serialization where those mechanisms are insufficient. The release controller verifies evidence retrospectively and cannot prevent an unauthorized substantive merge by itself.
+- **Cleanup authority** follows the assigned role and provenance without repeated generic approval inside a valid mandate. All exact-target, protected-resource, enrollment, primary-main, guarded-removal, and artifact-containment safeguards remain. Standing authority adds no machine-wide discovery or deletion, primary-checkout file deletion, broad process termination, history rewriting, or MCP lifecycle authority.
+- **Adoption** is explicit and prospective. A qualified immutable release does not activate or adopt autonomy. One Owner action may adopt it for named active tasks, naming the approved immutable revision, effective scope, and each generic gate or repeated generic requirement it supersedes, while preserving original pins, provenance, independently imposed restrictions, accepted obligations, failures and unverified results, substantive exceptions, prior amendments unless expressly superseded, and unfinished work.
+
+The five-Skill package transition does not change the meaning of historical three-Skill releases or prove empirical agent compliance. Qualification remains L1 source and contract inspection and L2 controlled first-party verification, with direct semantic inspection where instruction meaning requires it.
+
+### Additional failure modes and invariants
+
+- A mandate lacking exact projects, operations, identities, conditions, exclusions, or revocation state grants no autonomy.
+- Revocation is prospective and reconciled after resumption or interruption. It does not reopen completed work.
+- Whole-group conflict detection and assignment supersession precede concurrent mutation.
+- No acceptance, review, inspection, compatibility, or lifecycle record can be self-validating.
+- Pre-merge enforcement and retrospective release verification remain distinct.
+- Historical three-Skill inventories, four-role records, release evidence, and task pins retain their original meaning.
+- The proposed autonomy cannot authorize its own implementation, merge, release, activation, or adoption.
