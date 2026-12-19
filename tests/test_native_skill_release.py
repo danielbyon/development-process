@@ -1761,6 +1761,7 @@ class RecoveryAndPromotionTests(unittest.TestCase):
             controller.github.rulesets = Mock(return_value=[])
             controller._create_or_resume_draft = Mock(return_value={"id": 72, "draft": True})
             pr_reads = 0
+            labels = []
             def api(path, **kwargs):
                 if path.endswith("/branches/main"):
                     return {"commit": {"sha": record["base_sha"]}}
@@ -1768,7 +1769,7 @@ class RecoveryAndPromotionTests(unittest.TestCase):
                 if path.endswith("/pulls/50"):
                     pr_reads += 1
                     if pr_reads == 1:
-                        return {**pr, "head": {"sha": prepared.bridge_sha},
+                        return {**pr, "labels": labels, "head": {"sha": prepared.bridge_sha},
                                 "base": {"ref": "main", "sha": record["base_sha"]}}
                     return {**pr, "state": "closed", "merged_at": "2026-12-13T00:00:00Z"}
                 return None
@@ -1776,6 +1777,14 @@ class RecoveryAndPromotionTests(unittest.TestCase):
             original_run = controller.git.run
             controller.git.run = lambda *args, **kwargs: "" if args[:1] == ("fetch",) else original_run(*args, **kwargs)
             with unittest.mock.patch("native_skill_release.validate_protection", return_value=[]):
+                with self.assertRaisesRegex(release.ReleaseError, "release-administration"):
+                    controller._recover_preparation(
+                        release.Version.parse("1.1.0"), record["source_sha"], [], "publish",
+                    )
+                controller.github.merge_pull_request.assert_not_called()
+                controller._create_or_resume_draft.assert_not_called()
+                pr_reads = 0
+                labels = pr["labels"]
                 recovered = controller._recover_preparation(
                     release.Version.parse("1.1.0"), record["source_sha"], [], "publish",
                 )
@@ -2137,7 +2146,8 @@ class ControlledGitHub(release.GitHub):
                                                   path=".github/workflows/ci.yml")
         self.native[f"actions/jobs/{job}"] = dict(common, id=job, run_id=run, name=release.CI_CONTEXT,
             steps=[{"name": n, "conclusion": "success"} for n in (
-                "Verify revision and check committed diff", "Validate exact release candidate")])
+                "Verify revision and check committed diff", "Validate exact release candidate",
+                    *release.RELEASE_CI_STEPS)])
         self.native[f"check-runs/{job}"] = dict(common, id=job, name=release.CI_CONTEXT,
                                                app={"slug": "github-actions"})
         self.checks[number] = [{"name": release.CI_CONTEXT, "state": "SUCCESS",
@@ -2336,6 +2346,23 @@ class LifecycleTests(unittest.TestCase):
         self.hub = ControlledGitHub(self.root, release.LEGACY_INVENTORY)
         self.controller = release.ReleaseController(self.root, self.hub.repository)
         self.controller.github = self.hub
+
+    def test_preparation_losing_label_while_checks_run_cannot_merge(self):
+        hub = self.hub
+        hub.start(44, "draft")
+        wait = hub.wait_for_required_checks
+
+        def remove_label(number, required):
+            result = wait(number, required)
+            hub.prs[number]["labels"] = []
+            return result
+
+        with patch.object(hub, "wait_for_required_checks", side_effect=remove_label), \
+                patch.object(hub, "merge_pull_request", wraps=hub.merge_pull_request) as merge:
+            with self.assertRaisesRegex(release.ReleaseError, "release-administration"):
+                self.controller.prepare("1.1.0", None, "draft")
+            merge.assert_not_called()
+        self.assertEqual(len(hub.releases), 1)
 
     def test_new_app_checks_can_lag_without_repeating_any_write(self):
         api = self.hub.api

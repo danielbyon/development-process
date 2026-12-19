@@ -249,6 +249,7 @@ def ci_evidence_responses(repository: str, head: str, *, run: int, job: int,
         "name": "Verify revision and check committed diff",
         "conclusion": "success",
     }]
+    steps.extend({"name": name, "conclusion": "success"} for name in release.RELEASE_CI_STEPS)
     if candidate_step:
         steps.append({
             "name": "Validate exact release candidate",
@@ -1072,6 +1073,18 @@ class CompatibilityReferenceTests(unittest.TestCase):
                 release.ReleaseError, "not a prior integrated PR head"):
             self.controller._compatibility(side_source, side_candidate)
 
+    def test_direct_pass_cannot_use_same_revision_as_baseline(self):
+        self.add_observation(9011, self.proposed, self.legacy, "historical:BASELINE",
+                             pass_hosts=SUPPORTED_HOSTS)
+        self.add_observation(9012, self.proposed, self.proposed, "issuecomment-9011",
+                             pass_hosts=SUPPORTED_HOSTS)
+        source = self.source(
+            self.proposed, "issuecomment-9012", self.proposed, "issuecomment-9011",
+            compatibility="focused-pass:issuecomment-9012", affected_hosts=sorted(SUPPORTED_HOSTS),
+        )
+        with self.assertRaisesRegex(release.ReleaseError, "prior integrated"):
+            self.controller._compatibility(source, self.proposed)
+
     def test_inheritance_rejects_self_and_unmerged_intermediate_head(self):
         for baseline in (self.proposed, self.baseline):
             self.add_observation(9011, baseline, self.legacy, "historical:BASELINE",
@@ -1674,6 +1687,19 @@ class CompatibilityReferenceTests(unittest.TestCase):
         }
         self.assertEqual(len(release._publication_checks(hub, data)), 1)
 
+    def test_edited_hold_cannot_leave_a_source_eligible_by_changing_target(self):
+        merged, acceptance = self.protocol_two_source()
+        self.hub.start(44, "draft")
+        target = dict(base=self.main, head=self.git.parents(merged)[1], tree=self.git.tree(merged))
+        for field in target:
+            hold = dict(acceptance, id=8002, updated_at="2026-01-04T00:00:00Z",
+                        body="Integration hold: " + json.dumps({**target, field: "a" * 40}))
+            self.hub.issue_comments[3] = [acceptance, hold]
+            with self.subTest(field=field), self.assertRaisesRegex(release.ReleaseError, "edited"):
+                release._verify_source_eligibility(
+                    self.git, self.hub, merged, merged, [release.CI_CONTEXT],
+                )
+
     def require_published_check(self):
         _, merged, evidence, comment = self.focused_substantive_source()
         evidence["published_host_checks"] = {"Codex": "tag-install"}
@@ -1722,10 +1748,28 @@ class CompatibilityReferenceTests(unittest.TestCase):
                 hub.issue_comments[59] = [invalid]
                 with self.assertRaisesRegex(release.ReleaseError, "Codex.*tag-install"):
                     self.controller._check_published_hosts(published, {"Codex": "tag-install"})
+            failure = dict(valid, id=9511, body=valid["body"].replace("PASS", "FAIL"))
+            hub.issue_comments[59] = [valid, failure]
+            with self.assertRaisesRegex(release.ReleaseError, "Codex.*tag-install"):
+                self.controller._check_published_hosts(published, {"Codex": "tag-install"})
+            for field, replacement in (("release_id", 4), ("tag", "v1.2.0"), ("target", "b" * 40),
+                                       ("host", "ChatGPT Workspace"), ("check", "discovery")):
+                payload = json.loads(failure["body"].split(": ", 1)[1])
+                payload[field] = replacement
+                unrelated = dict(failure, body="Published host check: " + json.dumps(payload))
+                hub.issue_comments[59] = [valid, unrelated]
+                self.controller._check_published_hosts(published, {"Codex": "tag-install"})
+                edited = dict(unrelated, updated_at="2026-01-07T00:00:00Z")
+                hub.issue_comments[59] = [valid, edited]
+                with self.subTest(edited=field), self.assertRaisesRegex(
+                        release.ReleaseError, "Codex.*tag-install"):
+                    self.controller._check_published_hosts(published, {"Codex": "tag-install"})
             hub.start(45, "publish")
             with self.assertRaisesRegex(release.ReleaseError, "Codex.*tag-install"):
                 self.controller.prepare("1.1.0", merged, "publish")
-            hub.issue_comments[59] = [valid]
+            fresh = dict(valid, id=9512, created_at="2026-01-08T00:00:00Z",
+                         updated_at="2026-01-08T00:00:00Z")
+            hub.issue_comments[59] = [valid, edited, fresh]
             hub.start(46, "publish")
             self.controller.prepare("1.1.0", merged, "publish")
             publish.assert_called_once_with(2)
@@ -2301,6 +2345,11 @@ class AcceptanceLifecycleTests(unittest.TestCase):
             old = {**target, field: "a" * 40}
             self.assertEqual(self.verify_v2([ready, hold(old)])["acceptance"],
                              release._record_identity(ready))
+            for created in ("2026-01-01T01:00:00Z", "2026-01-03T00:00:00Z"):
+                edited = dict(hold(old), created_at=created, updated_at="2026-01-04T00:00:00Z")
+                with self.subTest(field=field, created=created), self.assertRaisesRegex(
+                        release.ReleaseError, "edited"):
+                    self.verify_v2([ready, edited])
             for first, second in ((value, old[field]), (old[field], value)):
                 record = hold(target)
                 key = f'"{field}":"{value}"'
@@ -2736,6 +2785,33 @@ class AcceptanceLifecycleTests(unittest.TestCase):
 
 
 class ReleaseRecordTransitionTests(unittest.TestCase):
+    def test_available_job_cannot_contradict_required_suite_results(self):
+        import yaml
+
+        workflow = yaml.safe_load((ROOT / ".github/workflows/ci.yml").read_text())
+        steps = workflow["jobs"]["committed-pr-diff"]["steps"]
+        required = tuple(step["name"] for step in steps
+                         if step.get("name", "").startswith(("Run ", "Enforce forward-only")))
+        self.assertEqual(required, release.RELEASE_CI_STEPS)
+        head = "a" * 40
+        responses = ci_evidence_responses("owner/repo", head, run=71, job=72, candidate=True)
+        job = responses["/repos/owner/repo/actions/jobs/72"]
+
+        def verify(*, retained=False, modern=False):
+            release._ci_evidence(APIGitHub(responses), check_rows(71, 72), [release.CI_CONTEXT],
+                                 head, retained=retained, candidate=True, modern=modern)
+
+        verify()
+        for step in job["steps"]:
+            if step["name"] in required:
+                with self.subTest(step=step["name"]), patch.dict(step, conclusion="skipped"):
+                    with self.assertRaisesRegex(release.ReleaseError, "validation step did not pass"):
+                        verify()
+        job["steps"] = [step for step in job["steps"] if step["name"] not in required]
+        verify(retained=True)
+        with self.assertRaisesRegex(release.ReleaseError, "validation step did not pass"):
+            verify(retained=True, modern=True)
+
     def test_v1_v2_markers_are_strict_and_backward_compatible(self):
         v1 = record_body("v1")
         v2 = record_body("v2")

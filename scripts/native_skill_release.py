@@ -1737,7 +1737,18 @@ def _seal(body: str) -> str:
     return "Release evidence SHA-256: " + _digest(body)
 
 
-def _ci_evidence(github, checks, required, head, *, retained, candidate=False):
+RELEASE_CI_STEPS = (
+    "Enforce forward-only release catalog promotions",
+    "Run shipped Skill workflow contract checks",
+    "Run portable plugin and catalog contract checks",
+    "Run native Skill release controller contracts",
+    "Run primary-main fast-forward safety tests",
+    "Run autonomous orchestration lifecycle contracts",
+    "Run autonomous policy contract checks",
+)
+
+
+def _ci_evidence(github, checks, required, head, *, retained, candidate=False, modern=False):
     """Check each surviving run, job and GitHub Actions check independently."""
     validate_required_checks(checks, required)
     context, workflow, workflow_path = ci_identity(github.repository)
@@ -1771,6 +1782,11 @@ def _ci_evidence(github, checks, required, head, *, retained, candidate=False):
                 if candidate:
                     names.append("Validate exact release candidate")
                 steps = row.get("steps", [])
+                # Older retained workflows need only the steps they actually shipped.
+                if context == CI_CONTEXT and (modern or not retained):
+                    names.extend(RELEASE_CI_STEPS)
+                else:
+                    names.extend(step["name"] for step in steps if step["name"] in RELEASE_CI_STEPS)
                 if any([s["conclusion"] for s in steps if s["name"] == n] != ["success"] for n in names):
                     raise ReleaseError("Required integration or candidate validation step did not pass")
 
@@ -1975,6 +1991,10 @@ def _accepted_review_v2(git, github, pr, base, head, tree, comments):
         if any(not isinstance(evidence.get(key), str) or not SHA.fullmatch(evidence[key])
                for key in ("base", "head", "tree")):
             raise ReleaseError("Invalid or missing lifecycle target")
+        if kind != "acceptance" or evidence.get("acceptance_protocol") == 2:
+            created = _api_timestamp(comment.get("created_at"), "Lifecycle evidence")
+            if created != _api_timestamp(comment.get("updated_at"), "Lifecycle evidence"):
+                raise ReleaseError("Lifecycle evidence was edited")
         records.append({
             "kind": kind, "evidence": evidence, "comment": comment,
             "identity": _record_identity(comment),
@@ -2408,7 +2428,7 @@ def _verify_source_eligibility(git, github, source_sha, main_sha, required):
                 _publication_evidence(github, data)
                 checks = data["checks"]
         _ci_evidence(github, checks, required, head, retained=True,
-                     candidate=is_preparation)
+                     candidate=is_preparation, modern=declared_inventory(git, head) == CURRENT_INVENTORY)
         if selected is None:
             selected = {**pr, "checked_tree": tree}, checks
         if not mechanical:
@@ -2955,6 +2975,8 @@ class ReleaseController:
             latest_pr = self.github.api(
                 f"/repos/{self.repository}/pulls/{pr['number']}", token="github",
             )
+            if "release-administration" not in {item["name"] for item in latest_pr.get("labels", [])}:
+                raise ReleaseError("Preparation lost its release-administration label")
             if (latest_pr.get("body") != pr["body"]
                     or latest_pr.get("head", {}).get("sha") != record["bridge_sha"]
                     or latest_pr.get("base", {}).get("ref") != "main"
@@ -3224,6 +3246,8 @@ class ReleaseController:
             latest_pr = self.github.api(
                 f"/repos/{self.repository}/pulls/{pr['number']}", token="github",
             )
+            if "release-administration" not in {item["name"] for item in latest_pr.get("labels", [])}:
+                raise ReleaseError("Preparation lost its release-administration label")
             if (latest_pr.get("body", "").strip() != body.strip()
                     or latest_pr.get("head", {}).get("sha") != current_prepared.bridge_sha
                     or latest_pr.get("base", {}).get("ref") != "main"
@@ -3688,7 +3712,7 @@ class ReleaseController:
         elif pr["state"] != "open" or pr.get("merged_at"):
             return False
         _ci_evidence(self.github, evidence["prepared"], required, prepared.bridge_sha,
-                     retained=allow_durable_evidence, candidate=True)
+                     retained=allow_durable_evidence, candidate=True, modern=record_version == "v2")
         if not allow_durable_evidence:
             checks = self.github.required_pr_checks(preparation_pr, required)
             if normalize_check_evidence(checks) != evidence["prepared"]:
@@ -3885,6 +3909,8 @@ class ReleaseController:
         if not fields.get("baseline") or not fields.get("baseline_evidence"):
             raise ReleaseError("Compatibility observation lacks its baseline")
         baseline = fields["baseline"]
+        if baseline == reference:
+            raise ReleaseError("Observation baseline must be a distinct prior integrated revision")
         baseline_evidence = fields["baseline_evidence"]
         if baseline_evidence.startswith("historical:"):
             baseline_inventory = historical_compatibility_record(
@@ -4133,6 +4159,7 @@ class ReleaseController:
         expected = {"release_id": release["id"], "tag": release["tag_name"],
                     "target": release["resolved_target_sha"]}
         results = {}
+        ambiguous_since = published
         page = 1
         while True:
             batch = self.github.api(
@@ -4145,6 +4172,15 @@ class ReleaseController:
                 if (not body.startswith(prefix) or comment.get("user", {}).get("id") != OWNER_ID
                         or comment.get("issue_url") != f"https://api.github.com/repos/{self.repository}/issues/59"):
                     continue
+                order = _comment_order(comment, "Published host check")
+                if order[0] <= published:
+                    continue
+                # An edited failure cannot identify its own original scope.
+                # Require a fresh observation after the edit before taking credit.
+                updated = _api_timestamp(comment.get("updated_at"), "Published host check")
+                if updated != order[0]:
+                    ambiguous_since = max(ambiguous_since, updated, order[0])
+                    continue
                 data = _decode_json(body[len(prefix):].encode(), "Published host check", unique_keys=True)
                 host = data.get("host")
                 if (not isinstance(host, str) or host not in checks
@@ -4152,11 +4188,6 @@ class ReleaseController:
                         or type(data.get("release_id")) is not int
                         or any(data.get(key) != value for key, value in expected.items())):
                     continue
-                order = _comment_order(comment, "Published host check")
-                if order[0] <= published:
-                    continue
-                if comment.get("created_at") != comment.get("updated_at"):
-                    raise ReleaseError(f"Edited published host check for {host} {checks[host]}")
                 passed = data == dict(expected, host=host, check=checks[host], result="PASS")
                 if host not in results or order > results[host][0]:
                     results[host] = (order, passed)
@@ -4164,7 +4195,7 @@ class ReleaseController:
                 break
             page += 1
         pending = [f"{host} {check}" for host, check in checks.items()
-                   if host not in results or not results[host][1]]
+                   if host not in results or not results[host][1] or results[host][0][0] <= ambiguous_since]
         if pending:
             self._summary({**expected, "promotion": "BLOCKED", "pending": ", ".join(pending)})
             raise ReleaseError(f"Published {expected}. Promotion requires " + ", ".join(pending))
