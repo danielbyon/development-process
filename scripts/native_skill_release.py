@@ -1962,11 +1962,13 @@ def _exception_authorization(github, repo: str, number: int, evidence: dict[str,
     return result
 
 
-def _mentions_record(text: str, prefix: str) -> bool:
-    """Recognize a displaced record for blocking only. Authority needs the exact prefix."""
-    words = prefix.rstrip(": ").split()
-    marker = r"\s+".join(map(re.escape, words))
-    return re.search(marker + r"[\s*_~\x60]*(?::|\{)", text, re.IGNORECASE) is not None
+def _record_marker_count(text: str, prefix: str) -> int:
+    """Count visible markers across the entire comment, never to grant authority."""
+    # Formatting and line wraps can displace or split a veto. Compare this
+    # count with the exact structured lines before discarding any comment.
+    compact = re.sub(r"[\s*_~>\x60-]+", "", text.casefold())
+    marker = prefix.rstrip(": ").replace(" ", "").casefold()
+    return compact.count(marker + ":") + compact.count(marker + "{")
 
 
 def _legacy_acceptance_shape(evidence: dict[str, Any]) -> bool:
@@ -1999,13 +2001,15 @@ def _accepted_review_v2(git, github, pr, base, head, tree, comments):
         ("Integration hold release: ", "hold_release"),
     )
     for comment in comments:
-        found = []
-        for line in (comment.get("body") or "").splitlines():
-            for prefix, kind in prefixes:
-                if line.startswith(prefix):
-                    found.append((prefix, kind, line))
-                elif _mentions_record(line, prefix):
-                    raise ReleaseError("Ambiguous lifecycle record marker")
+        body = comment.get("body") or ""
+        markers = sum(_record_marker_count(body, prefix) for prefix, _ in prefixes)
+        found = [
+            (prefix, kind, line)
+            for line in body.splitlines()
+            for prefix, kind in prefixes if line.startswith(prefix)
+        ]
+        if markers != len(found):
+            raise ReleaseError("Ambiguous lifecycle record marker")
         if not found:
             continue
         if len(found) != 1:
@@ -4198,7 +4202,7 @@ class ReleaseController:
                 body = comment.get("body") or ""
                 if (comment.get("user", {}).get("id") != OWNER_ID
                         or comment.get("issue_url") != f"https://api.github.com/repos/{self.repository}/issues/59"
-                        or not _mentions_record(body, prefix)):
+                        or not _record_marker_count(body, prefix)):
                     continue
                 order = _comment_order(comment, "Published host check")
                 if order[0] <= published:

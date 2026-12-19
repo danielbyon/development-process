@@ -1687,6 +1687,40 @@ class CompatibilityReferenceTests(unittest.TestCase):
         }
         self.assertEqual(len(release._publication_checks(hub, data)), 1)
 
+    def test_source_reader_rejects_wrapped_vetoes_before_discarding_comments(self):
+        merged, acceptance = self.protocol_two_source()
+        self.hub.start(44, "draft")
+
+        def source(*comments):
+            self.hub.issue_comments[3] = list(comments)
+            return release._verify_source_eligibility(
+                self.git, self.hub, merged, merged, [release.CI_CONTEXT],
+            )[0]
+
+        for prose in ("", "Reviewed the integration.\n"):
+            ready = dict(acceptance, body=prose + acceptance["body"])
+            self.assertEqual(source(ready)["acceptance"], release._record_identity(ready))
+
+        target = dict(base=self.main, head=self.git.parents(merged)[1], tree=self.git.tree(merged))
+        for marker in ("Integration hold", "Acceptance revocation"):
+            payload = dict(target)
+            if marker == "Acceptance revocation":
+                payload["acceptance"] = release._record_identity(acceptance)
+            veto = dict(acceptance, id=8002, created_at="2026-01-04T00:00:00Z",
+                        updated_at="2026-01-04T00:00:00Z", body=marker + ": " + json.dumps(payload))
+            with self.assertRaisesRegex(release.ReleaseError, "Post-merge"):
+                source(acceptance, veto)
+            for split in (marker.replace(" ", "\n"), marker + "\n", marker.replace(" ", "\r\n> ")):
+                body = split + ": " + json.dumps(payload)
+                edited = dict(veto, updated_at="2026-01-05T00:00:00Z", body=body)
+                with self.subTest(marker=split), self.assertRaisesRegex(release.ReleaseError, "marker"):
+                    source(acceptance, edited)
+                with self.assertRaisesRegex(release.ReleaseError, "marker"):
+                    source(dict(acceptance, body=acceptance["body"] + "\n" + body))
+                for foreign in (dict(edited, user={"id": 1}), dict(edited, issue_url="other")):
+                    self.assertEqual(source(acceptance, foreign)["acceptance"],
+                                     release._record_identity(acceptance))
+
     def test_edited_hold_cannot_leave_a_source_eligible_by_changing_target(self):
         merged, acceptance = self.protocol_two_source()
         self.hub.start(44, "draft")
