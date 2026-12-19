@@ -7,11 +7,12 @@ description: Use when a user says `implemented`, asks for `review feedback` or m
 
 Use this Skill when an implementation is reported as `implemented`, when the user requests `review feedback`, readiness, `merge`, or `close this out`, reports cleanup complete, or requests post-closeout issue discovery. The Orchestrator applies the pinned policy, directly inspects source and tests, and determines readiness. This Skill does not create separate approval authority.
 
-The issue defines accepted scope, and the pinned policy governs roles and process. If the governing policy reference is missing, malformed, or unresolved, stop the affected decision. If the issue, approved plan, or task instructions materially conflict with the pinned policy, state the conflict and stop for Owner adjudication. A difference between installed Skill versions alone does not block an already approved task. This Skill does not expand scope or authorize an action by itself. The Owner must explicitly authorize a merge for the current task.
+The issue defines accepted scope, and the pinned policy governs roles and process. If the governing policy reference is missing, malformed, or unresolved, stop the affected decision. If the issue, approved plan, or task instructions materially conflict with the pinned policy, state the conflict and stop for Owner adjudication. A difference between installed Skill versions alone does not block an already approved task. This Skill does not expand scope or authorize an action by itself. Outside a valid standing merge mandate, the Owner must explicitly authorize a merge for the current task; within one, the Orchestrator may integrate only after authenticated protocol 2 readiness evidence.
 
 <!-- activated-policy-identity -->
 Release SemVer: 1.1.2
 Canonical policy: [docs/PROCESS.md](https://github.com/danielbyon/development-process/blob/v1.1.2/docs/PROCESS.md)
+Threat model: [docs/THREAT_MODEL.md](https://github.com/danielbyon/development-process/blob/v1.1.2/docs/THREAT_MODEL.md)
 <!-- /activated-policy-identity -->
 
 ## Policy and source access
@@ -54,6 +55,26 @@ Use these readiness outcomes:
 - **BLOCKED** for a known applicable non-deferred failure, missing or failed evidence for an obligation due at merge without a permitted explicit exception, residual risk outside the approved boundary, a confirmed non-waivable defect, or release-required evidence due because the merge itself releases the affected functionality.
 
 A passing retry does not erase a valid earlier failure until its cause and disposition are established. Keep both results and state that the obligation is unresolved; do not count it as passing. Deferred evidence does not excuse a defect found while gathering it. A failed release-required check that exposes an in-scope first-party defect remains blocking even when release evidence is not yet due. Keep direct source inspection, independent review, required CI, approved security boundaries, and the P0/P1 rule intact.
+
+### Protocol 2 readiness and lifecycle adjudication
+
+Verify the authenticated final acceptance binds the exact repository, PR, integration, head, tree, base, inventory, threat-model blob, assurance revision, independent review disposition, and required CI. Reconcile the current assignment, mandatory feedback, restrictions, holds, revocations, and supersession immediately before integration. The release controller's retrospective verification cannot prevent an unauthorized substantive merge; the Orchestrator must enforce this gate before integration.
+
+Acceptance, hold, revocation, and hold-release records are append-only and exact-identity-bound. A hold may predate acceptance and references the integration itself. A hold release must reference an existing hold that applied to that integration and prove the required ordering. Reject unresolved, substituted, duplicate, ambiguous, retrospectively edited, or post-merge acceptance. A later revocation blocks readiness until authorized forward recovery establishes a valid path without rewriting historical merge evidence.
+
+Comment IDs order comments only. They do not establish ordering against a merge event. Require trusted merge-bound evidence when acceptance, holds, or revocations share the merge timestamp. An unbound equal-timestamp hold or release remains ambiguous and blocking. Preserve historical v1 timestamp-equality verification semantics.
+
+### Integration race and independent review continuity
+
+Immediately before integration, re-fetch the candidate head, protected base, assignment, lifecycle records, mandatory feedback, review disposition, and CI. Recheck after an uncertain integration outcome. A changed head or base requires same-head/base readiness reissuance and affected verification. Never transfer acceptance to another head, tree, base, inventory, threat model, or compatibility reference.
+
+The Independent Reviewer inspects the final reviewed head and every correction. A reviewer who authors a correction cannot independently review that correction. Require affected review continuity after a substantive change and resolve or explicitly disposition every mandatory finding before integration.
+
+### Inventory-specific release compatibility
+
+Select source, candidate, protected base, bridge, release, and catalog inventories independently from authenticated evidence. Verify deterministic transformations for every affected path, including a three-Skill source with a five-Skill bridge. Version 1 release records retain historical semantics. Version 2 records bind inventories, threat-model identity, lifecycle evidence, final acceptance, and compatibility observations. Reject ambiguous, mixed, duplicate, malformed, or unsupported records in every consumer.
+
+Bind reusable compatibility references to authenticated, previously qualified discovery evidence at the exact revision, inventory, affected hosts, and integration contract. Keep initial focused qualification separate from reuse. Reuse requires the union of detected contract changes and explicitly reported affected hosts to be empty or independently requalified. Preserve contradictory host evidence even when files are identical, preserve RELEASE_COMPATIBILITY_HOLD, and permit focused requalification of only the affected host while inheriting unaffected host evidence.
 
 ## Review a completed change
 
@@ -162,3 +183,7 @@ Keep the report tied to the exact candidate revision. State the verdict, evidenc
 Use the existing PR review, direct source/test inspection, required CI, and Owner-authorization records for the selected integrated revision. Verify that cumulative review and applicable tests cover the final changes, including corrections. For squash/rebase integration, verify the tested tree, range, and parent relationships. Verify the published immutable tag and catalog against that intended tested revision. Missing, contradictory, or stale mandatory evidence blocks the affected operation; summaries alone do not establish another execution's review or authorization.
 
 Reuse the accepted host compatibility evidence when the changed files preserve the relevant integration contract. Record its applicability in the existing release or PR evidence. Require a focused live check only for an affected integration change, a new supported host/path, or concrete contradictory evidence. Do not repeat installation or a conversational invocation for an ordinary text or version change, reconstruct whole-history release evidence, or invent retrospective task records. Preserve actual observation statuses and the nonblocking native-update disposition in Issue #59. Separate Owner publication, merge, and activation authorization still applies.
+
+## Release qualification and admission
+
+Release checks remain separate from task admission. Keep verify-release for explicit audits and diagnostics. A successful owner-triggered workflow on reviewed and CI-approved merged main, followed by immutable publication, qualifies a release; publication does not upload or activate it. The user manually installs and updates through documented host controls. Preserve inventory-specific evidence and qualified compatibility references without adding per-task provenance gates.

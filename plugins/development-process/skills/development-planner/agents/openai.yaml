@@ -1,0 +1,3 @@
+interface:
+  display_name: "Development Planner"
+  short_description: "Investigate and prepare read-only technical implementation plans"
