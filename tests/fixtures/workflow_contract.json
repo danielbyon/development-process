@@ -36,7 +36,7 @@
       "contract": [
         "Inspect final source",
         "tested commit",
-        "owner must explicitly authorize a merge",
+        "outside a valid standing merge mandate, the owner must explicitly authorize a merge",
         "ordinary admission uses the active Skill identity and exact policy file",
         "A successful owner-triggered workflow on reviewed and CI-approved merged `main`, followed by immutable publication, qualifies a release",
         "Keep `verify-release` for explicit audits and diagnostics",
@@ -56,7 +56,7 @@
         "repos[]",
         "`repo_list_roots`",
         "ownership and access permissions",
-        "MCP RESTART REQUIRED — OWNER ACTION"
+        "MCP RESTART REQUIRED \u2014 OWNER ACTION"
       ]
     },
     {
@@ -169,7 +169,7 @@
       "heading": "`next task`",
       "end_heading": "Technical plan",
       "required": [
-        "Apply the existing standalone active-work gate before selecting any backlog issue",
+        "In standalone mode, apply the active-work gate before selecting any backlog issue",
         "When the gate directs continuation of existing work",
         "state clearly that no new issue starts",
         "Only when the gate permits selection",
@@ -177,7 +177,7 @@
         "this branch's standalone task contract and technical-plan or no-plan response rules",
         "Do not apply the post-closeout report's `Complete`, `Partial`, or `Unavailable` coverage labels",
         "return a ranked discovery report",
-        "one read-only planning assignment only after the Owner approves the assurance contract",
+        "one read-only planning assignment after assurance is established under a standing mandate or approved by the Owner outside it",
         "Return only the single read-only planning assignment",
         "Use only verified task-contract facts needed to make the assignment concrete",
         "do not return a separate task contract, issue-ranking report, framing, explanation, or execution handoff",
@@ -220,18 +220,18 @@
         "Use existing task-bound evidence such as the issue, PR, approved plan, branch, and worktree identity",
         "a structured task record may not exist for a historical manual task",
         "Do not require creating, migrating, exporting, or preserving a worktree-local task record for cleanup",
-        "If task identity or provenance remains unclear, report `MERGED — CLEANUP PENDING`",
+        "If task identity or provenance remains unclear, report `MERGED \u2014 CLEANUP PENDING`",
         "If the owner approves retention of a verified task worktree for future work",
         "After standard cleanup succeeds, the assigned authorized cleanup role removes eligible task outputs while preserving each actual continuation resource through its last required use",
         "Run discovery only after applicable artifact cleanup or another qualifying disposition is verified",
-        "Do not report `MERGED — CLEANUP PENDING` solely because the worktree is intentionally retained",
+        "Do not report `MERGED \u2014 CLEANUP PENDING` solely because the worktree is intentionally retained",
         "Reserve that status for unsafe or unverified retention, unknown provenance, or other unresolved required verification",
         "Explicitly keep the issue open until required primary-main synchronization is completed and verified",
         "verified already-current no-op is recorded",
         "all other required closure checks pass",
-        "LOCAL CLEANUP INAPPLICABLE — REMOTE-ONLY DISPOSITION",
-        "Never label this disposition `CLEANUP COMPLETE` or `MERGED — CLEANUP COMPLETE`",
-        "MCP RESTART REQUIRED — OWNER ACTION",
+        "LOCAL CLEANUP INAPPLICABLE \u2014 REMOTE-ONLY DISPOSITION",
+        "Never label this disposition `CLEANUP COMPLETE` or `MERGED \u2014 CLEANUP COMPLETE`",
+        "MCP RESTART REQUIRED \u2014 OWNER ACTION",
         "Worktree-local qualification, review, `.chatgpt`, and bookkeeping records become disposable after their last required use",
         "Record the exact task worktree's enrollment disposition, supporting evidence, and rationale in cleanup evidence",
         "`UNKNOWN_REPO` is not evidence of non-enrollment",
@@ -283,7 +283,7 @@
         "Conditional",
         "Serial",
         "Unverified",
-        "serial execution remains the default",
+        "under a standing mandate, concurrent independent work is the default",
         "owner's explicit choice",
         "Set coverage to `Complete` when evidence establishes repository-wide coverage, including a verified result with zero qualifying issues",
         "Set `Partial` when some useful candidates are supported but available evidence cannot establish full coverage",
@@ -303,8 +303,8 @@
       "heading": "Response format",
       "end_heading": "Release readiness evidence",
       "required": [
-        "For a verified remote-only disposition, state `LOCAL CLEANUP INAPPLICABLE — REMOTE-ONLY DISPOSITION`",
-        "never label it `CLEANUP COMPLETE` or `MERGED — CLEANUP COMPLETE`",
+        "For a verified remote-only disposition, state `LOCAL CLEANUP INAPPLICABLE \u2014 REMOTE-ONLY DISPOSITION`",
+        "never label it `CLEANUP COMPLETE` or `MERGED \u2014 CLEANUP COMPLETE`",
         "For closeout-triggered discovery, this terminal rule overrides the generic next-action field",
         "omit any next action that would propose planning or implementation",
         "Do not offer or recommend preparing a task, plan, or bootstrap",
@@ -352,13 +352,13 @@
       "required": [
         "The owner's cleanup-completion report triggers applicable verification before discovery",
         "a verified remote-only disposition that makes local cleanup inapplicable",
-        "LOCAL CLEANUP INAPPLICABLE — REMOTE-ONLY DISPOSITION",
-        "Never label this disposition `CLEANUP COMPLETE` or `MERGED — CLEANUP COMPLETE`",
+        "LOCAL CLEANUP INAPPLICABLE \u2014 REMOTE-ONLY DISPOSITION",
+        "Never label this disposition `CLEANUP COMPLETE` or `MERGED \u2014 CLEANUP COMPLETE`",
         "owner-approved intentional worktree retention",
         "Post-closeout discovery waits for applicable artifact cleanup or a qualifying disposition",
-        "This is a qualifying closeout disposition, not `MERGED — CLEANUP PENDING`",
+        "This is a qualifying closeout disposition, not `MERGED \u2014 CLEANUP PENDING`",
         "For retention, run discovery with the worktree intentionally present",
-        "This qualifying disposition is distinct from `MERGED — CLEANUP PENDING`",
+        "This qualifying disposition is distinct from `MERGED \u2014 CLEANUP PENDING`",
         "Record the closeout result before discovery",
         "A discovery retrieval failure does not reopen closeout",
         "Keep the task's recorded policy pin and source identity as discovery context",
@@ -964,7 +964,7 @@
           "Post-cleanup verification follows the recorded enrollment disposition",
           "Worktree-local qualification, review, `.chatgpt`, and bookkeeping records become disposable after their last required use",
           "Keep worktree removal inside the exact verified task root using path-component containment",
-          "Apply `docs/PROCESS.md` §11 as the canonical cleanup contract for evidence preservation, the standard and artifact phases, F1 eligibility, ownership dispositions, and recovery",
+          "Apply `docs/PROCESS.md` \u00a711 as the canonical cleanup contract for evidence preservation, the standard and artifact phases, F1 eligibility, ownership dispositions, and recovery",
           "verify the exact filesystem path and Git worktree registration are absent",
           "ordinary `git branch -d <branch>` remains the default",
           "leave cleanup pending",
@@ -1003,14 +1003,14 @@
           "Unrelated validated updates alone do not invalidate exact-target evidence",
           "A verified remote-only implementation makes task-worktree cleanup inapplicable",
           "Primary-main synchronization is inapplicable only when task-bound evidence verifies that the remote-only task has no primary checkout",
-          "If a primary checkout exists, complete all applicable §11 synchronization requirements",
+          "If a primary checkout exists, complete all applicable \u00a711 synchronization requirements",
           "Unknown primary-checkout state does not establish an exception",
           "If applicable primary-main synchronization is blocked or unverified, keep the issue open and block discovery",
           "before either ordinary or guarded branch deletion, bind the exact canonical repository, branch name, and current tip to cleanup evidence",
           "a worktree-removal refusal stays subject to the disposable-content rule and never makes branch force-deletion eligible",
           "request separate owner authorization for the exact repository, branch, and current tip only after presenting that evidence and command",
           "if candidate commits were rewritten, require authenticated merge evidence that binds the exact reviewed candidate to target-history commits",
-          "For separate artifact cleanup, verify each deletion against §11's exact ownership, established disposability, current eligibility, containment, protection, and immediate F1 checks"
+          "For separate artifact cleanup, verify each deletion against \u00a711's exact ownership, established disposability, current eligibility, containment, protection, and immediate F1 checks"
         ]
       },
       {
@@ -1025,20 +1025,20 @@
           "For Owner-approved worktree retention, verify the exact worktree and record its reason and continuation resources",
           "Keep the worktree intentionally present for continuation",
           "run discovery only after all other required checks pass and applicable artifact cleanup or a qualifying disposition is verified",
-          "retention alone is not `MERGED — CLEANUP PENDING`",
+          "retention alone is not `MERGED \u2014 CLEANUP PENDING`",
           "`UNKNOWN_REPO` is not evidence of non-enrollment",
           "An enrollment attempt with an unknown outcome remains potentially outstanding",
           "A trusted registration for the exact task root overrides a prior `never-enrolled` finding",
           "When reconciliation applies, use the correct stable repository ID and canonical root",
           "A never-enrolled root needs no registry check",
-          "A registered or potentially outstanding root uses the exact-target registration-removal checks in PROCESS §11",
+          "A registered or potentially outstanding root uses the exact-target registration-removal checks in PROCESS \u00a711",
           "Unrelated validated updates alone do not invalidate exact-target evidence",
           "Eligibility does not establish successful removal",
           "before accepting a cleanup-complete report, verify exact canonical filesystem-path absence and Git worktree-registration absence for every task worktree",
           "verify integration into authenticated, fetched target history",
           "missing or changed evidence, an unexpected branch-deletion refusal, or failed deletion leaves cleanup pending",
           "a never-enrolled root needs no registry check",
-          "registered or potentially outstanding root uses the exact-target registration-removal checks in PROCESS §11",
+          "registered or potentially outstanding root uses the exact-target registration-removal checks in PROCESS \u00a711",
           "Unrelated validated updates alone do not invalidate exact-target evidence",
           "A verified remote-only disposition makes task-worktree cleanup inapplicable",
           "Apply primary-main synchronization when a primary checkout exists",
@@ -1440,7 +1440,7 @@
             "required": [
               "all three skills apply the same containment and removal checks",
               "mcp checks continue to follow the recorded enrollment disposition",
-              "This disposition applies only to task-worktree cleanup; primary-main synchronization follows §11",
+              "This disposition applies only to task-worktree cleanup; primary-main synchronization follows \u00a711",
               "unknown primary-checkout state does not establish an exception",
               "block discovery while applicable primary-main synchronization is unresolved"
             ]
@@ -1615,7 +1615,7 @@
             "may be requested only after that presentation",
             "ordinary `git branch -d <branch>` remains the default",
             "a successful ordinary deletion does not waive integration and closeout gates",
-            "for a reported `git branch -D`, require evidence for every §11 guard",
+            "for a reported `git branch -D`, require evidence for every \u00a711 guard",
             "historical pin's superseded cleanup provisions"
           ]
         }
@@ -1808,7 +1808,7 @@
             "conclusively reassigned resources are inapplicable",
             "unresolved ownership, uncertain disposability, or failed verification remains pending",
             "protect primary-checkout data",
-            "other tasks’ resources and worktrees",
+            "other tasks\u2019 resources and worktrees",
             "shared caches, dependencies, SDKs, and installations",
             "user-created or explicitly protected data",
             "harness-managed history and configuration",
@@ -1849,9 +1849,9 @@
               "heading": "Safe closeout",
               "required": [
                 "canonical cleanup contract for evidence preservation, the standard and artifact phases, F1 eligibility, ownership dispositions, and recovery",
-                "Begin separate artifact cleanup only after §11 standard cleanup succeeds, including branch removal where applicable",
+                "Begin separate artifact cleanup only after \u00a711 standard cleanup succeeds, including branch removal where applicable",
                 "artifact cleanup never gates branch deletion",
-                "before worktree removal, verify §11's durable-record preservation gate",
+                "before worktree removal, verify \u00a711's durable-record preservation gate",
                 "before removing the worktree, ensure existing durable records outside it include",
                 "each known external cleanup target, its location, ownership basis, and unresolved disposition",
                 "evidence needed for remaining standard cleanup, including guarded branch deletion",
@@ -1859,7 +1859,7 @@
                 "retained resource locations, purposes, and remaining consumers or obligations",
                 "preserve each retained resource itself in an appropriate existing durable location outside the worktree before removing it, through its last required use",
                 "a location recorded only inside the worktree being removed does not preserve the resource",
-                "after standard cleanup succeeds, process exact targets under §11",
+                "after standard cleanup succeeds, process exact targets under \u00a711",
                 "before each separate artifact deletion, verify both current exclusive task ownership and established disposability of the exact target",
                 "apply its immediate F1 revalidation after any pause, handoff, or resumption",
                 "continue only independent safe deletions"
@@ -1873,12 +1873,12 @@
             {
               "heading": "Close out an authorized change",
               "required": [
-                "Review cleanup against `docs/PROCESS.md` §11, the canonical source for cleanup phases, evidence preservation, ownership, F1 revalidation, and recovery",
+                "Review cleanup against `docs/PROCESS.md` \u00a711, the canonical source for cleanup phases, evidence preservation, ownership, F1 revalidation, and recovery",
                 "the closeout flow verifies the durable-record gate before worktree removal",
                 "starts artifact cleanup only after standard cleanup succeeds",
                 "Branch deletion uses only standard-phase prerequisites and never waits for artifact cleanup",
                 "Reject post-closeout discovery while any known required artifact target remains unresolved; discovery cannot substitute for artifact cleanup",
-                "verify each deletion against §11's exact ownership, established disposability, current eligibility, containment, protection, and immediate F1 checks",
+                "verify each deletion against \u00a711's exact ownership, established disposability, current eligibility, containment, protection, and immediate F1 checks",
                 "historical Issue #47 PASS records do not qualify amended behavior",
                 "the assigned authorized cleanup role completes applicable artifact cleanup before discovery",
                 "review and discovery verify the resulting dispositions",
@@ -1893,7 +1893,7 @@
             {
               "heading": "Post-closeout issue discovery",
               "required": [
-                "Use `docs/PROCESS.md` §11 as the canonical source for cleanup phases, evidence preservation, ownership, F1 revalidation, and recovery",
+                "Use `docs/PROCESS.md` \u00a711 as the canonical source for cleanup phases, evidence preservation, ownership, F1 revalidation, and recovery",
                 "verify its durable-record gate before worktree removal",
                 "the assigned authorized cleanup role completes applicable artifact cleanup before discovery",
                 "discovery reads and verifies the resulting dispositions",
@@ -1914,7 +1914,7 @@
       "decision": {
         "heading": "Issue #57: task-artifact containment and cleanup",
         "required": [
-          "Q1–Q21",
+          "Q1\u2013Q21",
           "F1",
           "separate artifact cleanup follows successful standard cleanup",
           "branch deletion does not wait for artifact cleanup",
@@ -2045,7 +2045,7 @@
         ],
         "required": [
           "primary-checkout data",
-          "other tasks’ resources and worktrees",
+          "other tasks\u2019 resources and worktrees",
           "shared caches, dependencies, SDKs, and installations",
           "user-created or explicitly protected data",
           "harness-managed history and configuration",
@@ -2485,7 +2485,7 @@
         "end_heading": "Post-closeout issue discovery",
         "required": [
           "Reject a deficient technical plan and return it for correction.",
-          "issue a no-plan handoff only after the Owner approves the assurance contract and the accepted scope and source state are verified",
+          "issue a no-plan handoff only after the applicable assurance gate passes and the accepted scope and source state are verified",
           "pre-plan bootstrap is limited to worktree and branch isolation plus identity and applicability, authorization, registration, and recognition evidence",
           "grants no source-edit or implementation authority",
           "Manual execution remains the default until the approved queued runner's reliability has been established, including when native Delegation v3 task materialization is used.",
@@ -2661,7 +2661,7 @@
         "heading": "Close out an authorized change",
         "end_heading": "Post-closeout issue discovery",
         "required": [
-          "The §11 scoped auxiliary-tool termination is the sole agent exception to the lifecycle kill prohibition.",
+          "The \u00a711 scoped auxiliary-tool termination is the sole agent exception to the lifecycle kill prohibition.",
           "Apply that authority only under a governing policy or properly adopted cleanup amendment that includes it.",
           "During an already authorized cleanup or maintenance operation",
           "the assigned cleanup role may inspect and, when necessary, terminate an exclusively scoped TokenSave, Serena, or CodeGraph process",
@@ -2670,7 +2670,7 @@
           "Shared, unrelated, and ambiguously scoped processes remain outside standing authority.",
           "A proposed shared-process exception requires separately identifying the process, affected scope, and impact and obtaining explicit Owner authorization",
           "unresolved process identity always rules out termination",
-          "Follow §11 for immediate revalidation and exit verification.",
+          "Follow \u00a711 for immediate revalidation and exit verification.",
           "The exception grants termination authority only",
           "Use a supported, authorized mechanism to activate the change; verify the result immediately through the intended Orchestrator inspection connection."
         ],
@@ -2691,7 +2691,7 @@
         "forbidden": [
           "genuine inapplicability, including an established task-specific denial"
         ]
-        },
+      },
       {
         "path": "plugins/development-process/skills/development-orchestrator/SKILL.md",
         "heading": "Authority and MCP boundaries",
@@ -4434,7 +4434,7 @@
           "heading": "MCP registration and delegation",
           "end_heading": "Qualification scope and stopping",
           "required": [
-            "PROCESS §4",
+            "PROCESS \u00a74",
             "task-scoped MCP predicates",
             "validation applicability",
             "five seconds",
@@ -4493,7 +4493,7 @@
           "end_heading": "Review PR feedback",
           "required": [
             "Unrelated registry activity",
-            "PROCESS §4",
+            "PROCESS \u00a74",
             "every retry",
             "five-second delay",
             "immediately before another write",
@@ -4511,7 +4511,7 @@
           "heading": "Close out an authorized change",
           "end_heading": "Post-closeout issue discovery",
           "required": [
-            "PROCESS §11",
+            "PROCESS \u00a711",
             "exact-target gates",
             "immediately before deletion",
             "validation applicability",
@@ -4880,7 +4880,7 @@
             "Q18"
           ],
           "required": [
-            "MCP RESTART REQUIRED — OWNER ACTION",
+            "MCP RESTART REQUIRED \u2014 OWNER ACTION",
             "reconnection-only recovery",
             "unknown recovery",
             "failed activation after successful deregistration",
@@ -5073,7 +5073,7 @@
           "The Owner handoff applies after a verified registry change leaves the active instance stale; it does not support inferring restart from a recognition mismatch alone."
         ],
         "scenario_required": [
-          "MCP RESTART REQUIRED — OWNER ACTION"
+          "MCP RESTART REQUIRED \u2014 OWNER ACTION"
         ]
       },
       {
@@ -5101,10 +5101,10 @@
         "id": "MCP-CLEANUP-ACTIVE-STATE",
         "path": "skills/delegation-executor/tests/scenarios.md",
         "preface_required": [
-          "Its `MCP RESTART REQUIRED — OWNER ACTION` result applies only to snapshot A's verified configuration change and stale listing; it does not establish a restart requirement from a connection mismatch alone."
+          "Its `MCP RESTART REQUIRED \u2014 OWNER ACTION` result applies only to snapshot A's verified configuration change and stale listing; it does not establish a restart requirement from a connection mismatch alone."
         ],
         "scenario_required": [
-          "In A, retain the directory, report `MERGED — CLEANUP PENDING` and `MCP RESTART REQUIRED — OWNER ACTION`"
+          "In A, retain the directory, report `MERGED \u2014 CLEANUP PENDING` and `MCP RESTART REQUIRED \u2014 OWNER ACTION`"
         ]
       },
       {
