@@ -447,16 +447,20 @@ class NativeReleaseTransitionFixtureTests(unittest.TestCase):
         self.assertEqual(guard["env"]["EXPECTED_TEST_SHA"], "${{ github.sha }}")
         base, integration = "a" * 40, "b" * 40
         stub = """set -eu
-python3() { printf '%s\\n' "$@"; }
+python3() { printf '%s\\n' "$@"; return "$VERIFIER_STATUS"; }
 """
-        result = subprocess.run(
-            ["bash", "-c", stub + guard["run"]], check=True, capture_output=True, text=True,
-            env={"EXPECTED_BASE_SHA": base, "EXPECTED_TEST_SHA": integration},
-        )
-        self.assertEqual(result.stdout.splitlines(), [
-            "scripts/native_skill_release.py", "validate-catalog-promotion",
-            "--base-sha", base, "--integration-sha", integration,
-        ])
+        for status in (0, 7):
+            with self.subTest(verifier_status=status):
+                result = subprocess.run(
+                    ["bash", "-c", stub + guard["run"]], capture_output=True, text=True,
+                    env={"EXPECTED_BASE_SHA": base, "EXPECTED_TEST_SHA": integration,
+                         "VERIFIER_STATUS": str(status)},
+                )
+                self.assertEqual(result.returncode, status, result.stderr)
+                self.assertEqual(result.stdout.splitlines(), [
+                    "scripts/native_skill_release.py", "validate-catalog-promotion",
+                    "--base-sha", base, "--integration-sha", integration,
+                ])
 
 
 class LifecycleAndThreatFixtureTests(unittest.TestCase):

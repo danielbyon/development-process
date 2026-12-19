@@ -2584,6 +2584,75 @@ class LifecycleTests(unittest.TestCase):
                     controller.authorize_controller_workflow()
         self.assertEqual(len(hub.prs), 1)
 
+    def interrupted_v1(self):
+        """Create a three-Skill bridge on the original four-suite workflow."""
+        import yaml
+
+        hub = self.hub
+        path = ".github/workflows/ci.yml"
+        workflow = subprocess.check_output(
+            ["git", "show", "07e4446c4fbc171f9385b2697d8f4b657437bc05:" + path], cwd=ROOT,
+        )
+        tree = hub.git.write_tree(hub.source, {path: workflow})
+        base = hub.git.commit_tree(tree, [hub.source], "Historical production workflow")
+        git(self.root, "update-ref", "refs/heads/main", base)
+        hub.start(44, "draft")
+        with patch.object(hub, "merge_pull_request", side_effect=release.ReleaseError("interruption")):
+            with self.assertRaisesRegex(release.ReleaseError, "interruption"):
+                self.controller.prepare("1.1.0", hub.source, "draft")
+        pr = hub.prs[2]
+        record = release.parse_release_record(pr["body"])
+        for key in ("source_inventory", "candidate_inventory", "base_inventory", "bridge_inventory",
+                    "threat_model_blob", "compatibility_reference", "compatibility_reference_evidence",
+                    "compatibility_baseline", "compatibility_baseline_evidence"):
+            del record[key]
+        start, end = release.RECORD_MARKERS["v1"]
+        pr["body"] = "\n\n".join([start, *(f"{k}={v}" for k, v in record.items()), end])
+        self.assertEqual(release.parse_versioned_release_record(pr["body"]), ("v1", record))
+        steps = yaml.safe_load(workflow)["jobs"]["committed-pr-diff"]["steps"]
+        hub.native["actions/jobs/202"]["steps"] = [
+            {"name": step["name"], "conclusion": "success"} for step in steps if "name" in step
+        ]
+        return base
+
+    def test_live_v1_preparation_uses_original_checks_without_weakening_recovery(self):
+        self.interrupted_v1()
+        hub = self.hub
+        hub.start(45, "draft")
+        job = hub.native["actions/jobs/202"]
+        original = job["steps"]
+        self.assertEqual(len([s for s in original if s["name"].startswith("Run ")]), 4)
+        for step in original:
+            if step["name"].startswith(("Run ", "Enforce ", "Validate exact", "Verify revision")):
+                for variant in ([s for s in original if s != step], original + [step],
+                                [dict(s, conclusion="skipped") if s == step else s for s in original]):
+                    with self.subTest(step=step["name"]), patch.dict(job, steps=variant), \
+                            self.assertRaisesRegex(release.ReleaseError, "validation step did not pass"):
+                        release._ci_evidence(hub, hub.checks[2], [release.CI_CONTEXT],
+                                             hub.prs[2]["head"]["sha"], retained=False,
+                                             candidate=True, workflow_blob=release.V1_CI)
+        with patch.dict(job, steps=[s for s in original if "primary-main" not in s["name"]]):
+            with self.assertRaisesRegex(release.ReleaseError, "validation step did not pass"):
+                self.controller.prepare("1.1.0", hub.source, "draft")
+        self.assertEqual(hub.prs[2]["state"], "open")
+        draft = self.controller.prepare("1.1.0", hub.source, "draft")
+        self.assertTrue(draft["draft"])
+        self.assertTrue(hub.prs[2]["merged_at"])
+        self.assertEqual(len(hub.prs), 2)
+
+    def test_live_v1_preparation_with_stale_base_gets_a_new_bridge(self):
+        hub = self.hub
+        base = self.interrupted_v1()
+        tree = hub.git.write_tree(base, {".github/workflows/ci.yml": (ROOT / ".github/workflows/ci.yml").read_bytes()})
+        latest = hub.git.commit_tree(tree, [base], "Current production workflow")
+        git(self.root, "update-ref", "refs/heads/main", latest)
+        hub.start(45, "draft")
+        self.assertTrue(self.controller.prepare("1.1.0", hub.source, "draft")["draft"])
+        self.assertEqual(hub.prs[2]["state"], "closed")
+        self.assertFalse(hub.prs[2].get("merged_at"))
+        self.assertEqual(hub.prs[3]["base"]["sha"], latest)
+        self.assertTrue(hub.prs[3]["merged_at"])
+
     def test_open_preparation_resumes_only_after_rechecking_evidence(self):
         hub = self.hub
         hub.start(44, "draft")
@@ -2904,7 +2973,24 @@ class LifecycleTests(unittest.TestCase):
                 {"name": "Record the App-created PR check", "conclusion": "success"}]):
             with self.assertRaisesRegex(release.ReleaseError, "candidate validation"):
                 release._ci_evidence(hub, checks, [context], head, retained=False, candidate=True)
-        release._ci_evidence(hub, checks, [context], head, retained=False, candidate=True)
+        # Pinned qualification-ci.yml at 6e0c9de uses synthetic distribution validation.
+        names = ("Verify revision and check committed diff", "Validate exact release candidate",
+                 "Enforce forward-only release catalog promotions", "Validate synthetic distribution")
+        original = [{"name": name, "conclusion": "success"} for name in names]
+        job = hub.native["actions/jobs/201"]
+        for retained in (True, False):
+            def verify():
+                release._ci_evidence(hub, checks, [context], head, retained=retained,
+                                     candidate=True)
+
+            with patch.dict(job, steps=original):
+                verify()
+            for step in original:
+                for variant in ([s for s in original if s != step], original + [step],
+                                [dict(s, conclusion="skipped") if s == step else s for s in original]):
+                    with self.subTest(step=step["name"], retained=retained), patch.dict(job, steps=variant), \
+                            self.assertRaisesRegex(release.ReleaseError, "validation step did not pass"):
+                        verify()
 
     def test_focus_requires_all_affected_host_paths(self):
         hub = self.hub

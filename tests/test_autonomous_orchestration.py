@@ -1721,6 +1721,27 @@ class CompatibilityReferenceTests(unittest.TestCase):
                     self.assertEqual(source(acceptance, foreign)["acceptance"],
                                      release._record_identity(acceptance))
 
+    def test_source_cannot_discard_a_revocation_edited_into_prose(self):
+        merged, ready = self.protocol_two_source()
+        self.hub.start(44, "draft")
+        veto = self.add_post_merge_revocation(merged, ready)
+
+        def verify(comment):
+            self.hub.issue_comments[3] = [ready, comment]
+            return release._verify_source_eligibility(
+                self.git, self.hub, merged, merged, [release.CI_CONTEXT],
+            )[0]["acceptance"]
+
+        with self.assertRaisesRegex(release.ReleaseError, "Post-merge revocation"):
+            verify(veto)
+        for body in ("Ordinary note.", veto["body"].split(": ", 1)[1]):
+            edited = dict(veto, body=body, updated_at="2026-01-05T00:00:00Z")
+            with self.subTest(body=body), self.assertRaisesRegex(release.ReleaseError, "original scope"):
+                verify(edited)
+            for unrelated in (dict(edited, user={"id": 123}), dict(edited, issue_url="other")):
+                self.assertEqual(verify(unrelated), release._record_identity(ready))
+        self.assertEqual(verify(dict(veto, body="Ordinary note.")), release._record_identity(ready))
+
     def test_edited_hold_cannot_leave_a_source_eligible_by_changing_target(self):
         merged, acceptance = self.protocol_two_source()
         self.hub.start(44, "draft")
@@ -1825,14 +1846,28 @@ class CompatibilityReferenceTests(unittest.TestCase):
                 with self.subTest(prefix=prefix), self.assertRaisesRegex(
                         release.ReleaseError, "Codex.*tag-install"):
                     self.controller._check_published_hosts(published, {"Codex": "tag-install"})
+            for body in ("Updated note", "", failure["body"].split(": ", 1)[1]):
+                erased = dict(failure, body=body, updated_at="2026-01-07T00:00:00Z")
+                hub.issue_comments[59] = [valid, erased]
+                with self.subTest(body=body), self.assertRaisesRegex(
+                        release.ReleaseError, "Codex.*tag-install"):
+                    self.controller._check_published_hosts(published, {"Codex": "tag-install"})
+            for other in (dict(erased, user={"id": 1}), dict(erased, issue_url="other"),
+                          dict(valid, body="Ordinary note.")):
+                hub.issue_comments[59] = [valid, other]
+                self.controller._check_published_hosts(published, {"Codex": "tag-install"})
+            erased = dict(erased, body="Updated note")
+            hub.issue_comments[59] = [valid, erased]
             hub.start(45, "publish")
             with self.assertRaisesRegex(release.ReleaseError, "Codex.*tag-install"):
                 self.controller.prepare("1.1.0", merged, "publish")
+            self.assertEqual(self.canonical_catalog_tag(), "v1.0.0")
+            publish.assert_called_once_with(2)
             fresh = dict(valid, id=9517, created_at="2026-01-08T00:00:00Z",
                          updated_at="2026-01-08T00:00:00Z")
             both = {"Codex": "tag-install", "ChatGPT Workspace": "tag-install"}
             workspace = dict(valid, id=9513, body=valid["body"].replace("Codex", "ChatGPT Workspace"))
-            hub.issue_comments[59] = [valid, workspace, moved, fresh]
+            hub.issue_comments[59] = [valid, workspace, erased, fresh]
             with self.assertRaisesRegex(release.ReleaseError, "ChatGPT Workspace.*tag-install"):
                 self.controller._check_published_hosts(published, both)
             hub.issue_comments[59].append(dict(fresh, id=9516, body=workspace["body"]))
@@ -1864,6 +1899,174 @@ class CompatibilityReferenceTests(unittest.TestCase):
         self.assertEqual(self.canonical_catalog_tag(), "v1.0.0")
         hub.issue_comments[59] = [self.published_pass()]
         self.assertEqual(self.controller.handle_release_event("46")["promotion"], "PASS")
+
+    def test_failed_catalog_gate_needs_new_evidence_and_fresh_ci(self):
+        merged = self.require_published_check()
+        hub = self.hub
+        hub.start(44, "publish")
+        publish, catalog_ci = hub.publish, hub.catalog_ci
+        failure = []
+
+        def publish_once(number):
+            result = publish(number)
+            hub.issue_comments[59] = [self.published_pass()]
+            return result
+
+        def fail_guard(base, integration):
+            if not hub.prs[len(hub.prs)]["title"].startswith("chore(catalog)"):
+                return catalog_ci(base, integration)
+            valid = self.published_pass()
+            failed = dict(valid, id=9511, body=valid["body"].replace("PASS", "FAIL"))
+            hub.issue_comments[59] = [valid, failed]
+            with self.assertRaisesRegex(release.ReleaseError, "Promotion requires Codex") as err:
+                catalog_ci(base, integration)
+            failure.append(str(err.exception))
+            hub.issue_comments[59] = [valid, dict(failed, body="Note", updated_at="2026-01-07T00:00:00Z")]
+            with self.assertRaisesRegex(release.ReleaseError, "Promotion requires Codex"):
+                catalog_ci(base, integration)
+
+        wait = hub.wait_for_required_checks
+
+        def watch(number, required):
+            if hub.prs[number]["title"].startswith("chore(catalog)"):
+                raise release.ReleaseError("Required catalog check failed")
+            return wait(number, required)
+
+        with patch.object(hub, "publish", side_effect=publish_once) as publishing:
+            with patch.object(hub, "catalog_ci", side_effect=fail_guard), \
+                    patch.object(hub, "wait_for_required_checks", side_effect=watch):
+                with self.assertRaisesRegex(release.ReleaseError, "Required catalog check failed"):
+                    self.controller.prepare("1.1.0", merged, "publish")
+            number = len(hub.prs)
+            pr = hub.prs[number]
+            old_head = pr["head"]["sha"]
+            job_id = 200 + number
+            run = hub.native[f"actions/runs/{100 + number}"]
+            job = hub.native[f"actions/jobs/{job_id}"]
+            check = hub.native[f"check-runs/{job_id}"]
+            for item in (run, job, check):
+                item["conclusion"] = "failure"
+            run["name"] = "CI"
+            check.update(output={"annotations_count": 1},
+                         pull_requests=[{"number": number, "head": pr["head"], "base": pr["base"]}])
+            job["completed_at"] = "2026-01-07T01:00:00Z"
+            guard = next(s for s in job["steps"] if s["name"].startswith("Enforce forward-only"))
+            guard["conclusion"] = "failure"
+            hub.checks[number][0].update(state="FAILURE", bucket="fail")
+            annotations = [{"annotation_level": "failure", "message": failure[0]}]
+            api = hub.api
+
+            def annotated_api(path, **kwargs):
+                if path.split("?")[0].endswith(f"/check-runs/{job_id}/annotations"):
+                    return annotations
+                return api(path, **kwargs)
+
+            hub.start(45, "publish")
+            with self.assertRaisesRegex(release.ReleaseError, "Promotion requires Codex"):
+                self.controller.prepare("1.1.0", merged, "publish")
+            fresh = dict(self.published_pass(), id=9512, created_at="2026-01-08T00:00:00Z",
+                         updated_at="2026-01-08T00:00:00Z")
+            hub.issue_comments[59].append(fresh)
+            publication = dict(hub.releases[2], resolved_target_sha=hub.resolve_tag("v1.1.0"),
+                               preparation_record=release.parse_release_record(hub.releases[2]["body"]))
+            with patch.object(hub, "api", side_effect=annotated_api):
+                for row, change in ((annotations[0], {"message": "Unrelated failure"}),
+                                    (annotations[0], {"message": failure[0].replace("Codex", "Other")}),
+                                    (check, {"output": {"annotations_count": 2}}),
+                                    (check, {"pull_requests": []}),
+                                    (check, {"app": {"slug": "other"}}),
+                                    (pr["head"], {"ref": pr["head"]["ref"] + "-refresh-1"}),
+                                    (job, {"steps": job["steps"] + [guard]}),
+                                    (job, {"run_attempt": 2}), (run, {"path": "other.yml"}),
+                                    (guard, {"conclusion": "success"}),
+                                    (job, {"completed_at": fresh["created_at"]})):
+                    with self.subTest(change=change), patch.dict(row, change):
+                        self.assertFalse(self.controller._host_failure_resolved(
+                            publication, pr, pr["base"]["sha"], old_head, [release.CI_CONTEXT],
+                        ))
+                    self.assertEqual(pr["state"], "open")
+                    self.assertEqual(len(hub.prs), number)
+                    self.assertEqual(self.canonical_catalog_tag(), "v1.0.0")
+                with patch.dict(annotations[0], message="Unrelated failure"):
+                    with self.assertRaisesRegex(release.ReleaseError, "Required CI"):
+                        self.controller.prepare("1.1.0", merged, "publish")
+                self.assertEqual(pr["state"], "open")
+                self.assertEqual(len(hub.prs), number)
+                self.controller.prepare("1.1.0", merged, "publish")
+            publishing.assert_called_once_with(2)
+        self.assertEqual(pr["state"], "closed")
+        self.assertFalse(pr.get("merged_at"))
+        replacement = hub.prs[number + 1]
+        self.assertTrue(replacement["merged_at"])
+        self.assertNotEqual(replacement["head"]["sha"], old_head)
+        self.assertEqual(hub.git.tree(old_head), hub.git.tree(replacement["head"]["sha"]))
+        self.assertEqual(self.canonical_catalog_tag(), "v1.1.0")
+
+    def test_catalog_read_failures_report_unknown_and_preserve_each_error(self):
+        controller = self.controller
+        published = {"id": 2}
+        for response, reason in (
+                (release.ReleaseError("API down"), "API down"),
+                ({}, "content"),
+                ({"content": None}, "Missing catalog contents"),
+                ({"content": "!"}, "base64"),
+                ({"content": base64.b64encode(b"{")}, "valid JSON"),
+                ({"content": base64.b64encode(b"[]")}, "JSON object"),
+                ({"content": base64.b64encode(b'{"plugins":[]}')}, "disagrees")):
+            for lost in (None, release.ReleaseError("response lost")):
+                with self.subTest(reason=reason, lost=lost), \
+                        patch.object(controller.github, "api", side_effect=[response]), \
+                        patch.object(controller, "_check_promotion",
+                                     side_effect=release.ReleaseError("veto remains")), \
+                        patch.object(controller, "_summary") as summary:
+                    with self.assertRaisesRegex(release.ReleaseError, "unknown.*veto remains"):
+                        controller._reconcile_catalog(published, [], 8, error=lost)
+                    report = summary.call_args.args[0]
+                    self.assertEqual((report["observed_tag"], report["catalog_pr"], report["release_id"]),
+                                     ("unknown", 8, 2))
+                    self.assertIn(reason, report["reason"])
+                    if lost:
+                        self.assertIn(str(lost), report["reason"])
+
+    def test_unreadable_catalog_after_returned_merge_retains_veto(self):
+        self.check_unreadable_merge(lost=False)
+
+    def test_unreadable_catalog_after_lost_response_retains_veto(self):
+        self.check_unreadable_merge(lost=True)
+
+    def check_unreadable_merge(self, *, lost):
+        merged, acceptance = self.protocol_two_source()
+        hub = self.hub
+        hub.start(44, "publish")
+        merge, run = hub.merge_pull_request, self.controller.git.run
+        committed = []
+
+        def write(number, *args):
+            result = merge(number, *args)
+            if hub.prs[number]["title"].startswith("chore(catalog)"):
+                committed.append(number)
+                self.add_post_merge_revocation(merged, acceptance)
+                if lost:
+                    raise release.ReleaseError("response lost")
+            return result
+
+        def unavailable(*args, **kwargs):
+            if committed and args[0] == "fetch":
+                raise release.ReleaseError("fetch failed")
+            return run(*args, **kwargs)
+
+        with patch.object(hub, "merge_pull_request", side_effect=write), \
+                patch.object(self.controller.git, "run", side_effect=unavailable), \
+                patch.object(self.controller, "_summary") as summary:
+            with self.assertRaisesRegex(release.ReleaseError, "unknown.*fetch failed.*Post-merge revocation"):
+                self.controller.prepare("1.1.0", merged, "publish")
+        self.assertEqual(len(committed), 1)
+        report = summary.call_args.args[0]
+        self.assertEqual((report["release_id"], report["catalog_pr"], report["observed_tag"]),
+                         (2, committed[0], "unknown"))
+        if lost:
+            self.assertIn("response lost", report["reason"])
+        self.assertEqual(self.canonical_catalog_tag(), "v1.1.0")
 
     def test_revocation_inside_catalog_merge_reports_committed_selection(self):
         merged, acceptance = self.protocol_two_source()
@@ -2084,6 +2287,19 @@ class AcceptanceLifecycleTests(unittest.TestCase):
             self.verify_v2([acceptance], api_for(authorizations))["acceptance"],
             release._record_identity(acceptance),
         )
+        for number, kind in ((9101, "Exception"), (9102, "Integration")):
+            valid = authorization(kind)
+            decision = authorizations[number]
+            with patch.dict(decision, body="Checked the target.\n" + valid + "\nRecorded."):
+                self.verify_v2([acceptance], api_for(authorizations))
+            for other in ("Exception", "Integration"):
+                denial = authorization(other, decision="DENIED")
+                for wrapped in ("- " + denial, "> " + denial, denial.replace(" ", "\n", 1)):
+                    for lines in ((valid, wrapped), (wrapped, valid)):
+                        with self.subTest(number=number, lines=lines), \
+                                patch.dict(decision, body="\n".join(lines)), \
+                                self.assertRaisesRegex(release.ReleaseError, "one exact structured decision"):
+                            self.verify_v2([acceptance], api_for(authorizations))
         combined = dict(authorizations[9101],
                         body=authorization("Exception") + "\n" + authorization("Integration"))
         with self.assertRaisesRegex(release.ReleaseError, "distinct Owner"):
@@ -2430,6 +2646,14 @@ class AcceptanceLifecycleTests(unittest.TestCase):
                 with self.subTest(target=fields), self.assertRaisesRegex(
                         release.ReleaseError, "lifecycle target"):
                     self.verify_v2([ready, hold(fields)])
+
+    def test_missing_marker_does_not_resolve_an_edited_hold(self):
+        ready = self.comment(1252, "acceptance", self.acceptance(), "2026-01-01T00:00:00Z")
+        hold = self.comment(1253, "hold", dict(base=self.base, head=self.head, tree=self.tree),
+                            "2026-01-01T01:00:00Z", "2026-01-01T02:00:00Z")
+        for body in ("Updated note", "", hold["body"].split(": ", 1)[1]):
+            with self.subTest(body=body), self.assertRaisesRegex(release.ReleaseError, "original scope"):
+                self.verify_v2([ready, dict(hold, body=body)])
 
     def test_displaced_markers_and_changed_protocol_cannot_hide_a_decision(self):
         ready = self.comment(1250, "acceptance", self.acceptance(), "2026-01-01T00:00:00Z")
@@ -2878,20 +3102,19 @@ class ReleaseRecordTransitionTests(unittest.TestCase):
         responses = ci_evidence_responses("owner/repo", head, run=71, job=72, candidate=True)
         job = responses["/repos/owner/repo/actions/jobs/72"]
 
-        def verify(*, retained=False, modern=False):
-            release._ci_evidence(APIGitHub(responses), check_rows(71, 72), [release.CI_CONTEXT],
-                                 head, retained=retained, candidate=True, modern=modern)
+        for retained in (False, True):
+            def verify():
+                release._ci_evidence(APIGitHub(responses), check_rows(71, 72), [release.CI_CONTEXT],
+                                     head, retained=retained, candidate=True)
 
-        verify()
-        for step in job["steps"]:
-            if step["name"] in required:
-                with self.subTest(step=step["name"]), patch.dict(step, conclusion="skipped"):
-                    with self.assertRaisesRegex(release.ReleaseError, "validation step did not pass"):
+            verify()
+            original = job["steps"]
+            for step in original:
+                for variant in ([s for s in original if s != step], original + [step],
+                                [dict(s, conclusion="skipped") if s == step else s for s in original]):
+                    with self.subTest(step=step["name"], retained=retained), patch.dict(job, steps=variant), \
+                            self.assertRaisesRegex(release.ReleaseError, "validation step did not pass"):
                         verify()
-        job["steps"] = [step for step in job["steps"] if step["name"] not in required]
-        verify(retained=True)
-        with self.assertRaisesRegex(release.ReleaseError, "validation step did not pass"):
-            verify(retained=True, modern=True)
 
     def test_v1_v2_markers_are_strict_and_backward_compatible(self):
         v1 = record_body("v1")

@@ -1738,18 +1738,28 @@ def _seal(body: str) -> str:
     return "Release evidence SHA-256: " + _digest(body)
 
 
-RELEASE_CI_STEPS = (
-    "Enforce forward-only release catalog promotions",
+CATALOG_GUARD = "Enforce forward-only release catalog promotions"
+PRE_NATIVE_STEPS = (
     "Run shipped Skill workflow contract checks",
     "Run portable plugin and catalog contract checks",
-    "Run native Skill release controller contracts",
     "Run primary-main fast-forward safety tests",
+)
+V1_STEPS = (CATALOG_GUARD, *PRE_NATIVE_STEPS[:2],
+            "Run native Skill release controller contracts", PRE_NATIVE_STEPS[2])
+RELEASE_CI_STEPS = (
+    *V1_STEPS,
     "Run autonomous orchestration lifecycle contracts",
     "Run autonomous policy contract checks",
 )
 
 
-def _ci_evidence(github, checks, required, head, *, retained, candidate=False, modern=False):
+# Exact production workflow blobs before native releases and at v1.1.2.
+# Only these immutable revisions may use a shorter production step list.
+PRE_NATIVE_CI = "2ab9c87bf150834be68aef89c88503a7eeaa04d4"
+V1_CI = "6f3e836acd293982806bc4c0e0b4fae2cb46e4df"
+
+
+def _ci_evidence(github, checks, required, head, *, retained, candidate=False, workflow_blob=None):
     """Check each surviving run, job and GitHub Actions check independently."""
     validate_required_checks(checks, required)
     context, workflow, workflow_path = ci_identity(github.repository)
@@ -1783,12 +1793,16 @@ def _ci_evidence(github, checks, required, head, *, retained, candidate=False, m
                 if candidate:
                     names.append("Validate exact release candidate")
                 steps = row.get("steps", [])
-                # Older retained workflows need only the steps they actually shipped.
-                if context == CI_CONTEXT and (modern or not retained):
-                    names.extend(RELEASE_CI_STEPS)
+                # Retention only controls whether the provider row may be absent.
+                if repo == SANDBOX:
+                    names.extend((CATALOG_GUARD, "Validate synthetic distribution"))
+                elif workflow_blob == V1_CI:
+                    names.extend(V1_STEPS)
+                elif workflow_blob == PRE_NATIVE_CI and retained and not candidate:
+                    names.extend(PRE_NATIVE_STEPS)
                 else:
-                    names.extend(step["name"] for step in steps if step["name"] in RELEASE_CI_STEPS)
-                if any([s["conclusion"] for s in steps if s["name"] == n] != ["success"] for n in names):
+                    names.extend(RELEASE_CI_STEPS)
+                if any([s.get("conclusion") for s in steps if s.get("name") == n] != ["success"] for n in names):
                     raise ReleaseError("Required integration or candidate validation step did not pass")
 
 
@@ -1933,9 +1947,10 @@ def _exception_authorization(github, repo: str, number: int, evidence: dict[str,
         "Exception authorization: " if field == "exception_authorization"
         else "Integration authorization: "
     )
-    lines = [line for line in body.splitlines()
-             if line.startswith(("Exception authorization: ", "Integration authorization: "))]
-    if len(lines) != 1 or not lines[0].startswith(prefix):
+    decisions = ("Exception authorization: ", "Integration authorization: ")
+    markers = sum(_record_marker_count(body, name) for name in decisions)
+    lines = [line for line in body.splitlines() if line.startswith(decisions)]
+    if markers != 1 or len(lines) != 1 or not lines[0].startswith(prefix):
         raise ReleaseError("Owner authorization must contain one exact structured decision")
 
     def unique_object(pairs):
@@ -2011,6 +2026,13 @@ def _accepted_review_v2(git, github, pr, base, head, tree, comments):
         if markers != len(found):
             raise ReleaseError("Ambiguous lifecycle record marker")
         if not found:
+            # The comments API gives us the current body, not its edit history.
+            # Without an intact decision we cannot tell which target was vetoed.
+            if not comment.get("created_at") or comment.get("created_at") != comment.get("updated_at"):
+                raise ReleaseError(
+                    f"Edited Owner comment {comment.get('id')} has unknown original scope. "
+                    "Reconcile the original decision before relying on this integration"
+                )
             continue
         if len(found) != 1:
             raise ReleaseError("A lifecycle comment contains multiple records")
@@ -2458,8 +2480,11 @@ def _verify_source_eligibility(git, github, source_sha, main_sha, required):
                                         release_id=data["release_id"], tag=data["tag"], target_sha=data["target"])
                 _publication_evidence(github, data)
                 checks = data["checks"]
+        workflow_blob = None
+        if declared_inventory(git, head) == LEGACY_INVENTORY and github.repository != SANDBOX:
+            workflow_blob = git.run("rev-parse", "--verify", f"{head}:.github/workflows/ci.yml", check=False)
         _ci_evidence(github, checks, required, head, retained=True,
-                     candidate=is_preparation, modern=declared_inventory(git, head) == CURRENT_INVENTORY)
+                     candidate=is_preparation, workflow_blob=workflow_blob)
         if selected is None:
             selected = {**pr, "checked_tree": tree}, checks
         if not mechanical:
@@ -3742,8 +3767,11 @@ class ReleaseController:
                 return False
         elif pr["state"] != "open" or pr.get("merged_at"):
             return False
+        workflow_blob = None
+        if record_version == "v1" and self.repository != SANDBOX:
+            workflow_blob = self.git.blob_sha(prepared.bridge_sha, ".github/workflows/ci.yml")
         _ci_evidence(self.github, evidence["prepared"], required, prepared.bridge_sha,
-                     retained=allow_durable_evidence, candidate=True, modern=record_version == "v2")
+                     retained=allow_durable_evidence, candidate=True, workflow_blob=workflow_blob)
         if not allow_durable_evidence:
             checks = self.github.required_pr_checks(preparation_pr, required)
             if normalize_check_evidence(checks) != evidence["prepared"]:
@@ -4184,7 +4212,7 @@ class ReleaseController:
     def _check_published_hosts(self, release, checks):
         """Read tag-specific results only for checks in the sealed acceptance."""
         if not checks:
-            return
+            return {}
         published = _api_timestamp(release.get("published_at"), "Release publication")
         prefix = "Published host check: "
         expected = {"release_id": release["id"], "tag": release["tag_name"],
@@ -4201,8 +4229,7 @@ class ReleaseController:
             for comment in batch:
                 body = comment.get("body") or ""
                 if (comment.get("user", {}).get("id") != OWNER_ID
-                        or comment.get("issue_url") != f"https://api.github.com/repos/{self.repository}/issues/59"
-                        or not _record_marker_count(body, prefix)):
+                        or comment.get("issue_url") != f"https://api.github.com/repos/{self.repository}/issues/59"):
                     continue
                 order = _comment_order(comment, "Published host check")
                 if order[0] <= published:
@@ -4210,8 +4237,14 @@ class ReleaseController:
                 # A moved marker or edited failure cannot establish its original scope.
                 # Require a fresh observation after the edit before taking credit.
                 updated = _api_timestamp(comment.get("updated_at"), "Published host check")
-                if updated != order[0] or not body.startswith(prefix):
+                if updated != order[0]:
                     ambiguous_since = max(ambiguous_since, updated, order[0])
+                    continue
+                markers = _record_marker_count(body, prefix)
+                if not markers:
+                    continue
+                if markers != 1 or not body.startswith(prefix):
+                    ambiguous_since = max(ambiguous_since, order[0])
                     continue
                 data = _decode_json(body[len(prefix):].encode(), "Published host check", unique_keys=True)
                 host = data.get("host")
@@ -4231,6 +4264,68 @@ class ReleaseController:
         if pending:
             self._summary({**expected, "promotion": "BLOCKED", "pending": ", ".join(pending)})
             raise ReleaseError(f"Published {expected}. Promotion requires " + ", ".join(pending))
+
+        return {host: order[0] for host, (order, _) in results.items()}
+
+    def _host_failure_resolved(self, release, pr, base, head, required):
+        """Replace a failed first attempt only for a proven, now-resolved host gate."""
+        context, workflow, path = ci_identity(self.repository)
+        if required != [context] or pr["head"]["ref"].endswith("-refresh-1"):
+            return False
+        rows = [row for row in _commit_checks(self.github, head) if row.get("name") == context]
+        if len(rows) != 1:
+            return False
+        check, = rows
+        failed = {"head_sha": head, "status": "completed", "conclusion": "failure"}
+        if (any(check.get(key) != value for key, value in failed.items())
+                or check.get("app", {}).get("slug") != "github-actions"
+                or not any(ref.get("number") == pr["number"] and ref.get("base", {}).get("sha") == base
+                           and ref.get("head", {}).get("sha") == head
+                           for ref in check.get("pull_requests", []))):
+            return False
+        repo = f"/repos/{self.repository}"
+        job_id = check["id"]
+        job = self.github.api(f"{repo}/actions/jobs/{job_id}", token="github")
+        if job.get("id") != job_id or job.get("name") != context or type(job.get("run_id")) is not int:
+            return False
+        run = self.github.api(f"{repo}/actions/runs/{job['run_id']}", token="github")
+        if (run.get("id") != job["run_id"] or run.get("event") != "pull_request"
+                or run.get("path") != path or run.get("name") != workflow
+                or any(row.get("run_attempt") != 1 or any(row.get(k) != v for k, v in failed.items())
+                       for row in (job, run))):
+            return False
+        steps = job.get("steps", [])
+        if ([s.get("name") for s in steps if s.get("conclusion") == "failure"] != [CATALOG_GUARD]
+                or [s.get("conclusion") for s in steps if s.get("name") == CATALOG_GUARD] != ["failure"]
+                or [s.get("conclusion") for s in steps
+                    if s.get("name") == "Verify revision and check committed diff"] != ["success"]):
+            return False
+        finished = _api_timestamp(job.get("completed_at"), "Failed catalog job")
+        annotations = self.github.api(
+            f"{repo}/check-runs/{job_id}/annotations?per_page=100", token="github",
+        )
+        if (not isinstance(annotations, list)
+                or len(annotations) != check.get("output", {}).get("annotations_count")):
+            return False
+        # Match the controller's exact failure for this immutable publication.
+        identity = {"release_id": release["id"], "tag": release["tag_name"],
+                    "target": release["resolved_target_sha"]}
+        prefix = f"Published {identity}. Promotion requires "
+        reasons = [a["message"] for a in annotations if a.get("annotation_level") == "failure"
+                   and a.get("message") != "Process completed with exit code 1."]
+        if len(reasons) != 1 or not reasons[0].startswith(prefix):
+            return False
+        pending = reasons[0][len(prefix):].split(", ")
+        source, _ = _verify_source_eligibility(
+            self.git, self.github, release["preparation_record"]["source_sha"], base, required,
+        )
+        checks = source["published_host_checks"]
+        affected = [host for host, name in checks.items() if f"{host} {name}" in pending]
+        if not affected or len(affected) != len(pending):
+            return False
+        self._catalog_authority(release, head)
+        results = self._check_published_hosts(release, checks)
+        return all(results[host] > finished for host in affected)
 
     def _check_promotion(self, release, required):
         self._check_hold()
@@ -4292,9 +4387,10 @@ class ReleaseController:
             if recovered_pr is not None:
                 pr, commit = recovered_pr
             else:
-                commit = self.git.commit_tree(
-                    tree, [base_sha], f"chore(catalog): promote v{version}",
-                )
+                message = f"chore(catalog): promote v{version}"
+                if prior_pr:
+                    message += f" (supersedes #{prior_pr['number']})"
+                commit = self.git.commit_tree(tree, [base_sha], message)
                 suffix = "" if refresh == 0 else f"-refresh-{refresh}"
                 branch = f"skill-release/catalog-v{version}-{run_id}{suffix}"
                 self.git.run("push", "origin", f"{commit}:refs/heads/{branch}")
@@ -4303,8 +4399,6 @@ class ReleaseController:
                     f"chore(catalog): promote v{version}", body, branch,
                 )
                 self.github.add_label(pr["number"], "catalog-promotion")
-            if prior_pr:
-                self.github.close_pull_request(prior_pr["number"])
             try:
                 self.github.wait_for_required_checks(pr["number"], required)
             except ReleaseError:
@@ -4312,6 +4406,19 @@ class ReleaseController:
                     f"/repos/{self.repository}/branches/main", token="github",
                 )
                 if refresh == 0 and current_main.get("commit", {}).get("sha") != base_sha:
+                    prior_pr = pr
+                    continue
+                if (refresh == 0 and recovered_pr and current_main["commit"]["sha"] == base_sha
+                        and self._host_failure_resolved(release, pr, base_sha, commit, required)):
+                    self._check_promotion(release, required)
+                    latest = self.github.api(f"/repos/{self.repository}/pulls/{pr['number']}", token="github")
+                    if (latest.get("state") != "open" or latest.get("body") != pr["body"]
+                            or latest.get("user", {}).get("login") != pr["user"]["login"]
+                            or latest.get("head", {}).get("sha") != commit
+                            or latest.get("base", {}).get("ref") != "main"
+                            or latest.get("base", {}).get("sha") != base_sha):
+                        raise ReleaseError("Failed catalog PR changed during recovery")
+                    self.github.close_pull_request(pr["number"])
                     prior_pr = pr
                     continue
                 raise
@@ -4368,22 +4475,16 @@ class ReleaseController:
                                        token="github")["commit"]["sha"] != base_sha):
                 raise ReleaseError("Protected promotion base changed")
             self._check_promotion(latest_release, required)
-            # A lost response can conceal a committed catalog write.
+            # The server can commit a write before the client loses its response.
             try:
                 merged = self.github.merge_pull_request(pr["number"], commit, accepted)
-            except (ReleaseError, OSError, subprocess.SubprocessError) as error:
-                self._reconcile_catalog(latest_release, required, pr["number"], error)
+            except (ReleaseError, OSError, subprocess.SubprocessError, ValueError) as error:
+                self._reconcile_catalog(latest_release, required, pr["number"], error=error)
                 raise
-            self.git.run("fetch", "origin", "+refs/heads/main:refs/remotes/origin/main", "--tags")
-            after = self.github.api(
-                f"/repos/{self.repository}/contents/{CATALOG}?ref=main", token="github",
+            self._reconcile_catalog(
+                latest_release, required, pr["number"], merged=merged, expected=updated,
+                parents=[base_sha, commit], tree=tree, seal=_seal(accepted),
             )
-            actual = json.loads(base64.b64decode(after["content"]).decode("utf-8"))
-            self._reconcile_catalog(latest_release, required, pr["number"], observed=actual)
-            if (actual != updated or self.git.parents(merged["sha"]) != [base_sha, commit]
-                    or self.git.tree(merged["sha"]) != tree
-                    or _seal(accepted) not in self.git.run("log", "-1", "--format=%B", merged["sha"]).splitlines()):
-                raise ReleaseError("Protected catalog merge did not select the verified release")
             return {
                 "promotion": "PASS",
                 "release_id": release["id"], "tag": release["tag_name"],
@@ -4393,22 +4494,46 @@ class ReleaseController:
             }
         raise ReleaseError("Protected catalog promotion did not integrate")
 
-    def _reconcile_catalog(self, release, required, number, error=None, observed=None):
-        """Report the observed selection even if the merge raced a lifecycle veto."""
-        if observed is None:
+    def _reconcile_catalog(self, release, required, number, *, error=None, merged=None,
+                           expected=None, parents=None, tree=None, seal=None):
+        """Withhold success on either an uncertain write or a failed observation."""
+        problems = [str(error)] if error is not None else []
+        tag = "unknown"
+        failures = (ReleaseError, OSError, subprocess.SubprocessError, ValueError, KeyError, TypeError)
+        try:
             self.git.run("fetch", "origin", "+refs/heads/main:refs/remotes/origin/main", "--tags")
-            observed = _load_catalog(self.git, self.git.resolve("refs/remotes/origin/main"))
-        tag = _catalog_tag(observed)
+            fetched = _load_catalog(self.git, self.git.resolve("refs/remotes/origin/main"))
+            after = self.github.api(
+                f"/repos/{self.repository}/contents/{CATALOG}?ref=main", token="github",
+            )
+            content = after["content"]
+            if not isinstance(content, (bytes, str)):
+                raise ReleaseError("Missing catalog contents")
+            if isinstance(content, str):
+                content = content.encode("ascii")
+            raw = base64.b64decode(b"".join(content.split()), validate=True)
+            actual = _decode_json(raw, "Observed catalog", unique_keys=True)
+            if actual != fetched:
+                raise ReleaseError("Fetched catalog disagrees with the protected main response")
+            tag = _catalog_tag(actual) or "none"
+            if error is None and (
+                    actual != expected or self.git.parents(merged["sha"]) != parents
+                    or self.git.tree(merged["sha"]) != tree
+                    or seal not in self.git.run("log", "-1", "--format=%B", merged["sha"]).splitlines()):
+                raise ReleaseError("Protected catalog merge did not select the verified release")
+        except failures as observation:
+            problems.append(f"Catalog verification failed: {observation}")
         try:
             self._check_promotion(release, required)
-        except (ReleaseError, OSError, subprocess.SubprocessError) as veto:
-            error = veto
-        if error is not None:
+        except failures as veto:
+            problems.append(str(veto))
+        if problems:
+            reason = " | ".join(problems)
             self._summary({"promotion": "BLOCKED", "catalog_pr": number, "observed_tag": tag,
-                           "release_id": release["id"], "reason": str(error)})
+                           "release_id": release["id"], "reason": reason})
             raise ReleaseError(
-                f"Catalog PR #{number}, observed selection {tag}. "
-                f"Reconcile before authorized forward recovery. {error}"
+                f"Release {release['id']}, catalog PR #{number}, observed selection {tag}. "
+                f"Reconcile before authorized forward recovery. {reason}"
             ) from error
 
     def _catalog_tree(self, base_sha: str, catalog: dict[str, Any]) -> str:
