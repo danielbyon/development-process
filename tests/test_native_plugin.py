@@ -637,12 +637,12 @@ class NativePluginTests(unittest.TestCase):
             self.assertIn('integration diff is empty', rejected.stdout)
 
             # Tree-identical preparation is accepted only from the authenticated
-            # release App branch with the administration label and matching repo/base.
+            # release App branch with a matching repo/base, before labeling.
             preparation = dict(
                 PR_AUTHOR='fixture[bot]', BASE_REPO='danielbyon/development-process',
                 HEAD_REPO='danielbyon/development-process', BASE_REF='main',
                 HEAD_BRANCH='skill-release/prepare-v1.2.0-44',
-                PR_LABELS='release-administration', EXPECTED_APP_SLUG='fixture',
+                EXPECTED_APP_SLUG='fixture',
             )
             accepted_preparation = run(EXPECTED_TEST_SHA=empty, **preparation)
             self.assertEqual(accepted_preparation.returncode, 0, accepted_preparation.stdout)
@@ -654,7 +654,6 @@ class NativePluginTests(unittest.TestCase):
                 ('HEAD_REPO', 'fork/repo'),
                 ('HEAD_REPO', ''),
                 ('BASE_REF', 'release'),
-                ('PR_LABELS', 'other-label'),
                 ('HEAD_BRANCH', 'feature/prepare'),
                 ('HEAD_BRANCH', 'skill-release/prepare-v1.2.0-0'),
                 ('EXPECTED_APP_SLUG', ''),

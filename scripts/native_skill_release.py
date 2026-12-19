@@ -1916,8 +1916,9 @@ def _exception_authorization(github, repo: str, number: int, evidence: dict[str,
         "Exception authorization: " if field == "exception_authorization"
         else "Integration authorization: "
     )
-    lines = [line for line in body.splitlines() if line.startswith(prefix)]
-    if len(lines) != 1:
+    lines = [line for line in body.splitlines()
+             if line.startswith(("Exception authorization: ", "Integration authorization: "))]
+    if len(lines) != 1 or not lines[0].startswith(prefix):
         raise ReleaseError("Owner authorization must contain one exact structured decision")
 
     def unique_object(pairs):
@@ -1968,11 +1969,15 @@ def _accepted_review_v2(git, github, pr, base, head, tree, comments):
             raise ReleaseError("A lifecycle comment contains multiple records")
         prefix, kind, line = found[0]
         evidence = _decode_json(
-            line.removeprefix(prefix).encode(), "Orchestrator lifecycle",
+            line.removeprefix(prefix).encode(), "Orchestrator lifecycle", unique_keys=True,
         )
+        # Filtering on a missing or ambiguous target could discard a live veto.
+        if any(not isinstance(evidence.get(key), str) or not SHA.fullmatch(evidence[key])
+               for key in ("base", "head", "tree")):
+            raise ReleaseError("Invalid or missing lifecycle target")
         records.append({
             "kind": kind, "evidence": evidence, "comment": comment,
-            "identity": _record_identity(comment), "line": line, "prefix": prefix,
+            "identity": _record_identity(comment),
         })
     by_identity = {record["identity"]: record for record in records}
     if len(by_identity) != len(records):
@@ -1984,11 +1989,6 @@ def _accepted_review_v2(git, github, pr, base, head, tree, comments):
                for field, value in (("base", base), ("head", head), ("tree", tree)))
     ]
     current_ids = {record["identity"] for record in current}
-    for record in current:
-        record["evidence"] = _decode_json(
-            record["line"].removeprefix(record["prefix"]).encode(),
-            "Orchestrator lifecycle", unique_keys=True,
-        )
     bound_lines = _merge_bound_identities(git, merged)
     for record in current:
         record["ordering"] = _record_ordering(record, merged_at, bound_lines)
@@ -2013,6 +2013,8 @@ def _accepted_review_v2(git, github, pr, base, head, tree, comments):
                 or evidence.get("mandatory_feedback") != "resolved"):
             raise ReleaseError("Acceptance does not establish final readiness")
         if evidence["verdict"] == "READY WITH EXPLICIT EXCEPTION":
+            if evidence.get("exception_authorization") == evidence.get("integration_authorization"):
+                raise ReleaseError("Exceptional integration requires distinct Owner authorizations")
             for field in ("exception_authorization", "integration_authorization"):
                 _exception_authorization(
                     github, github.repository, number, evidence, field, record["comment"],
@@ -2046,6 +2048,13 @@ def _accepted_review_v2(git, github, pr, base, head, tree, comments):
                 host not in {"ChatGPT Workspace", "Codex"}
                 for host in evidence["affected_hosts"]):
             raise ReleaseError("Acceptance has an invalid affected-host scope")
+        checks = evidence.get("published_host_checks", {})
+        if not isinstance(checks, dict) or any(
+                host not in {"ChatGPT Workspace", "Codex"} or not isinstance(check, str)
+                or not re.fullmatch(r"[a-z][a-z0-9-]{0,63}", check)
+                for host, check in checks.items()):
+            raise ReleaseError("Invalid published host check")
+
 
     for record in current:
         if record["kind"] == "acceptance":
@@ -2132,15 +2141,45 @@ def _accepted_review_v2(git, github, pr, base, head, tree, comments):
                         record["comment"], "Acceptance evidence"):
                     raise ReleaseError("Acceptance references a later lifecycle record")
 
+    def readiness_identity(record):
+        evidence = record["evidence"]
+        return tuple(evidence[key] for key in (
+            "inventory", "threat_model_blob", "compatibility_reference",
+            "compatibility_reference_evidence", "compatibility_baseline",
+            "compatibility_baseline_evidence",
+        )) + (record["evidence"].get("published_host_checks", {}),)
+
     successors: dict[str, str] = {}
     for record in acceptances:
         references = record["evidence"]["supersedes"]
         if len(set(references)) != len(references) or len(references) > 1:
             raise ReleaseError("Acceptance supersession history is branched or invalid")
         for reference in references:
+            if readiness_identity(by_identity[reference]) != readiness_identity(record):
+                raise ReleaseError("Supersession crosses compatibility identity")
             if reference in successors:
                 raise ReleaseError("Acceptance supersession history is branched or invalid")
             successors[reference] = record["identity"]
+    # A fresh identity can replace a retired chain only after explicit
+    # revocation. All earlier restrictions still apply to the final decision.
+    for record in acceptances:
+        if record["evidence"]["supersedes"]:
+            continue
+        for reference in record["evidence"]["resolves"]:
+            veto = by_identity[reference]
+            if veto["kind"] != "revocation":
+                continue
+            previous = veto["evidence"]["acceptance"]
+            if readiness_identity(by_identity[previous]) == readiness_identity(record):
+                continue
+            prior_checks = by_identity[previous]["evidence"].get("published_host_checks", {})
+            if not prior_checks.items() <= record["evidence"].get("published_host_checks", {}).items():
+                raise ReleaseError("Fresh readiness loses a published host check")
+            if previous in successors:
+                continue
+            if record["identity"] in successors.values():
+                raise ReleaseError("Ambiguous readiness identity transition")
+            successors[previous] = record["identity"]
     roots = [
         record["identity"] for record in acceptances
         if record["identity"] not in set(successors.values())
@@ -2197,6 +2236,7 @@ def _accepted_review_v2(git, github, pr, base, head, tree, comments):
         "compatibility_baseline": final_evidence["compatibility_baseline"],
         "compatibility_baseline_evidence": final_evidence["compatibility_baseline_evidence"],
         "affected_hosts": final_evidence["affected_hosts"],
+        "published_host_checks": final_evidence.get("published_host_checks", {}),
         "inventory": final_evidence["inventory"],
         "threat_model_blob": final_evidence.get("threat_model_blob"),
         "acceptance_protocol": 2,
@@ -2384,6 +2424,7 @@ def _verify_source_eligibility(git, github, source_sha, main_sha, required):
             selected[0]["compatibility_baseline_evidence"] = acceptance.get(
                 "compatibility_baseline_evidence")
             selected[0]["affected_hosts"] = acceptance.get("affected_hosts", [])
+            selected[0]["published_host_checks"] = acceptance.get("published_host_checks", {})
             selected[0]["inventory"] = acceptance.get("inventory", LEGACY_INVENTORY)
             selected[0]["revision_inventory"] = revision_inventory
             selected[0]["threat_model_blob"] = acceptance.get("threat_model_blob")
@@ -3122,6 +3163,12 @@ class ReleaseController:
                     continue
                 raise
             preparation_checks = self.github.required_pr_checks(pr["number"], required)
+            source_changes = self.git.run(
+                "diff", "--name-only", current_prepared.source_sha, current_prepared.candidate_sha,
+            ).splitlines()
+            base_changes = self.git.run(
+                "diff", "--name-only", current_prepared.base_sha, current_prepared.bridge_sha,
+            ).splitlines()
             summary = "\n".join((
                 f"Source SHA/tree: {current_prepared.source_sha} / {current_prepared.source_tree}",
                 f"Candidate SHA/tree: {current_prepared.candidate_sha} / {current_prepared.candidate_tree}",
@@ -3130,11 +3177,8 @@ class ReleaseController:
                 f"Source integration PR: #{source_pr_number}",
                 f"Preparation PR: #{pr['number']}",
                 f"Previous applicable tag: {previous_tag or 'none'}",
-                "Transformed "
-                f"{len(metadata_paths(current_prepared.source_inventory or LEGACY_INVENTORY))} "
-                "source metadata files and "
-                f"{len(metadata_paths(current_prepared.base_inventory or LEGACY_INVENTORY))} "
-                "protected-base metadata files.",
+                f"Transformed {len(source_changes)} source metadata files and "
+                f"{len(base_changes)} protected-base metadata files.",
             ))
             _ci_evidence(self.github, preparation_checks, required, current_prepared.bridge_sha,
                          retained=False, candidate=True)
@@ -3372,7 +3416,7 @@ class ReleaseController:
         record = verified["preparation_record"]
         if not self._verify_preparation_record(
             record, int(record["preparation_pr"]), int(record["preparation_check_run"]),
-            [], allow_durable_evidence=True,
+            [], published_release=verified, allow_durable_evidence=True,
         ):
             raise ReleaseError("Catalog release lacks matching durable preparation evidence")
         self._catalog_authority(verified, self.git.resolve("HEAD^2"))
@@ -3572,7 +3616,8 @@ class ReleaseController:
     def _verify_preparation_record(self, record: dict[str, str], preparation_pr: int,
                                    check_run_id: int, required: list[str],
                                    *, require_merged: bool = True,
-                                   allow_durable_evidence: bool = False) -> bool:
+                                   allow_durable_evidence: bool = False,
+                                   published_release=None) -> bool:
         if int(record["preparation_pr"]) != preparation_pr or int(record["preparation_check_run"]) != check_run_id:
             return False
         if allow_durable_evidence and not require_merged:
@@ -3647,6 +3692,8 @@ class ReleaseController:
             checks = self.github.required_pr_checks(preparation_pr, required)
             if normalize_check_evidence(checks) != evidence["prepared"]:
                 return False
+        if published_release is not None:
+            self._check_published_hosts(published_release, source["published_host_checks"])
         return True
 
     def _previous(self, source):
@@ -3686,7 +3733,7 @@ class ReleaseController:
         shared = (manifest, discovery, catalog, common, migration)
         return {"ChatGPT Workspace": (shared, chat), "Codex": (shared, codex)}
 
-    def _prior_integration(self, reference: str, substantive_base: str | None) -> None:
+    def _prior_integration(self, reference: str, substantive_base: str | None) -> str:
         """Require reuse to name the head of a prior substantive PR merged into base history."""
         if not substantive_base:
             raise ReleaseError("Missing substantive base for compatibility reuse")
@@ -3702,7 +3749,7 @@ class ReleaseController:
             if not merges:
                 raise ReleaseError("Compatibility reference is not a prior integrated PR head")
             raise ReleaseError("Ambiguous prior integrated compatibility reference")
-        pr, _, head = _source_pr(self.git, self.github, merges[0])
+        pr, prior_base, head = _source_pr(self.git, self.github, merges[0])
         if head != reference:
             raise ReleaseError("Compatibility reference is not a prior integrated PR head")
         slug = os.environ.get("RELEASE_APP_SLUG", "")
@@ -3711,6 +3758,17 @@ class ReleaseController:
             raise ReleaseError("Compatibility reference is not a prior substantive integration")
         if (pr.get("merged_by") or {}).get("id") != OWNER_ID:
             raise ReleaseError("Compatibility reference lacks authenticated Owner integration")
+
+        return prior_base
+
+    def _verify_inherited_history(self, qualified, base):
+        """Each inherited result must already be integrated at its consumer's base."""
+        while qualified.get("inherited_from"):
+            parent = qualified["inherited_from"]
+            if parent["reference"] == qualified["reference"]:
+                raise ReleaseError("Inheritance requires a distinct prior integrated head")
+            base = self._prior_integration(parent["reference"], base)
+            qualified = parent
 
     def _qualified_reference(self, reference, evidence_id, inventory,
                              acceptance_identity, acceptance_created_at,
@@ -3881,6 +3939,7 @@ class ReleaseController:
             "baseline": baseline,
             "baseline_evidence": baseline_evidence,
             "baseline_inventory": baseline_inventory,
+            "inherited_from": baseline_result if supported - pass_hosts else None,
         }
 
     def _compatibility(self, source, sha):
@@ -3958,12 +4017,9 @@ class ReleaseController:
                 raise ReleaseError("Compatibility reference cannot be the current integration")
             if not self.git.is_ancestor(reference, sha):
                 raise ReleaseError("Compatibility reference is not prior integrated evidence")
-            self._prior_integration(reference, substantive_base)
-            qualified = self._qualified_reference(
-                reference, reference_evidence, inventory,
-                acceptance_identity, acceptance_created_at,
-                allow_historical=False,
-            )
+            prior_base = self._prior_integration(reference, substantive_base)
+            qualified = baseline_result
+            self._verify_inherited_history(qualified, prior_base)
             if qualified["coverage"] != supported:
                 raise ReleaseError("Compatibility reference lacks full host coverage")
             if affected:
@@ -3983,6 +4039,7 @@ class ReleaseController:
         if (qualified["baseline"] != baseline
                 or qualified["baseline_evidence"] != baseline_evidence):
             raise ReleaseError("Focused compatibility baseline does not match acceptance")
+        self._verify_inherited_history(qualified, substantive_base)
         if not affected:
             raise ReleaseError("Focused compatibility has no affected host")
         if set(qualified["scope"].split(" and ")) != affected:
@@ -4066,15 +4123,63 @@ class ReleaseController:
                 raise ReleaseError("A conflicting open catalog PR prevents stale-release cleanup")
             self.github.close_pull_request(pr["number"])
 
-    def promote(self, release: dict[str, Any], source_sha: str,
-                required: list[str]) -> dict[str, Any]:
+    def _check_published_hosts(self, release, checks):
+        """Read tag-specific results only for checks in the sealed acceptance."""
+        if not checks:
+            return
+        published = _api_timestamp(release.get("published_at"), "Release publication")
+        prefix = "Published host check: "
+        expected = {"release_id": release["id"], "tag": release["tag_name"],
+                    "target": release["resolved_target_sha"]}
+        results = {}
+        page = 1
+        while True:
+            batch = self.github.api(
+                f"/repos/{self.repository}/issues/59/comments?per_page=100&page={page}",
+                token="github")
+            if not isinstance(batch, list):
+                raise ReleaseError("Missing Issue #59 host evidence")
+            for comment in batch:
+                body = comment.get("body") or ""
+                if (not body.startswith(prefix) or comment.get("user", {}).get("id") != OWNER_ID
+                        or comment.get("issue_url") != f"https://api.github.com/repos/{self.repository}/issues/59"):
+                    continue
+                data = _decode_json(body[len(prefix):].encode(), "Published host check", unique_keys=True)
+                host = data.get("host")
+                if (not isinstance(host, str) or host not in checks
+                        or data.get("check") != checks[host]
+                        or type(data.get("release_id")) is not int
+                        or any(data.get(key) != value for key, value in expected.items())):
+                    continue
+                order = _comment_order(comment, "Published host check")
+                if order[0] <= published:
+                    continue
+                if comment.get("created_at") != comment.get("updated_at"):
+                    raise ReleaseError(f"Edited published host check for {host} {checks[host]}")
+                passed = data == dict(expected, host=host, check=checks[host], result="PASS")
+                if host not in results or order > results[host][0]:
+                    results[host] = (order, passed)
+            if len(batch) < 100:
+                break
+            page += 1
+        pending = [f"{host} {check}" for host, check in checks.items()
+                   if host not in results or not results[host][1]]
+        if pending:
+            self._summary({**expected, "promotion": "BLOCKED", "pending": ", ".join(pending)})
+            raise ReleaseError(f"Published {expected}. Promotion requires " + ", ".join(pending))
+
+    def _check_promotion(self, release, required):
         self._check_hold()
         record = release["preparation_record"]
         if not self._verify_preparation_record(
-                record, int(record["preparation_pr"]),
-                int(record["preparation_check_run"]), required,
-                allow_durable_evidence=True):
+                record, int(record["preparation_pr"]), int(record["preparation_check_run"]),
+                required, allow_durable_evidence=True, published_release=release):
             raise ReleaseError("Preparation evidence changed before catalog promotion")
+
+    def promote(self, release: dict[str, Any], source_sha: str,
+                required: list[str]) -> dict[str, Any]:
+        self._check_promotion(release, required)
+        record = release["preparation_record"]
         version = Version.parse(record["version"].removeprefix("v"))
         body = _promotion_pr_body(
             record, release, release.get("attestation_result", "verified"),
@@ -4190,12 +4295,6 @@ class ReleaseController:
             )
             if latest_release["preparation_record"] != record:
                 raise ReleaseError("Published release evidence changed during catalog promotion")
-            if not self._verify_preparation_record(
-                record, int(record["preparation_pr"]),
-                int(record["preparation_check_run"]), required,
-                allow_durable_evidence=True,
-            ):
-                raise ReleaseError("Preparation evidence changed before protected catalog merge")
             if not promotion_is_forward(self.git, source_sha, current_tag_sha):
                 raise ReleaseError("Catalog source is no longer a forward move")
             self._check_hold()
@@ -4204,12 +4303,19 @@ class ReleaseController:
                     or self.github.api(f"/repos/{self.repository}/branches/main",
                                        token="github")["commit"]["sha"] != base_sha):
                 raise ReleaseError("Protected promotion base changed")
-            merged = self.github.merge_pull_request(pr["number"], commit, accepted)
+            self._check_promotion(latest_release, required)
+            # A lost response can conceal a committed catalog write.
+            try:
+                merged = self.github.merge_pull_request(pr["number"], commit, accepted)
+            except (ReleaseError, OSError, subprocess.SubprocessError) as error:
+                self._reconcile_catalog(latest_release, required, pr["number"], error)
+                raise
             self.git.run("fetch", "origin", "+refs/heads/main:refs/remotes/origin/main", "--tags")
             after = self.github.api(
                 f"/repos/{self.repository}/contents/{CATALOG}?ref=main", token="github",
             )
             actual = json.loads(base64.b64decode(after["content"]).decode("utf-8"))
+            self._reconcile_catalog(latest_release, required, pr["number"], observed=actual)
             if (actual != updated or self.git.parents(merged["sha"]) != [base_sha, commit]
                     or self.git.tree(merged["sha"]) != tree
                     or _seal(accepted) not in self.git.run("log", "-1", "--format=%B", merged["sha"]).splitlines()):
@@ -4222,6 +4328,24 @@ class ReleaseController:
                 "previous_catalog_tag": current_tag,
             }
         raise ReleaseError("Protected catalog promotion did not integrate")
+
+    def _reconcile_catalog(self, release, required, number, error=None, observed=None):
+        """Report the observed selection even if the merge raced a lifecycle veto."""
+        if observed is None:
+            self.git.run("fetch", "origin", "+refs/heads/main:refs/remotes/origin/main", "--tags")
+            observed = _load_catalog(self.git, self.git.resolve("refs/remotes/origin/main"))
+        tag = _catalog_tag(observed)
+        try:
+            self._check_promotion(release, required)
+        except (ReleaseError, OSError, subprocess.SubprocessError) as veto:
+            error = veto
+        if error is not None:
+            self._summary({"promotion": "BLOCKED", "catalog_pr": number, "observed_tag": tag,
+                           "release_id": release["id"], "reason": str(error)})
+            raise ReleaseError(
+                f"Catalog PR #{number}, observed selection {tag}. "
+                f"Reconcile before authorized forward recovery. {error}"
+            ) from error
 
     def _catalog_tree(self, base_sha: str, catalog: dict[str, Any]) -> str:
         changed = json.dumps(catalog, indent=2, ensure_ascii=False) + "\n"

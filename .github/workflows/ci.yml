@@ -39,7 +39,6 @@ jobs:
           HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
           BASE_REF: ${{ github.event.pull_request.base.ref }}
           HEAD_BRANCH: ${{ github.head_ref }}
-          PR_LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
           EXPECTED_APP_SLUG: ${{ vars.RELEASE_APP_SLUG }}
         run: |
           set -euo pipefail
@@ -69,6 +68,8 @@ jobs:
             exit 1
           fi
 
+          # The App labels the PR after opening. Authenticate the opening payload
+          # here and require the controller to verify the label before merge.
           preparation_provenance=false
           expected_branch_re='^skill-release/prepare-v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)-[1-9][0-9]*(-refresh-1)?$'
           if [[ -n "${EXPECTED_APP_SLUG:-}" \
@@ -76,7 +77,6 @@ jobs:
                 && -n "${BASE_REPO:-}" \
                 && "${BASE_REF:-}" == "main" \
                 && "${HEAD_REPO:-}" == "${BASE_REPO:-}" \
-                && ",${PR_LABELS:-}," == *",release-administration,"* \
                 && "${HEAD_BRANCH:-}" =~ $expected_branch_re ]]; then
             preparation_provenance=true
           fi

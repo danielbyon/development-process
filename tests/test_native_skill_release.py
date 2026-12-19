@@ -2042,7 +2042,6 @@ class ControlledGitHub(release.GitHub):
         self.actions = {"id": 41898282, "login": "github-actions[bot]"}
         self.immutable = True
         self.read_only = False
-        self.authenticated_preparation = True
         self.issue_comments = {}
         self.rules = AuthorizationAndProtectionTests()
         self.rules.setUp()
@@ -2229,10 +2228,29 @@ class ControlledGitHub(release.GitHub):
             integration = self.git.commit_tree(self.git.tree(head), [base, head], "Synthetic PR CI")
             git(self.root, "checkout", "--detach", "-q", integration)
             if body["head"].startswith("skill-release/prepare-"):
-                tree_identical = self.git.tree(head) == self.git.tree(base)
+                # Opening CI starts before the controller can label its new PR.
+                import yaml
+                workflow = yaml.safe_load((ROOT / ".github/workflows/ci.yml").read_text())
+                guard = next(step["run"] for step in workflow["jobs"]["committed-pr-diff"]["steps"]
+                             if step.get("id") == "diff_guard")
+                pr = self.prs[n]
+                with tempfile.TemporaryDirectory() as directory:
+                    output = Path(directory) / "output"
+                    env = dict(os.environ, EXPECTED_BASE_SHA=base, EXPECTED_HEAD_SHA=head,
+                               EXPECTED_TEST_SHA=integration, PR_AUTHOR=pr["user"]["login"],
+                               HEAD_BRANCH=pr["head"]["ref"], BASE_REF=pr["base"]["ref"],
+                               HEAD_REPO=pr["head"]["repo"]["full_name"], BASE_REPO=self.repository,
+                               EXPECTED_APP_SLUG=os.environ["RELEASE_APP_SLUG"],
+                               PR_LABELS=",".join(item["name"] for item in pr["labels"]),
+                               GITHUB_OUTPUT=str(output))
+                    result = subprocess.run(["bash", "-c", guard], cwd=self.root,
+                                            env=env, text=True, capture_output=True)
+                    if result.returncode:
+                        raise release.ReleaseError(result.stdout + result.stderr)
+                    tree_identical = "tree_identical_preparation=true" in output.read_text().splitlines()
                 release.validate_candidate(
                     self.git, base, head, self.repository,
-                    tree_identical_preparation=tree_identical and self.authenticated_preparation,
+                    tree_identical_preparation=tree_identical,
                     head_ref=body["head"],
                 )
             self.catalog_ci(base, integration)
@@ -2293,7 +2311,7 @@ class ControlledGitHub(release.GitHub):
     def publish_fixture(self, number):
         item = self.releases[number]
         git(self.root, "tag", item["tag_name"], item["target_commitish"])
-        item.update(immutable=True, draft=False)
+        item.update(immutable=True, draft=False, published_at="2026-01-05T00:00:00Z")
 
     def catalog_ci(self, base, integration):
         controller = release.ReleaseController(self.root, self.repository)
@@ -2738,15 +2756,25 @@ class LifecycleTests(unittest.TestCase):
             controller.prepare("1.1.0", None, "unknown")
         with self.assertRaises(release.ReleaseError):
             controller.prepare("1.1.0", hub.prs[1]["head"]["sha"], "publish")
-        paths = release.metadata_paths(release.declared_inventory(hub.git, hub.source))
+        inventory = release.declared_inventory(hub.git, hub.source)
+        paths = release.metadata_paths(inventory)
         manifest, skill, *_ = paths
         files = {p: hub.git.show(hub.source, p) for p in paths}
         version = release.Version.parse("1.1.0")
-        for change in ({}, {manifest: b"[]"}, {manifest: b"invalid"}, {manifest: b"{}"},
-                       {manifest: files[manifest]}, dict(files, **{skill: b" " * 1000001}),
-                       dict(files, **{skill: b"missing"})):
-            with self.assertRaises(release.ReleaseError):
-                release.update_package_metadata(change, version, hub.repository)
+        updated = release.update_package_metadata(files, version, hub.repository, inventory)
+        self.assertEqual(set(updated), set(paths))
+        self.assertEqual(len(updated), 4)
+        for change, reason in (
+            ({}, "Source is missing .*plugin.json"),
+            ({manifest: b"[]"}, "Plugin manifest must be a JSON object"),
+            ({manifest: b"invalid"}, "Plugin manifest is not valid JSON"),
+            ({manifest: b"{}"}, "Plugin manifest identity or version is invalid"),
+            ({manifest: files[manifest]}, "Source is missing .*SKILL.md"),
+            ({**files, skill: b" " * 1000001}, "Skill source is too large"),
+            ({**files, skill: b"missing"}, "Expected one active SemVer declaration"),
+        ):
+            with self.subTest(reason=reason), self.assertRaisesRegex(release.ReleaseError, reason):
+                release.update_package_metadata(change, version, hub.repository, inventory)
         for item in (None, {}, {"ref": 2}):
             with self.assertRaises(release.ReleaseError):
                 release._catalog_tag({"plugins": [{"name": "development-process", "source": item}]})
@@ -3089,6 +3117,9 @@ class LifecycleTests(unittest.TestCase):
         self.assertEqual(list(hub.releases), [1])
         self.assertTrue(hub.prs[2]["merged_at"])
         record = release.parse_release_record(hub.prs[2]["body"])
+        check = hub.native["check-runs/" + record["preparation_check_run"]]
+        self.assertIn("4 source metadata files and 4 protected-base metadata files",
+                      check["output"]["summary"])
         draft = {"id": 9, "tag_name": "v1.1.0", "target_commitish": record["candidate_sha"],
                  "author": hub.owner, "assets": [], "draft": True, "immutable": False,
                  "prerelease": False, "name": "Owner release", "body": "Owner notes"}
@@ -3295,6 +3326,10 @@ class LifecycleTests(unittest.TestCase):
                     pr for pr in hub.prs.values()
                     if pr.get("title") == "chore(release): prepare v1.2.0"
                 )
+                self.assertEqual(preparation_pr["labels"], [{"name": "release-administration"}])
+                check = hub.native["check-runs/" + record["preparation_check_run"]]
+                self.assertIn("4 source metadata files and 0 protected-base metadata files",
+                              check["output"]["summary"])
                 bridge = preparation_pr["head"]["sha"]
                 self.assertEqual(hub.git.tree(bridge), hub.git.tree(base))
                 self.assertEqual(hub.git.parents(bridge), [record["candidate_sha"], base])

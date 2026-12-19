@@ -260,6 +260,24 @@ A reported host failure with identical metadata must be declared in the acceptan
 
 If a required affected check fails or cannot run, leave that path's promotion blocked and preserve the actual result. Continue unaffected work. Once the temporary experiment ends, remove only the authorized installation, marketplace registration or import and sync, and dispose of its exact temporary branch under the governing cleanup rules. Preserve the identities and results in existing release evidence. Promote through a separately reviewed production catalog change. Routine release validation creates no temporary resources.
 
+### Promotion checks that require a published tag
+
+Before final acceptance, reconcile the approved host obligations with the observations. In protocol 2, record any check that needs the published tag in `published_host_checks`, for example `{"Codex":"tag-install"}`. Use one identifier per affected host for its complete outstanding check (one to 64 lowercase letters, digits or hyphens, starting with a letter). Omit the field only when no such check remains. The acceptance digest binds this decision through preparation and recovery. It cannot defer required pre-merge discovery.
+
+After authorized verification, the Owner records each result in a separate unedited [Issue #59](https://github.com/danielbyon/development-process/issues/59) comment. Replace the example values with the release ID, immutable tag, full resolved commit, host, check and observed result.
+
+```text
+Published host check: {"release_id":123,"tag":"v1.2.0","target":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","host":"Codex","check":"tag-install","result":"PASS"}
+```
+
+Only a matching result strictly after publication counts. The latest matching result must be `PASS`. A failure, missing result or ambiguity blocks promotion. Preserve the publication and existing catalog while evidence is pending. Resume through the authorized recovery route for that exact release. Never publish it twice. The controller and catalog CI recheck these results independently of the compatibility hold.
+
+Lifecycle records need unique JSON fields and complete base, head and tree identifiers before filtering. Use distinct Owner comments for exceptional integration and its exception. For unchanged targets, supersession requires the same compatibility reference, baseline, evidence IDs and published checks. If that identity changes, explicitly revoke the former acceptance and issue fresh readiness without a supersession link. Resolve the revocation and all applicable holds and retain outstanding checks. Every inherited host result must come from a distinct substantive head already integrated into the consuming PR's protected base. Apply this rule recursively.
+
+The App labels a preparation PR after opening it. Opening CI checks the App author, repository, branch and exact parents before admitting an empty diff to validation. Only a verified mixed-inventory transformation may pass. The controller still checks the label before merging.
+
+A lifecycle change can race the catalog merge even after the final check. The controller reads eligibility again after observing the merge or losing its response. If the selection changed, record the actual tag and PR, preserve the veto and immutable history, stop distribution and reconcile any affected installations. Withhold success until verified. Recovery requires Owner authorization for a forward change. Never move the tag or automatically roll back the catalog.
+
 ## 4. Native update observation
 
 The Owner-approved amendment in [Issue #59](https://github.com/danielbyon/development-process/issues/59) replaces the earlier pre-promotion tag-to-tag update gate. Observe the first genuine native update during normal authorized use and investigate a failure. Until observed, record **`NOT RUN — NONBLOCKING OBSERVATION`**. It does not block ordinary releases using the documented supported installation or refresh operation and does not require a dedicated qualification environment, temporary marketplace, or manufactured release.
