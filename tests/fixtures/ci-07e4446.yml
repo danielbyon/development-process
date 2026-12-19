@@ -1,0 +1,138 @@
+name: CI
+
+on:
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  committed-pr-diff:
+    name: Validate committed PR integration diff
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      actions: read
+      checks: read
+      attestations: read
+      contents: read
+      pull-requests: read
+    steps:
+      - name: Check out the synthetic merge commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Verify revision and check committed diff
+        shell: bash
+        env:
+          EXPECTED_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          EXPECTED_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          EXPECTED_TEST_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+
+          actual_test_sha="$(git rev-parse HEAD)"
+          if [[ "$actual_test_sha" != "$EXPECTED_TEST_SHA" ]]; then
+            echo "::error::HEAD does not match the pull-request integration SHA."
+            exit 1
+          fi
+
+          git cat-file -e "$EXPECTED_TEST_SHA^{commit}"
+
+          parent_count="$(git rev-list --parents -n 1 HEAD | awk '{ print NF - 1 }')"
+          if [[ "$parent_count" -ne 2 ]]; then
+            echo "::error::Expected the GitHub pull-request synthetic merge commit."
+            exit 1
+          fi
+
+          actual_base_sha="$(git rev-parse HEAD^1)"
+          actual_head_sha="$(git rev-parse HEAD^2)"
+          if [[ "$actual_base_sha" != "$EXPECTED_BASE_SHA" ]]; then
+            echo "::error::Synthetic merge first parent does not match the event base SHA."
+            exit 1
+          fi
+          if [[ "$actual_head_sha" != "$EXPECTED_HEAD_SHA" ]]; then
+            echo "::error::Synthetic merge second parent does not match the PR head SHA."
+            exit 1
+          fi
+
+          set +e
+          git diff --quiet HEAD^1 HEAD
+          diff_status=$?
+          set -e
+
+          case "$diff_status" in
+            0)
+              echo "::error::The committed PR integration diff is empty."
+              exit 1
+              ;;
+            1)
+              ;;
+            *)
+              echo "::error::Unable to inspect the committed PR integration diff."
+              exit "$diff_status"
+              ;;
+          esac
+
+          printf 'PR HEAD: %s\n' "$EXPECTED_HEAD_SHA"
+          printf 'Tested integration revision: %s\n' "$EXPECTED_TEST_SHA"
+          printf 'Tested base revision: %s\n' "$EXPECTED_BASE_SHA"
+
+          git diff --check HEAD^1 HEAD
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Enforce forward-only release catalog promotions
+        env:
+          RELEASE_APP_ID: ${{ vars.RELEASE_APP_ID }}
+          RELEASE_APP_SLUG: ${{ vars.RELEASE_APP_SLUG }}
+          QUALIFIED_FIXTURE_SHA: ${{ vars.QUALIFIED_FIXTURE_SHA }}
+          RELEASE_COMPATIBILITY_HOLD: ${{ vars.RELEASE_COMPATIBILITY_HOLD }}
+          GITHUB_TOKEN: ${{ github.token }}
+          EXPECTED_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          EXPECTED_TEST_SHA: ${{ github.sha }}
+        run: >-
+          python3 scripts/native_skill_release.py validate-catalog-promotion
+          --base-sha "$EXPECTED_BASE_SHA"
+          --integration-sha "$EXPECTED_TEST_SHA"
+
+      - name: Install Skill validation dependency
+        run: python -m pip install -r requirements-ci.txt
+
+      - name: Validate exact release candidate
+        env:
+          HEAD_BRANCH: ${{ github.head_ref }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          if [[ "$HEAD_BRANCH" == skill-release/prepare-* ]]; then
+            python3 -I scripts/native_skill_release.py validate-candidate --base-sha "$BASE_SHA" --bridge "$HEAD_SHA"
+          fi
+
+      - name: Run shipped Skill workflow contract checks
+        env:
+          PYTHONSAFEPATH: "1"
+        run: python3 -m unittest discover -s tests -p test_workflow_contract.py -v
+
+      - name: Run portable plugin and catalog contract checks
+        env:
+          PYTHONSAFEPATH: "1"
+        run: python3 -m unittest discover -s tests -p test_native_plugin.py -v
+
+      - name: Run native Skill release controller contracts
+        env:
+          PYTHONSAFEPATH: "1"
+        run: python3 -m unittest discover -s tests -p test_native_skill_release.py -v
+
+      - name: Run primary-main fast-forward safety tests
+        env:
+          PYTHONSAFEPATH: "1"
+        run: python3 -m unittest discover -s tests -p test_primary_main_fast_forward.py -v

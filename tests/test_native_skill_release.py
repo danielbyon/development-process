@@ -2590,9 +2590,9 @@ class LifecycleTests(unittest.TestCase):
 
         hub = self.hub
         path = ".github/workflows/ci.yml"
-        workflow = subprocess.check_output(
-            ["git", "show", "07e4446c4fbc171f9385b2697d8f4b657437bc05:" + path], cwd=ROOT,
-        )
+        workflow = (ROOT / "tests/fixtures/ci-07e4446.yml").read_bytes()
+        blob = subprocess.check_output(["git", "hash-object", "--stdin"], input=workflow)
+        self.assertEqual(blob.decode().strip(), "6f3e836acd293982806bc4c0e0b4fae2cb46e4df")
         tree = hub.git.write_tree(hub.source, {path: workflow})
         base = hub.git.commit_tree(tree, [hub.source], "Historical production workflow")
         git(self.root, "update-ref", "refs/heads/main", base)
