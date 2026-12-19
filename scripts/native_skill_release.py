@@ -25,21 +25,57 @@ OWNER_ID = 327737
 PACKAGE = "plugins/development-process"
 CATALOG = ".agents/plugins/marketplace.json"
 CLAUDE_CATALOG = ".claude-plugin/marketplace.json"
-SKILLS = (
+LEGACY_SKILLS = (
     "development-orchestrator",
     "development-review",
     "delegation-executor",
 )
-METADATA_PATHS = (f"{PACKAGE}/plugin.json",) + tuple(
-    f"{PACKAGE}/skills/{name}/SKILL.md" for name in SKILLS
+SKILLS = LEGACY_SKILLS + (
+    "development-planner",
+    "independent-reviewer",
 )
+LEGACY_INVENTORY = "three-v1"
+CURRENT_INVENTORY = "five-v2"
+INVENTORY_CONTRACTS = {
+    LEGACY_INVENTORY: LEGACY_SKILLS,
+    CURRENT_INVENTORY: SKILLS,
+}
+INVENTORY_DECLARATION = "Skill inventory contract: "
+
+
+def inventory_skills(inventory: str) -> tuple[str, ...]:
+    try:
+        return INVENTORY_CONTRACTS[inventory]
+    except KeyError as error:
+        raise ReleaseError(f"Unsupported Skill inventory contract: {inventory!r}") from error
+
+
+def metadata_paths(inventory: str) -> tuple[str, ...]:
+    return (f"{PACKAGE}/plugin.json",) + tuple(
+        f"{PACKAGE}/skills/{name}/SKILL.md" for name in inventory_skills(inventory)
+    )
+
+
+def package_paths(inventory: str) -> set[str]:
+    paths = {f"{PACKAGE}/plugin.json"}
+    for name in inventory_skills(inventory):
+        paths.add(f"{PACKAGE}/skills/{name}/SKILL.md")
+        paths.add(f"{PACKAGE}/skills/{name}/agents/openai.yaml")
+    return paths
+
+
+METADATA_PATHS = metadata_paths(CURRENT_INVENTORY)
 FINAL_VERSION = re.compile(r"^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$")
 SHA = re.compile(r"^[0-9a-f]{40}$")
 ATTESTATION_AVAILABILITY_BUDGET = 5 * 60
 ATTESTATION_RETRY_INTERVAL = 10
 NATIVE_VERIFY_COMMAND_TIMEOUT = 90
-RECORD_START = "<!-- native-skill-release-record-v1"
-RECORD_END = "native-skill-release-record-v1 -->"
+RECORD_MARKERS = {
+    "v1": ("<!-- native-skill-release-record-v1", "native-skill-release-record-v1 -->"),
+    "v2": ("<!-- native-skill-release-record-v2", "native-skill-release-record-v2 -->"),
+}
+RECORD_START, RECORD_END = RECORD_MARKERS["v1"]
+RECORD_MARKER_PREFIX = "native-skill-release-record-"
 COMPATIBILITY_DISPOSITION = "reused Issue #56 and #59; no affected host contract changed"
 
 
@@ -93,7 +129,7 @@ class Version:
 
 @dataclass(frozen=True)
 class PreparedRevision:
-    """The source, release candidate, protected base, and bridge identities."""
+    """The source, release candidate, protected base, bridge, and inventories."""
 
     source_sha: str
     source_tree: str
@@ -104,6 +140,8 @@ class PreparedRevision:
     base_sha: str
     base_tree: str
     previous_tag: str | None
+    source_inventory: str | None = None
+    base_inventory: str | None = None
 
 
 class CommandRunner:
@@ -185,6 +223,9 @@ class GitRepository:
         )
         return result.stdout.encode("utf-8")
 
+    def blob_sha(self, commit: str, path: str) -> str:
+        return self.run("rev-parse", "--verify", f"{commit}:{path}")
+
     def tags(self) -> list[tuple[str, str]]:
         lines = self.run("for-each-ref", "--format=%(refname:strip=2)", "refs/tags").splitlines()
         return [(tag, self.resolve(f"refs/tags/{tag}")) for tag in lines if tag]
@@ -227,20 +268,67 @@ def _decode_json(data: bytes, description: str) -> dict[str, Any]:
     return parsed
 
 
-def _active_links(text, repository, version, replacement=None):
+def declared_inventory(git: GitRepository, revision: str) -> str:
+    """Read the declared inventory contract without treating files as authority."""
+    text = git.show(revision, "docs/PROCESS.md").decode("utf-8")
+    matches = re.findall(r"(?m)^" + re.escape(INVENTORY_DECLARATION) + r"(\S+)\s*$", text)
+    if not matches:
+        return LEGACY_INVENTORY
+    if len(matches) != 1 or matches[0] not in INVENTORY_CONTRACTS:
+        raise ReleaseError("Missing or ambiguous Skill inventory declaration")
+    return matches[0]
+
+
+def validate_inventory(git: GitRepository, revision: str, inventory: str) -> dict[str, str | None]:
+    """Validate the exact package contract declared for a revision."""
+    inventory_skills(inventory)
+    if declared_inventory(git, revision) != inventory:
+        raise ReleaseError("Revision does not declare the required Skill inventory")
+    entries = git.run("ls-tree", "-r", revision, "--", PACKAGE).splitlines()
+    observed: set[str] = set()
+    for line in entries:
+        metadata, _, path = line.partition("\t")
+        if not metadata.startswith("100644 blob ") or not path:
+            raise ReleaseError("Unexpected candidate package entry or file mode")
+        observed.add(path)
+    if observed != package_paths(inventory):
+        raise ReleaseError("Candidate package contents do not match the approved inventory")
+    for name in inventory_skills(inventory):
+        path = f"{PACKAGE}/skills/{name}/SKILL.md"
+        text = git.show(revision, path).decode("utf-8")
+        frontmatter = text.split("---", 2)
+        if len(frontmatter) < 3 or not re.search(r"(?m)^name: " + re.escape(name) + r"$", frontmatter[1]):
+            raise ReleaseError(f"Skill identity does not match its approved inventory: {name}")
+        if not git.show(revision, f"{PACKAGE}/skills/{name}/agents/openai.yaml").strip():
+            raise ReleaseError(f"Missing Skill presentation metadata: {name}")
+    for document in ("docs/PROCESS.md", "docs/skill-releases.md"):
+        if not git.show(revision, document).strip():
+            raise ReleaseError("Missing candidate policy or release guide")
+    threat_model_blob = None
+    if inventory == CURRENT_INVENTORY:
+        threat_model_blob = git.blob_sha(revision, "docs/THREAT_MODEL.md")
+        if not git.show(revision, "docs/THREAT_MODEL.md").strip():
+            raise ReleaseError("Missing candidate universal threat model")
+    return {"inventory": inventory, "threat_model_blob": threat_model_blob}
+
+
+def _active_links(text, repository, version, replacement=None, inventory=CURRENT_INVENTORY):
     """Only rewrite active policy and operations links. Preserve historical examples."""
     prefix = f"https://github.com/{repository}/blob/v"
     lines = text.splitlines(keepends=True)
-    for document, starts in (
-        ("PROCESS.md", ("Canonical policy: ", "Policy: ", prefix)),
+    documents = [
+        ("PROCESS.md", ("Canonical policy: ", "Policy: ", prefix), 1),
         ("skill-releases.md", ("Release validation is separate", "Release qualification is separate",
-                               "Successful release qualification", "Release guide: ", prefix)),
-    ):
+                                "Successful release qualification", "Release guide: ", prefix), 2),
+    ]
+    if inventory == CURRENT_INVENTORY:
+        documents.append(("THREAT_MODEL.md", ("Threat model: ", prefix), 1))
+    for document, starts, limit in documents:
         expected = f"{prefix}{version}/docs/{document}"
         active = [i for i, line in enumerate(lines) if line.startswith(starts)
                   and (document in line or (document == "skill-releases.md"
                                             and line.startswith("Successful release qualification")))]
-        if not active or len(active) > (1 if document == "PROCESS.md" else 2):
+        if not active or len(active) > limit:
             raise ReleaseError(f"Missing or ambiguous active {document} reference")
         for i in active:
             if lines[i].count(expected) != 1:
@@ -252,8 +340,9 @@ def _active_links(text, repository, version, replacement=None):
 
 def update_package_metadata(
     files: dict[str, bytes], version: Version, repository: str,
+    inventory: str = CURRENT_INVENTORY,
 ) -> dict[str, bytes]:
-    """Change only the manifest version and each Skill's pinned release references."""
+    """Change only the manifest version and applicable Skill release references."""
     manifest_path = f"{PACKAGE}/plugin.json"
     if manifest_path not in files:
         raise ReleaseError(f"Source is missing {manifest_path}")
@@ -269,7 +358,7 @@ def update_package_metadata(
         raise ReleaseError("Manifest version field is missing, duplicated, or unchanged")
     result = {manifest_path: manifest_text.encode("utf-8")}
 
-    for skill in SKILLS:
+    for skill in inventory_skills(inventory):
         path = f"{PACKAGE}/skills/{skill}/SKILL.md"
         if path not in files:
             raise ReleaseError(f"Source is missing {path}")
@@ -280,23 +369,26 @@ def update_package_metadata(
         content, count = semver_line.subn(f"Release SemVer: {version}", content)
         if count != 1:
             raise ReleaseError(f"Expected one active SemVer declaration in {path}")
-        content = _active_links(content, repository, old_version, version)
+        content = _active_links(content, repository, old_version, version, inventory)
         result[path] = content.encode("utf-8")
     return result
 
 
 def validate_package_metadata(files: dict[str, bytes], version: Version,
-                              repository: str) -> None:
+                              repository: str, inventory: str = CURRENT_INVENTORY) -> None:
     """Check all current package identities against the requested immutable tag."""
+    expected = set(metadata_paths(inventory))
+    if not expected <= set(files):
+        raise ReleaseError("Source is missing approved inventory metadata")
     manifest = _decode_json(files[f"{PACKAGE}/plugin.json"], "Plugin manifest")
     if manifest.get("name") != "development-process" or manifest.get("version") != str(version):
         raise ReleaseError("Package manifest does not match the requested release")
-    for skill in SKILLS:
+    for skill in inventory_skills(inventory):
         path = f"{PACKAGE}/skills/{skill}/SKILL.md"
         text = files[path].decode("utf-8")
         if re.findall(r"(?m)^Release SemVer: (.*)$", text) != [str(version)]:
             raise ReleaseError(f"Skill version does not match the manifest: {skill}")
-        _active_links(text, repository, version)
+        _active_links(text, repository, version, inventory=inventory)
 
 
 def select_previous_tag(git: GitRepository, source_sha: str) -> str | None:
@@ -316,7 +408,9 @@ def select_previous_tag(git: GitRepository, source_sha: str) -> str | None:
 
 
 def prepare_revisions(git: GitRepository, source_ref: str, base_sha: str,
-                      version_text: str, repository: str) -> PreparedRevision:
+                      version_text: str, repository: str,
+                      source_inventory: str | None = None,
+                      base_inventory: str | None = None) -> PreparedRevision:
     """Build the release commit and the mechanical bridge without changing source files."""
     version = Version.parse(version_text)
     source_sha = git.resolve(source_ref)
@@ -325,12 +419,16 @@ def prepare_revisions(git: GitRepository, source_ref: str, base_sha: str,
         raise ReleaseError("Selected source is not on main's first-parent history")
     source_tree = git.tree(source_sha)
     base_tree = git.tree(base_sha)
-    source_files = {path: git.show(source_sha, path) for path in METADATA_PATHS}
-    base_files = {path: git.show(base_sha, path) for path in METADATA_PATHS}
-    candidate_files = update_package_metadata(source_files, version, repository)
-    bridge_files = update_package_metadata(base_files, version, repository)
-    validate_package_metadata(candidate_files, version, repository)
-    validate_package_metadata(bridge_files, version, repository)
+    source_inventory = source_inventory or declared_inventory(git, source_sha)
+    base_inventory = base_inventory or declared_inventory(git, base_sha)
+    validate_inventory(git, source_sha, source_inventory)
+    validate_inventory(git, base_sha, base_inventory)
+    source_files = {path: git.show(source_sha, path) for path in metadata_paths(source_inventory)}
+    base_files = {path: git.show(base_sha, path) for path in metadata_paths(base_inventory)}
+    candidate_files = update_package_metadata(source_files, version, repository, source_inventory)
+    bridge_files = update_package_metadata(base_files, version, repository, base_inventory)
+    validate_package_metadata(candidate_files, version, repository, source_inventory)
+    validate_package_metadata(bridge_files, version, repository, base_inventory)
 
     candidate_tree = git.write_tree(source_sha, candidate_files)
     candidate_sha = git.commit_tree(
@@ -345,6 +443,7 @@ def prepare_revisions(git: GitRepository, source_ref: str, base_sha: str,
         source_sha, source_tree, candidate_sha, candidate_tree,
         bridge_sha, bridge_tree, base_sha, base_tree,
         select_previous_tag(git, source_sha),
+        source_inventory, base_inventory,
     )
     validate_prepared_lineage(git, prepared, version, repository)
     return prepared
@@ -355,9 +454,10 @@ def rebuild_bridge(git: GitRepository, prepared: PreparedRevision, base_sha: str
     """Refresh the bridge parent and tree after protected main advances."""
     base_sha = git.resolve(base_sha)
     base_tree = git.tree(base_sha)
+    base_inventory = declared_inventory(git, base_sha)
     files = update_package_metadata(
-        {path: git.show(base_sha, path) for path in METADATA_PATHS},
-        version, repository,
+        {path: git.show(base_sha, path) for path in metadata_paths(base_inventory)},
+        version, repository, base_inventory,
     )
     tree = git.write_tree(base_sha, files)
     bridge = git.commit_tree(
@@ -369,6 +469,7 @@ def rebuild_bridge(git: GitRepository, prepared: PreparedRevision, base_sha: str
         prepared.candidate_sha, prepared.candidate_tree,
         bridge, tree, base_sha, base_tree,
         select_previous_tag(git, prepared.source_sha),
+        prepared.source_inventory, base_inventory,
     )
     validate_prepared_lineage(git, refreshed, version, repository)
     return refreshed
@@ -390,31 +491,44 @@ def validate_prepared_lineage(git: GitRepository, prepared: PreparedRevision,
         raise ReleaseError("Release candidate tree changed after preparation")
     if git.tree(prepared.bridge_sha) != prepared.bridge_tree:
         raise ReleaseError("Bridge tree changed after preparation")
+    source_inventory = prepared.source_inventory or declared_inventory(git, prepared.source_sha)
+    base_inventory = prepared.base_inventory or declared_inventory(git, prepared.base_sha)
+    validate_inventory(git, prepared.source_sha, source_inventory)
+    validate_inventory(git, prepared.base_sha, base_inventory)
+    validate_inventory(git, prepared.candidate_sha, source_inventory)
+    validate_inventory(git, prepared.bridge_sha, base_inventory)
     candidate_paths = git.run(
         "diff", "--name-only", prepared.source_sha, prepared.candidate_sha,
     ).splitlines()
     bridge_paths = git.run(
         "diff", "--name-only", prepared.base_sha, prepared.bridge_sha,
     ).splitlines()
-    allowed_paths = sorted(METADATA_PATHS)
-    if candidate_paths != allowed_paths or bridge_paths != allowed_paths:
+    candidate_allowed = sorted(metadata_paths(source_inventory))
+    bridge_allowed = sorted(metadata_paths(base_inventory))
+    if candidate_paths != candidate_allowed or bridge_paths != bridge_allowed:
         raise ReleaseError("Candidate or bridge changes paths outside the release metadata contract")
     expected_candidate = update_package_metadata(
-        {path: git.show(prepared.source_sha, path) for path in METADATA_PATHS},
-        version, repository,
+        {path: git.show(prepared.source_sha, path) for path in metadata_paths(source_inventory)},
+        version, repository, source_inventory,
     )
     expected_bridge = update_package_metadata(
-        {path: git.show(prepared.base_sha, path) for path in METADATA_PATHS},
-        version, repository,
+        {path: git.show(prepared.base_sha, path) for path in metadata_paths(base_inventory)},
+        version, repository, base_inventory,
     )
-    actual_candidate = {path: git.show(prepared.candidate_sha, path) for path in METADATA_PATHS}
-    actual_bridge = {path: git.show(prepared.bridge_sha, path) for path in METADATA_PATHS}
+    actual_candidate = {
+        path: git.show(prepared.candidate_sha, path)
+        for path in metadata_paths(source_inventory)
+    }
+    actual_bridge = {
+        path: git.show(prepared.bridge_sha, path)
+        for path in metadata_paths(base_inventory)
+    }
     if (git.write_tree(prepared.source_sha, expected_candidate) != prepared.candidate_tree
             or git.write_tree(prepared.base_sha, expected_bridge) != prepared.bridge_tree
             or actual_candidate != expected_candidate or actual_bridge != expected_bridge):
         raise ReleaseError("Prepared changes differ from deterministic metadata-only transformation")
-    validate_package_metadata(actual_candidate, version, repository)
-    validate_package_metadata(actual_bridge, version, repository)
+    validate_package_metadata(actual_candidate, version, repository, source_inventory)
+    validate_package_metadata(actual_bridge, version, repository, base_inventory)
 
 
 def ruleset_targets_branch(ruleset: dict[str, Any], branch: str, default_branch: str) -> bool:
@@ -543,7 +657,12 @@ def release_record_body(prepared: PreparedRevision, version: Version,
                         source_checks: list[dict[str, Any]],
                         preparation_checks: list[dict[str, Any]],
                         required_checks: list[str],
-                        operation_run: dict[str, Any], source_acceptance: str) -> str:
+                        operation_run: dict[str, Any], source_acceptance: str,
+                        threat_model_blob: str = "none",
+                        compatibility_reference: str = "0" * 40,
+                        compatibility_reference_evidence: str = "historical:BASELINE",
+                        compatibility_baseline: str = "0" * 40,
+                        compatibility_baseline_evidence: str = "historical:BASELINE") -> str:
     """Render durable provenance alongside GitHub-generated release notes."""
     if len(set(required_checks)) != len(required_checks) or not required_checks:
         raise ReleaseError("Durable release evidence requires unique protected check names")
@@ -566,8 +685,11 @@ def release_record_body(prepared: PreparedRevision, version: Version,
         sort_keys=True,
         separators=(",", ":"),
     )
+    start, end = RECORD_MARKERS["v2"]
+    source_inventory = prepared.source_inventory or LEGACY_INVENTORY
+    base_inventory = prepared.base_inventory or LEGACY_INVENTORY
     return "\n\n".join((
-        RECORD_START,
+        start,
         f"version=v{version}",
         f"source_sha={prepared.source_sha}",
         f"source_tree={prepared.source_tree}",
@@ -594,15 +716,75 @@ def release_record_body(prepared: PreparedRevision, version: Version,
         f"operation_workflow_sha={operation_run['head_sha']}",
         f"previous_tag={previous_tag or 'none'}",
         f"compatibility={compatibility}",
-        RECORD_END,
+        f"source_inventory={source_inventory}",
+        f"candidate_inventory={source_inventory}",
+        f"base_inventory={base_inventory}",
+        f"bridge_inventory={base_inventory}",
+        f"threat_model_blob={threat_model_blob}",
+        f"compatibility_reference={compatibility_reference}",
+        f"compatibility_reference_evidence={compatibility_reference_evidence}",
+        f"compatibility_baseline={compatibility_baseline}",
+        f"compatibility_baseline_evidence={compatibility_baseline_evidence}",
+        end,
     ))
 
 
+def contains_record_marker(body: str) -> bool:
+    return RECORD_MARKER_PREFIX in (body or "")
+
+
+def release_record_version(body: str) -> str | None:
+    """Return the single supported record version, rejecting ambiguous marker text."""
+    body = body or ""
+    marker_lines = [
+        line for line in body.splitlines() if RECORD_MARKER_PREFIX in line
+    ]
+    if not marker_lines:
+        return None
+    if len(marker_lines) != 2:
+        raise ReleaseError("Release contains ambiguous preparation record markers")
+    versions = [
+        version for version, (start, end) in RECORD_MARKERS.items()
+        if marker_lines == [start, end]
+    ]
+    if not versions:
+        known_markers = {
+            marker for markers in RECORD_MARKERS.values() for marker in markers
+        }
+        if all(line in known_markers for line in marker_lines):
+            raise ReleaseError("Release contains ambiguous preparation record markers")
+        raise ReleaseError("Release contains malformed or unsupported preparation record markers")
+    if len(versions) != 1:
+        raise ReleaseError("Release contains ambiguous preparation record markers")
+    version = versions[0]
+    start, end = RECORD_MARKERS[version]
+    return version
+
+
+def release_record_preamble(body: str) -> str:
+    version = release_record_version(body)
+    if version is None:
+        return body or ""
+    return (body or "").split(RECORD_MARKERS[version][0], 1)[0]
+
+
+def require_record_free_notes(body: str) -> None:
+    if contains_record_marker(body):
+        raise ReleaseError("Generated release notes contain a preparation record marker")
+
+
 def parse_release_record(body: str) -> dict[str, str]:
-    """Read only the controller's bounded provenance block from a release body."""
-    if body.count(RECORD_START) != 1 or body.count(RECORD_END) != 1:
+    version, result = parse_versioned_release_record(body)
+    return result
+
+
+def parse_versioned_release_record(body: str) -> tuple[str, dict[str, str]]:
+    """Read one supported bounded provenance block from a release body."""
+    version = release_record_version(body)
+    if version is None:
         raise ReleaseError("Release is missing one complete preparation record")
-    block = body.split(RECORD_START, 1)[1].split(RECORD_END, 1)[0]
+    start, end = RECORD_MARKERS[version]
+    block = body.split(start, 1)[1].split(end, 1)[0]
     result: dict[str, str] = {}
     for line in block.splitlines():
         line = line.strip()
@@ -622,6 +804,13 @@ def parse_release_record(body: str) -> dict[str, str]:
         "operation_event", "operation_head_branch", "operation_workflow_path",
         "operation_workflow_sha", "qualification_evidence", "previous_tag", "compatibility",
     }
+    if version == "v2":
+        required |= {
+            "source_inventory", "candidate_inventory", "base_inventory", "bridge_inventory",
+            "threat_model_blob", "compatibility_reference",
+            "compatibility_reference_evidence", "compatibility_baseline",
+            "compatibility_baseline_evidence",
+        }
     if result.keys() != required:
         raise ReleaseError("Preparation record fields are incomplete or unexpected")
     for field in ("source_sha", "source_tree", "candidate_sha", "candidate_tree",
@@ -648,12 +837,31 @@ def parse_release_record(body: str) -> dict[str, str]:
     if (result["previous_tag"] != "none"
             and Version.from_tag(result["previous_tag"]) is None):
         raise ReleaseError("Preparation record has an invalid previous release tag")
+    if version == "v2":
+        for field in (
+                "source_inventory", "candidate_inventory", "base_inventory", "bridge_inventory"):
+            if result[field] not in INVENTORY_CONTRACTS:
+                raise ReleaseError("Preparation record has an invalid inventory contract")
+        if (result["candidate_inventory"] != result["source_inventory"]
+                or result["bridge_inventory"] != result["base_inventory"]):
+            raise ReleaseError("Preparation record mixes source and candidate inventory")
+        if result["threat_model_blob"] != "none" and not SHA.fullmatch(result["threat_model_blob"]):
+            raise ReleaseError("Preparation record has an invalid threat-model blob")
+        for field in (
+                "compatibility_reference", "compatibility_baseline"):
+            if not SHA.fullmatch(result[field]):
+                raise ReleaseError(f"Preparation record has an invalid {field}")
+        for field in (
+                "compatibility_reference_evidence", "compatibility_baseline_evidence"):
+            if (not re.fullmatch(r"(?:issuecomment-[1-9][0-9]*|historical:[A-Z_]+)",
+                                 result[field])):
+                raise ReleaseError(f"Preparation record has an invalid {field}")
     check_links = result["source_check_links"].split("|")
     if (not check_links or any(not value.startswith("https://github.com/")
                                for value in check_links)):
         raise ReleaseError("Preparation record has invalid source check links")
     validate_durable_qualification_evidence(result)
-    return result
+    return version, result
 
 
 def validate_durable_qualification_evidence(record: dict[str, str]) -> None:
@@ -1054,9 +1262,9 @@ class GitHub:
                              **({"previous_tag_name": previous_tag} if previous_tag else {}),
                          })
         if (not isinstance(notes, dict) or not isinstance(notes.get("body"), str)
-                or not notes["body"].strip() or RECORD_START in notes["body"]
-                or RECORD_END in notes["body"]):
+                or not notes["body"].strip()):
             raise ReleaseError("Native generated release notes are unavailable or ambiguous")
+        require_record_free_notes(notes["body"])
         body = notes["body"] + "\n\n" + record
         before_create()
         draft = self.api(f"/repos/{self.repository}/releases", method="POST",
@@ -1470,7 +1678,313 @@ HISTORICAL_ACCEPTANCE = {
     BASELINE: (
         71, 71, 7665550511, "f6964b545dff2010bb32320a908504099d5757046f4f34097307262c0431341d",
         "49057226107/job/150900135654"),
+    "c9d72640b46be1c57b1c3fea7804a78c8f5e1099": (
+        82, 82, 7849028684, "000874e7e4099d03fdb2b13b32737c699ee700a15626d64285270b4e7afa544d",
+        "50348611156/job/155319664749"),
 }
+
+# PR #83 recorded the digest-qualified identity. Preserve it exactly while
+# older historical integrations retain their original undigested identity.
+HISTORICAL_ACCEPTANCE_IDENTITY = {
+    "c9d72640b46be1c57b1c3fea7804a78c8f5e1099": (
+        "issuecomment-7849028684:000874e7e4099d03fdb2b13b32737c699ee700a15626d64285270b4e7afa544d"
+    ),
+}
+
+
+def _record_identity(comment: dict[str, Any]) -> str:
+    return f"issuecomment-{comment['id']}:{_digest(comment.get('body') or '')}"
+
+
+def _merge_bound_identities(git, merged: str) -> set[str]:
+    message = git.run("log", "-1", "--format=%B", merged)
+    return set(message.splitlines())
+
+
+def _record_ordering(record: dict[str, Any], merged_at: str,
+                     bound_lines: set[str]) -> str:
+    comment = record["comment"]
+    if comment["created_at"] != comment["updated_at"]:
+        raise ReleaseError("Lifecycle evidence was edited")
+    if comment["created_at"] < merged_at:
+        return "pre"
+    if comment["created_at"] > merged_at:
+        return "post"
+    prefix = "Acceptance evidence" if record["kind"] == "acceptance" else "Lifecycle evidence"
+    if f"{prefix}: {record['identity']}" in bound_lines:
+        return "pre"
+    return "ambiguous"
+
+
+def _exception_authorization(github, repo: str, number: int, evidence: dict[str, Any],
+                             field: str, acceptance_comment: dict[str, Any]) -> dict[str, Any]:
+    """Authenticate an Owner exception or integration authorization comment."""
+    value = str(evidence.get(field, ""))
+    match = re.fullmatch(r"issuecomment-([1-9][0-9]*)", value)
+    if not match:
+        raise ReleaseError("Exceptional integration lacks Owner authorization")
+    comment_id = int(match.group(1))
+    result = github.api(
+        f"/repos/{repo}/issues/comments/{comment_id}", token="github",
+    )
+    if (not isinstance(result, dict)
+            or result.get("user", {}).get("id") != OWNER_ID
+            or result.get("id") != comment_id
+            or result.get("issue_url") != f"https://api.github.com/repos/{repo}/issues/{number}"
+            or result.get("created_at") != result.get("updated_at")):
+        raise ReleaseError("Exceptional integration lacks authenticated Owner authorization")
+    body = result.get("body") or ""
+    prefix = (
+        "Exception authorization: " if field == "exception_authorization"
+        else "Integration authorization: "
+    )
+    lines = [line for line in body.splitlines() if line.startswith(prefix)]
+    if len(lines) != 1:
+        raise ReleaseError("Owner authorization must contain one exact structured decision")
+
+    def unique_object(pairs):
+        value = {}
+        for key, item in pairs:
+            if key in value:
+                raise ReleaseError("Owner authorization contains duplicate fields")
+            value[key] = item
+        return value
+
+    try:
+        decision = json.loads(lines[0][len(prefix):], object_pairs_hook=unique_object)
+    except (TypeError, ValueError, ReleaseError) as error:
+        raise ReleaseError("Owner authorization is malformed") from error
+    if (not isinstance(decision, dict)
+            or set(decision) != {"base", "head", "tree", "decision"}
+            or decision.get("decision") != "AUTHORIZED"
+            or any(decision.get(identity) != evidence[identity]
+                   for identity in ("base", "head", "tree"))):
+        raise ReleaseError("Owner authorization does not authorize the exact integration")
+    if (result["created_at"], result["id"]) >= (
+            acceptance_comment["created_at"], acceptance_comment["id"]):
+        raise ReleaseError("Owner authorization does not precede acceptance")
+    return result
+
+
+def _accepted_review_v2(git, github, pr, base, head, tree, comments):
+    """Resolve one final, unrevoked, unsuperseded protocol-2 acceptance."""
+    number = pr["number"]
+    merged = pr["merge_commit_sha"]
+    merged_at = pr["merged_at"]
+    records: list[dict[str, Any]] = []
+    prefixes = (
+        ("Accepted integration: ", "acceptance"),
+        ("Integration hold: ", "hold"),
+        ("Acceptance revocation: ", "revocation"),
+        ("Integration hold release: ", "hold_release"),
+    )
+    for comment in comments:
+        found = []
+        for line in (comment.get("body") or "").splitlines():
+            for prefix, kind in prefixes:
+                if line.startswith(prefix):
+                    found.append((prefix, kind, line))
+        if not found:
+            continue
+        if len(found) != 1:
+            raise ReleaseError("A lifecycle comment contains multiple records")
+        prefix, kind, line = found[0]
+        evidence = _decode_json(line.removeprefix(prefix).encode(), "Orchestrator lifecycle")
+        if not isinstance(evidence, dict):
+            raise ReleaseError("Lifecycle evidence must be a JSON object")
+        for field in ("base", "head", "tree"):
+            if not isinstance(evidence.get(field), str):
+                raise ReleaseError("Lifecycle evidence lacks exact integration identity")
+        records.append({
+            "kind": kind, "evidence": evidence, "comment": comment,
+            "identity": _record_identity(comment),
+        })
+    by_identity = {record["identity"]: record for record in records}
+    if len(by_identity) != len(records):
+        raise ReleaseError("Ambiguous lifecycle record identity")
+    bound_lines = _merge_bound_identities(git, merged)
+    for record in records:
+        record["ordering"] = _record_ordering(record, merged_at, bound_lines)
+    current = [
+        record for record in records
+        if all(record["evidence"].get(field) == value
+               for field, value in (("base", base), ("head", head), ("tree", tree)))
+    ]
+    acceptances = [record for record in current if record["kind"] == "acceptance"]
+    if not acceptances:
+        raise ReleaseError("Missing protocol-2 acceptance for the exact integration")
+    for record in current:
+        evidence = record["evidence"]
+        if record["ordering"] == "ambiguous":
+            raise ReleaseError("Ambiguous lifecycle ordering at integration")
+        if record["kind"] == "acceptance":
+            if record["ordering"] != "pre":
+                raise ReleaseError("Acceptance is not established as pre-merge evidence")
+            if evidence.get("acceptance_protocol") != 2:
+                raise ReleaseError("Acceptance protocol is missing or unsupported")
+            if evidence.get("verdict") not in ("READY", "READY WITH EXPLICIT EXCEPTION"):
+                raise ReleaseError("Acceptance verdict does not authorize integration")
+            if (evidence.get("independent_review") != "accepted"
+                    or evidence.get("orchestrator_inspection") != "accepted"
+                    or evidence.get("required_ci") != "passed"
+                    or not evidence.get("checks")
+                    or evidence.get("mandatory_feedback") != "resolved"):
+                raise ReleaseError("Acceptance does not establish final readiness")
+            if evidence["verdict"] == "READY WITH EXPLICIT EXCEPTION":
+                for field in ("exception_authorization", "integration_authorization"):
+                    _exception_authorization(
+                        github, github.repository, number, evidence, field, record["comment"],
+                    )
+            inventory = evidence.get("inventory")
+            if inventory not in INVENTORY_CONTRACTS:
+                raise ReleaseError("Acceptance has an invalid inventory contract")
+            validate_inventory(git, head, inventory)
+            threat_model_blob = evidence.get("threat_model_blob")
+            if inventory == CURRENT_INVENTORY:
+                if threat_model_blob != git.blob_sha(head, "docs/THREAT_MODEL.md"):
+                    raise ReleaseError("Acceptance does not bind the canonical threat model")
+            elif threat_model_blob not in (None, "none"):
+                raise ReleaseError("Legacy inventory cannot bind a threat model")
+            for field in ("supersedes", "resolves"):
+                if (not isinstance(evidence.get(field), list)
+                        or any(not isinstance(value, str) for value in evidence[field])):
+                    raise ReleaseError("Acceptance supersession fields are invalid")
+            compatibility = evidence.get("compatibility")
+            if compatibility != "reuse" and not re.fullmatch(
+                    r"focused-pass:issuecomment-[1-9][0-9]*", str(compatibility)):
+                raise ReleaseError("Acceptance has an invalid compatibility disposition")
+            for field in (
+                    "compatibility_reference", "compatibility_baseline"):
+                if not SHA.fullmatch(str(evidence.get(field, ""))):
+                    raise ReleaseError("Acceptance lacks exact compatibility references")
+            for field in (
+                    "compatibility_reference_evidence", "compatibility_baseline_evidence"):
+                if not re.fullmatch(
+                        r"(?:issuecomment-[1-9][0-9]*|historical:[A-Z_]+)",
+                        str(evidence.get(field, ""))):
+                    raise ReleaseError("Acceptance lacks compatibility evidence identity")
+            if not isinstance(evidence.get("affected_hosts"), list) or any(
+                    host not in {"ChatGPT Workspace", "Codex"}
+                    for host in evidence["affected_hosts"]):
+                raise ReleaseError("Acceptance has an invalid affected-host scope")
+    for record in records:
+        if record["kind"] == "acceptance":
+            continue
+        evidence = record["evidence"]
+        if record["ordering"] == "ambiguous":
+            raise ReleaseError("Ambiguous lifecycle evidence at integration")
+        if record["kind"] == "revocation":
+            if not isinstance(evidence.get("acceptance"), str):
+                raise ReleaseError("Revocation lacks an acceptance identity")
+            if record["ordering"] == "post":
+                raise ReleaseError("Post-merge revocation blocks autonomous release")
+            target = by_identity.get(evidence["acceptance"])
+            if target is None or target["kind"] != "acceptance":
+                raise ReleaseError("Revocation references an unknown acceptance")
+            if any(target["evidence"].get(name) != evidence.get(name)
+                   for name in ("base", "head", "tree")):
+                raise ReleaseError("Revocation references another integration")
+            if (target["comment"]["created_at"], target["comment"]["id"]) >= (
+                    record["comment"]["created_at"], record["comment"]["id"]):
+                raise ReleaseError("Revocation references a later lifecycle record")
+        elif record["kind"] == "hold":
+            if "acceptance" in evidence and not isinstance(evidence["acceptance"], str):
+                raise ReleaseError("Hold has an invalid acceptance identity")
+            if "acceptance" in evidence:
+                target = by_identity.get(evidence["acceptance"])
+                if target is None or target["kind"] != "acceptance":
+                    raise ReleaseError("Hold references an unknown acceptance")
+                if any(target["evidence"].get(name) != evidence.get(name)
+                       for name in ("base", "head", "tree")):
+                    raise ReleaseError("Hold references another integration")
+                if (target["comment"]["created_at"], target["comment"]["id"]) >= (
+                        record["comment"]["created_at"], record["comment"]["id"]):
+                    raise ReleaseError("Hold references a later lifecycle record")
+        elif record["kind"] == "hold_release":
+            if record["ordering"] != "post":
+                raise ReleaseError("Hold release is not a post-merge operation")
+            if not isinstance(evidence.get("hold"), str):
+                raise ReleaseError("Hold release lacks a hold identity")
+            target = by_identity.get(evidence["hold"])
+            if target is None or target["kind"] != "hold":
+                raise ReleaseError("Hold release references an unknown hold")
+            if any(target["evidence"].get(name) != evidence.get(name)
+                   for name in ("base", "head", "tree")):
+                raise ReleaseError("Hold release references another integration")
+            if (target["comment"]["created_at"], target["comment"]["id"]) >= (
+                    record["comment"]["created_at"], record["comment"]["id"]):
+                raise ReleaseError("Hold release references a later lifecycle record")
+    for record in records:
+        if record["kind"] != "acceptance":
+            continue
+        evidence = record["evidence"]
+        for field, expected_kind in (("supersedes", "acceptance"), ("resolves", None)):
+            for ref in evidence[field]:
+                target = by_identity.get(ref)
+                if target is None or target is record:
+                    raise ReleaseError("Acceptance references an unknown or self record")
+                if target["kind"] == "hold_release":
+                    raise ReleaseError("Acceptance cannot supersede a hold release")
+                if expected_kind and target["kind"] != expected_kind:
+                    raise ReleaseError("Acceptance supersedes a non-acceptance record")
+                if field == "resolves" and target["kind"] not in ("hold", "revocation"):
+                    raise ReleaseError("Acceptance resolves an invalid record")
+                if (target["comment"]["created_at"], target["comment"]["id"]) >= (
+                        record["comment"]["created_at"], record["comment"]["id"]):
+                    raise ReleaseError("Acceptance references a later lifecycle record")
+                if any(target["evidence"].get(name) != evidence.get(name)
+                       for name in ("base", "head", "tree")):
+                    raise ReleaseError("Acceptance references another integration")
+    superseded = {
+        ref for record in acceptances for ref in record["evidence"]["supersedes"]
+    }
+    revoked = {
+        record["evidence"]["acceptance"] for record in current
+        if record["kind"] == "revocation"
+    }
+    candidates = [
+        record for record in acceptances
+        if record["identity"] not in superseded and record["identity"] not in revoked
+    ]
+    if len(candidates) != 1:
+        raise ReleaseError("Missing or ambiguous final acceptance for the exact integration")
+    final = candidates[0]
+    final_evidence = final["evidence"]
+    if final["identity"] in superseded or final["identity"] in revoked:
+        raise ReleaseError("Final acceptance was revoked or superseded")
+    resolved = set(final_evidence["resolves"])
+    for record in current:
+        if record["kind"] == "hold":
+            if record["ordering"] == "pre" and record["identity"] not in resolved:
+                raise ReleaseError("Final acceptance leaves a pre-merge hold unresolved")
+            if record["ordering"] == "post":
+                releases = [
+                    candidate for candidate in current
+                    if candidate["kind"] == "hold_release"
+                    and candidate["evidence"].get("hold") == record["identity"]
+                    and candidate["ordering"] == "post"
+                    and (candidate["comment"]["created_at"], candidate["comment"]["id"])
+                    > (record["comment"]["created_at"], record["comment"]["id"])
+                ]
+                if not releases:
+                    raise ReleaseError("Post-merge hold remains unresolved")
+        elif record["kind"] == "revocation":
+            if record["identity"] not in resolved:
+                raise ReleaseError("Final acceptance leaves a revocation unresolved")
+    return {
+        "acceptance": final["identity"],
+        "checks": final_evidence["checks"],
+        "compatibility": final_evidence["compatibility"],
+        "compatibility_reference": final_evidence["compatibility_reference"],
+        "compatibility_reference_evidence": final_evidence["compatibility_reference_evidence"],
+        "compatibility_baseline": final_evidence["compatibility_baseline"],
+        "compatibility_baseline_evidence": final_evidence["compatibility_baseline_evidence"],
+        "affected_hosts": final_evidence["affected_hosts"],
+        "inventory": final_evidence["inventory"],
+        "threat_model_blob": final_evidence.get("threat_model_blob"),
+        "acceptance_protocol": 2,
+        "acceptance_created_at": final["comment"]["created_at"],
+    }
 
 
 def _accepted_review(git, github, pr, base, head, tree):
@@ -1485,8 +1999,6 @@ def _accepted_review(git, github, pr, base, head, tree):
         path = f"comments/{comment}" if comment else str(issue)
         record = github.api(f"/repos/{repo}/issues/{path}", token="github")
         url = f"https://api.github.com/repos/{repo}/issues/{issue}"
-        # The cleanup log follows the accepted integration record. It contains
-        # local paths and may change independently of the reviewed evidence.
         body = record["body"]
         if hashlib.sha256(body.encode()).hexdigest() != digest:
             body = body.partition("### Cleanup disposition")[0].rstrip()
@@ -1496,37 +2008,62 @@ def _accepted_review(git, github, pr, base, head, tree):
                 or hashlib.sha256(body.encode()).hexdigest() != digest
                 or git.parents(merged) != [base, head] or git.tree(merged) != tree):
             raise ReleaseError("Historical source acceptance is missing or changed")
-        # Compare intervening integrations to the qualified host contract,
-        # before the baseline's later change in installation guidance.
         reference = HOST_QUALIFICATION if expected in (64, 66, 68) else merged
-        return {"acceptance": f"issuecomment-{comment}" if comment else f"issue-{issue}",
-                "compatibility": "reuse", "compatibility_reference": reference,
-                "checks": [{"name": CI_CONTEXT, "workflow": "CI", "state": "SUCCESS",
-                            "bucket": "pass", "link": _run_url(repo, job)}]}
+        acceptance = HISTORICAL_ACCEPTANCE_IDENTITY.get(
+            merged, f"issuecomment-{comment}" if comment else f"issue-{issue}")
+        return {
+            "acceptance": acceptance,
+            "compatibility": "reuse",
+            "compatibility_reference": reference,
+            "compatibility_reference_evidence": "historical:BASELINE",
+            "compatibility_baseline": reference,
+            "compatibility_baseline_evidence": "historical:BASELINE",
+            "affected_hosts": [],
+            "inventory": LEGACY_INVENTORY,
+            "threat_model_blob": None,
+            "acceptance_protocol": 1,
+            "acceptance_created_at": None,
+            "checks": [{"name": CI_CONTEXT, "workflow": "CI", "state": "SUCCESS",
+                        "bucket": "pass", "link": _run_url(repo, job)}],
+        }
 
-    # The Orchestrator publishes this line with its normal readiness report.
-    # A later edit cannot establish a missing pre-merge acceptance.
-    matches = []
+    comments = []
     page = 1
     while True:
-        comments = github.api(f"/repos/{repo}/issues/{number}/comments?per_page=100&page={page}",
-                              token="github")
-        if not isinstance(comments, list):
+        batch = github.api(
+            f"/repos/{repo}/issues/{number}/comments?per_page=100&page={page}",
+            token="github")
+        if not isinstance(batch, list):
             raise ReleaseError("Missing Orchestrator readiness records")
-        for comment in comments:
-            if (comment["user"]["id"] != OWNER_ID
-                    or comment["issue_url"] != f"https://api.github.com/repos/{repo}/issues/{number}"):
-                continue
-            for line in (comment.get("body") or "").splitlines():
-                if not line.startswith("Accepted integration: "):
-                    continue
-                evidence = _decode_json(line.removeprefix("Accepted integration: ").encode(),
-                                        "Orchestrator readiness")
-                if evidence.get("head") == head and evidence.get("base") == base:
-                    matches.append((comment, evidence))
-        if len(comments) < 100:
+        comments.extend(
+            comment for comment in batch
+            if comment.get("user", {}).get("id") == OWNER_ID
+            and comment.get("issue_url") == f"https://api.github.com/repos/{repo}/issues/{number}"
+        )
+        if len(batch) < 100:
             break
         page += 1
+    protocol_two = False
+    for comment in comments:
+        for line in (comment.get("body") or "").splitlines():
+            if not line.startswith("Accepted integration: "):
+                continue
+            evidence = _decode_json(line.removeprefix("Accepted integration: ").encode(),
+                                    "Orchestrator readiness")
+            if evidence.get("acceptance_protocol") == 2:
+                protocol_two = True
+    if protocol_two:
+        return _accepted_review_v2(git, github, pr, base, head, tree, comments)
+
+    matches = []
+    for comment in comments:
+        for line in (comment.get("body") or "").splitlines():
+            if not line.startswith("Accepted integration: "):
+                continue
+            evidence = _decode_json(line.removeprefix("Accepted integration: ").encode(),
+                                    "Orchestrator readiness")
+            if evidence.get("head") == head and evidence.get("base") == base:
+                matches.append((comment, evidence))
     if len(matches) != 1:
         raise ReleaseError("Missing or ambiguous Orchestrator readiness for the exact PR")
     comment, evidence = matches[0]
@@ -1536,9 +2073,22 @@ def _accepted_review(git, github, pr, base, head, tree):
             or evidence.get("required_ci") != "passed" or not evidence.get("checks")
             or evidence.get("verdict") != "READY"):
         raise ReleaseError("Readiness does not establish the checked integration tree")
-    return {"acceptance": f"issuecomment-{comment['id']}:{_digest(comment['body'])}",
-            "checks": evidence["checks"],
-            "compatibility": evidence.get("compatibility"), "affected_hosts": evidence.get("affected_hosts", [])}
+    return {
+        "acceptance": f"issuecomment-{comment['id']}:{_digest(comment['body'])}",
+        "checks": evidence["checks"],
+        "compatibility": evidence.get("compatibility"),
+        "compatibility_reference": evidence.get("compatibility_reference", BASELINE),
+        "compatibility_reference_evidence": evidence.get(
+            "compatibility_reference_evidence", "historical:BASELINE"),
+        "compatibility_baseline": evidence.get("compatibility_baseline", BASELINE),
+        "compatibility_baseline_evidence": evidence.get(
+            "compatibility_baseline_evidence", "historical:BASELINE"),
+        "affected_hosts": evidence.get("affected_hosts", []),
+        "inventory": evidence.get("inventory", LEGACY_INVENTORY),
+        "threat_model_blob": evidence.get("threat_model_blob"),
+        "acceptance_protocol": 1,
+        "acceptance_created_at": comment["created_at"],
+    }
 
 
 def _source_pr(git, github, sha):
@@ -1562,12 +2112,15 @@ def _verify_source_eligibility(git, github, source_sha, main_sha, required):
     """Walk mechanical merges back to the accepted substantive implementation."""
     if not git.first_parent_contains(source_sha, main_sha):
         raise ReleaseError("Selected source is not on authenticated main's first-parent history")
+    revision_inventory = declared_inventory(git, source_sha)
+    validate_inventory(git, source_sha, revision_inventory)
     sha = source_sha
     selected = None
     while True:
         pr, base, head = _source_pr(git, github, sha)
         tree = git.tree(sha)
         mechanical = pr["user"]["login"] == os.environ["RELEASE_APP_SLUG"] + "[bot]"
+        is_preparation = False
         if not mechanical:
             acceptance = _accepted_review(git, github, pr, base, head, tree)
             checks = acceptance["checks"]
@@ -1576,7 +2129,8 @@ def _verify_source_eligibility(git, github, source_sha, main_sha, required):
             if (pr.get("merged_by", {}).get("id") != 41898282
                     or _seal(body) not in git.run("log", "-1", "--format=%B", sha).splitlines()):
                 raise ReleaseError("Missing protected mechanical merge evidence")
-            if RECORD_START in body:
+            if contains_record_marker(body):
+                is_preparation = True
                 record = parse_release_record(body)
                 prepared = _prepared(record)
                 if (record["bridge_sha"] != head or record["base_sha"] != base
@@ -1601,7 +2155,7 @@ def _verify_source_eligibility(git, github, source_sha, main_sha, required):
                 _publication_evidence(github, data)
                 checks = data["checks"]
         _ci_evidence(github, checks, required, head, retained=True,
-                     candidate=mechanical and RECORD_START in pr["body"])
+                     candidate=is_preparation)
         if selected is None:
             selected = {**pr, "checked_tree": tree}, checks
         if not mechanical:
@@ -1609,7 +2163,19 @@ def _verify_source_eligibility(git, github, source_sha, main_sha, required):
             selected[0]["acceptance"] = acceptance["acceptance"]
             selected[0]["compatibility"] = acceptance["compatibility"]
             selected[0]["compatibility_reference"] = acceptance.get("compatibility_reference")
+            selected[0]["compatibility_reference_evidence"] = acceptance.get(
+                "compatibility_reference_evidence")
+            selected[0]["compatibility_baseline"] = acceptance.get("compatibility_baseline")
+            selected[0]["compatibility_baseline_evidence"] = acceptance.get(
+                "compatibility_baseline_evidence")
             selected[0]["affected_hosts"] = acceptance.get("affected_hosts", [])
+            selected[0]["inventory"] = acceptance.get("inventory", LEGACY_INVENTORY)
+            selected[0]["revision_inventory"] = revision_inventory
+            selected[0]["threat_model_blob"] = acceptance.get("threat_model_blob")
+            selected[0]["acceptance_protocol"] = acceptance.get("acceptance_protocol", 1)
+            selected[0]["acceptance_created_at"] = acceptance.get("acceptance_created_at")
+            if selected[0]["inventory"] != revision_inventory:
+                raise ReleaseError("Accepted inventory does not match the selected source")
             return selected
         sha = base
 
@@ -1745,7 +2311,8 @@ def _prepared(record):
     return PreparedRevision(*(record[k] for k in (
         "source_sha", "source_tree", "candidate_sha", "candidate_tree",
         "bridge_sha", "bridge_tree", "base_sha", "base_tree")),
-        None if record["previous_tag"] == "none" else record["previous_tag"])
+        None if record["previous_tag"] == "none" else record["previous_tag"],
+        record.get("source_inventory"), record.get("base_inventory"))
 
 
 def _load_catalog(git: GitRepository, main_sha: str) -> dict[str, Any]:
@@ -2017,7 +2584,16 @@ class ReleaseController:
         if version <= floor:
             raise ReleaseError(f"Requested version v{version} must be newer than v{floor}")
 
-        prepared = prepare_revisions(self.git, source_sha, main_sha, str(version), self.repository)
+        source_inventory = source_pr["revision_inventory"]
+        base_inventory = declared_inventory(self.git, main_sha)
+        prepared = prepare_revisions(
+            self.git, source_sha, main_sha, str(version), self.repository,
+            source_inventory, base_inventory,
+        )
+        threat_model_blob = (
+            self.git.blob_sha(prepared.candidate_sha, "docs/THREAT_MODEL.md")
+            if source_inventory == CURRENT_INVENTORY else "none"
+        )
         if self._previous(source_sha) != prepared.previous_tag:
             raise ReleaseError("Release predecessor changed before preparation")
         # Recheck the API-owned source and main identities immediately before creating a branch.
@@ -2030,6 +2606,11 @@ class ReleaseController:
             prepared, version, source_pr["number"], required, operation,
             prepared.previous_tag, run, source_check_links, source_checks,
             source_pr["acceptance"], compatibility,
+            threat_model_blob,
+            source_pr["compatibility_reference"],
+            source_pr["compatibility_reference_evidence"],
+            source_pr["compatibility_baseline"],
+            source_pr["compatibility_baseline_evidence"],
         )
         self._verify_integrated_candidate(prepared, pr)
         record = parse_release_record(record_text)
@@ -2058,7 +2639,7 @@ class ReleaseController:
         expected_login = f"{app_slug}[bot]" if app_slug else ""
         for pr in candidates:
             body = pr.get("body") or ""
-            if RECORD_START not in body:
+            if not contains_record_marker(body):
                 if pr.get("state") == "open":
                     user = pr.get("user") or {}
                     if (not expected_login or user.get("login") != expected_login
@@ -2242,6 +2823,11 @@ class ReleaseController:
                                run: dict[str, Any], source_check_links: list[str],
                                source_checks: list[dict[str, Any]],
                                acceptance: str, compatibility: str,
+                               threat_model_blob: str,
+                               compatibility_reference: str,
+                               compatibility_reference_evidence: str,
+                               compatibility_baseline: str,
+                               compatibility_baseline_evidence: str,
                                ) -> tuple[PreparedRevision, dict[str, Any], int, str]:
         run_id = str(run["id"])
         self.github.ensure_label(
@@ -2287,7 +2873,11 @@ class ReleaseController:
                 f"Source integration PR: #{source_pr_number}",
                 f"Preparation PR: #{pr['number']}",
                 f"Previous applicable tag: {previous_tag or 'none'}",
-                "Only four package metadata files were transformed.",
+                "Transformed "
+                f"{len(metadata_paths(current_prepared.source_inventory or LEGACY_INVENTORY))} "
+                "source metadata files and "
+                f"{len(metadata_paths(current_prepared.base_inventory or LEGACY_INVENTORY))} "
+                "protected-base metadata files.",
             ))
             _ci_evidence(self.github, preparation_checks, required, current_prepared.bridge_sha,
                          retained=False, candidate=True)
@@ -2301,10 +2891,15 @@ class ReleaseController:
                 previous_tag, compatibility,
                 source_pr_number, source_check_links, source_checks,
                 preparation_checks, required, run, acceptance,
+                threat_model_blob,
+                compatibility_reference,
+                compatibility_reference_evidence,
+                compatibility_baseline,
+                compatibility_baseline_evidence,
             )
             _app_check(self.github, parse_release_record(record_text), False, created=created)
             body = pr.get("body", "")
-            if body.count(RECORD_START) == 0:
+            if not contains_record_marker(body):
                 body = f"{body.rstrip()}\n\n{record_text}\n"
             elif parse_release_record(body) != parse_release_record(record_text):
                 raise ReleaseError("Existing preparation PR has a conflicting durable record")
@@ -2377,7 +2972,7 @@ class ReleaseController:
                 or self.github.tag_exists(tag)):
             raise ReleaseError("Native draft is not an owned, untagged draft for the exact candidate")
         if (record["version"] != tag or record["candidate_sha"] != target_sha
-                or not draft.get("body", "").split(RECORD_START)[0].strip()
+                or not release_record_preamble(draft.get("body", "")).strip()
                 or parse_release_record(draft["body"]) != record):
             raise ReleaseError("Native draft has a conflicting preparation record or missing notes")
 
@@ -2396,7 +2991,7 @@ class ReleaseController:
         if release.get("assets") != []:
             raise ReleaseError("Native Skill releases must not contain custom release assets")
         body = release.get("body") or ""
-        if RECORD_START in body or RECORD_END in body:
+        if contains_record_marker(body):
             record = parse_release_record(body)
         else:
             # Native direct UI creation does not copy the controller draft body.
@@ -2413,6 +3008,14 @@ class ReleaseController:
             record, = matches
         if record["candidate_sha"] != target_sha or record["version"] != tag:
             raise ReleaseError("Release body does not bind the published target to its preparation")
+        inventory = record.get("candidate_inventory", LEGACY_INVENTORY)
+        validate_inventory(self.git, target_sha, inventory)
+        if inventory == CURRENT_INVENTORY:
+            if record.get("threat_model_blob") != self.git.blob_sha(
+                    target_sha, "docs/THREAT_MODEL.md"):
+                raise ReleaseError("Published release does not bind the universal threat model")
+        elif record.get("threat_model_blob") not in (None, "none"):
+            raise ReleaseError("Legacy release binds a universal threat model")
         if expected_preparation_pr is not None and int(record["preparation_pr"]) != expected_preparation_pr:
             raise ReleaseError("Published release preparation PR differs from this authorized run")
         if expected_check_run is not None and int(record["preparation_check_run"]) != expected_check_run:
@@ -2735,10 +3338,29 @@ class ReleaseController:
             return False
         source, checks = _verify_source_eligibility(
             self.git, self.github, prepared.source_sha, main_sha, required)
+        record_version = "v2" if "source_inventory" in record else "v1"
+        base_inventory = declared_inventory(self.git, prepared.base_sha)
+        validate_inventory(self.git, prepared.base_sha, base_inventory)
         if (source["number"] != int(record["source_pr"])
                 or source["acceptance"] != record["source_acceptance"]
                 or normalize_check_evidence(checks) != evidence["source"]
                 or self._compatibility(source, prepared.source_sha) != record["compatibility"]):
+            return False
+        if record_version == "v2":
+            if (source["revision_inventory"] != record["source_inventory"]
+                    or base_inventory != record["base_inventory"]
+                    or source.get("threat_model_blob") != (
+                        None if record["threat_model_blob"] == "none"
+                        else record["threat_model_blob"])
+                    or source.get("compatibility_reference") != record["compatibility_reference"]
+                    or source.get("compatibility_reference_evidence")
+                    != record["compatibility_reference_evidence"]
+                    or source.get("compatibility_baseline") != record["compatibility_baseline"]
+                    or source.get("compatibility_baseline_evidence")
+                    != record["compatibility_baseline_evidence"]):
+                return False
+        elif (source["revision_inventory"] != LEGACY_INVENTORY
+              or base_inventory != LEGACY_INVENTORY):
             return False
         pr = self.github.api(f"/repos/{self.repository}/pulls/{preparation_pr}", token="github")
         branch = f"skill-release/prepare-v{version}-{record['operation_run_id']}"
@@ -2781,6 +3403,175 @@ class ReleaseController:
                 raise ReleaseError("Missing or ambiguous published SemVer predecessor")
         return tag
 
+    def _compatibility_contract(self, commit, inventory):
+        """Return the host discovery and installation contract for one inventory."""
+        manifest = _decode_json(
+            self.git.show(commit, f"{PACKAGE}/plugin.json"), "Plugin manifest")
+        manifest.pop("version", None)
+        discovery = []
+        for skill in inventory_skills(inventory):
+            path = f"{PACKAGE}/skills/{skill}"
+            discovery.append(self.git.show(commit, path + "/SKILL.md").split(b"\n---\n", 1)[0])
+            discovery.append(self.git.show(commit, path + "/agents/openai.yaml"))
+        guide = self.git.show(commit, "docs/skill-releases.md")
+        instructions = guide.split(b"## 5. ", 1)[1].split(b"## 6. ", 1)[0]
+        catalog = _load_catalog(self.git, commit)
+        if self.repository == SANDBOX and _catalog_tag(catalog) is None:
+            catalog = catalog_with_release(
+                catalog, self.repository, Version.parse("0.0.0"), "v0.0.0")
+        for plugin in catalog["plugins"]:
+            if plugin["name"] == "development-process":
+                plugin["source"].pop("ref", None)
+        common, chat = instructions.split(b"### ChatGPT Workspace", 1)
+        chat, codex = chat.split(b"### Codex CLI and Desktop", 1)
+        codex, other = codex.split(b"### Claude Code", 1)
+        migration = other.split(b"### Owner-controlled migration", 1)[1]
+        shared = (manifest, discovery, catalog, common, migration)
+        return {"ChatGPT Workspace": (shared, chat), "Codex": (shared, codex)}
+
+    def _qualified_reference(self, reference, evidence_id, inventory,
+                             acceptance_identity, acceptance_created_at,
+                             *, allow_historical, seen=None):
+        """Validate a reusable host-compatibility reference and its evidence chain."""
+        supported = {"ChatGPT Workspace", "Codex"}
+        if not SHA.fullmatch(reference):
+            raise ReleaseError("Compatibility reference is not an exact commit")
+        seen = set(seen or ())
+        key = (reference, evidence_id, inventory)
+        if key in seen:
+            raise ReleaseError("Cyclic compatibility inheritance")
+        seen.add(key)
+        if evidence_id.startswith("historical:"):
+            if not allow_historical or inventory != LEGACY_INVENTORY:
+                raise ReleaseError("Historical compatibility evidence has the wrong inventory")
+            validate_inventory(self.git, reference, LEGACY_INVENTORY)
+            return {
+                "inventory": LEGACY_INVENTORY,
+                "coverage": set(supported),
+                "pass_hosts": set(supported),
+                "scope": "ChatGPT Workspace and Codex",
+                "reference": reference,
+                "baseline": reference,
+                "baseline_inventory": LEGACY_INVENTORY,
+            }
+        match = re.fullmatch(r"issuecomment-([1-9][0-9]*)", evidence_id)
+        if not match:
+            raise ReleaseError("Missing compatibility observation identity")
+        comment_id = int(match.group(1))
+        result = self.github.api(
+            f"/repos/{self.repository}/issues/comments/{comment_id}", token="github")
+        if (result.get("user", {}).get("id") != OWNER_ID
+                or result.get("id") != comment_id
+                or result.get("issue_url") != f"https://api.github.com/repos/{self.repository}/issues/59"
+                or result.get("created_at") != result.get("updated_at")):
+            raise ReleaseError("Compatibility observation is not authenticated or was edited")
+        if acceptance_created_at:
+            if result["created_at"] > acceptance_created_at:
+                raise ReleaseError("Compatibility observation postdates acceptance")
+            if (result["created_at"] == acceptance_created_at
+                    and acceptance_identity
+                    and result["id"] >= int(acceptance_identity.split(":", 1)[0].split("-")[-1])):
+                raise ReleaseError("Compatibility observation does not precede acceptance")
+        lines = (result.get("body") or "").splitlines()
+        if not lines:
+            raise ReleaseError("Compatibility observation is empty")
+        header = re.fullmatch(
+            r"Compatibility PASS ([0-9a-f]{40}) "
+            r"(ChatGPT Workspace and Codex|ChatGPT Workspace|Codex)", lines[0])
+        if not header:
+            raise ReleaseError("Compatibility observation has an invalid result header")
+        fields = {}
+        seen_fields = set()
+        host_results = {}
+        for line in lines[1:]:
+            if not line.strip():
+                continue
+            matched = False
+            for key, prefix in (
+                    ("inventory", "Inventory: "),
+                    ("reference", "Reference: "),
+                    ("baseline", "Baseline: "),
+                    ("baseline_evidence", "Baseline evidence: "),
+                    ("skills", "Skills: "),
+                    ("threat_model", "Threat model: ")):
+                if line.startswith(prefix):
+                    if key in seen_fields:
+                        raise ReleaseError("Compatibility observation has duplicate fields")
+                    seen_fields.add(key)
+                    fields[key] = line.removeprefix(prefix).strip()
+                    matched = True
+                    break
+            if matched:
+                continue
+            for host in supported:
+                if line.startswith(host + ": "):
+                    if host in host_results:
+                        raise ReleaseError("Compatibility observation has contradictory host results")
+                    host_results[host] = line.removeprefix(host + ": ").strip()
+                    matched = True
+                    break
+            if not matched:
+                raise ReleaseError("Compatibility observation has an unknown field")
+        if fields.get("inventory") != inventory or fields.get("reference") != reference:
+            raise ReleaseError("Compatibility observation does not bind the reference")
+        if header.group(1) != self.git.tree(reference):
+            raise ReleaseError("Compatibility observation does not bind the reference tree")
+        if tuple(item.strip() for item in fields.get("skills", "").split(",")) != inventory_skills(inventory):
+            raise ReleaseError("Compatibility observation does not bind the approved inventory")
+        if not fields.get("baseline") or not fields.get("baseline_evidence"):
+            raise ReleaseError("Compatibility observation lacks its baseline")
+        baseline = fields["baseline"]
+        baseline_evidence = fields["baseline_evidence"]
+        baseline_inventory = (
+            LEGACY_INVENTORY if baseline_evidence.startswith("historical:")
+            else declared_inventory(self.git, baseline)
+        )
+        baseline_result = self._qualified_reference(
+            baseline, baseline_evidence, baseline_inventory,
+            acceptance_identity, acceptance_created_at,
+            allow_historical=True, seen=seen,
+        )
+        validate_inventory(self.git, reference, inventory)
+        if inventory == CURRENT_INVENTORY:
+            if fields.get("threat_model") != self.git.blob_sha(
+                    reference, "docs/THREAT_MODEL.md"):
+                raise ReleaseError("Compatibility observation does not bind the threat model")
+        elif fields.get("threat_model") not in (None, "none"):
+            raise ReleaseError("Legacy compatibility observation binds a threat model")
+        reference_contract = self._compatibility_contract(reference, inventory)
+        baseline_contract = self._compatibility_contract(baseline, baseline_inventory)
+        coverage = set()
+        pass_hosts = set()
+        for host in supported:
+            value = host_results.get(host, "")
+            if value == "PASS":
+                pass_hosts.add(host)
+                coverage.add(host)
+            elif value.startswith("INHERITED"):
+                inherited_match = re.fullmatch(r"INHERITED ([0-9a-f]{40})", value)
+                if not inherited_match:
+                    raise ReleaseError("Compatibility observation has an invalid inherited disposition")
+                inherited = inherited_match.group(1)
+                if (inherited != baseline
+                        or host not in baseline_result["coverage"]
+                        or baseline_contract[host] != reference_contract[host]):
+                    raise ReleaseError("Compatibility inheritance is not contract-equivalent")
+                coverage.add(host)
+            else:
+                raise ReleaseError("Compatibility observation lacks a host disposition")
+        expected_scope = " and ".join(sorted(pass_hosts))
+        if header.group(2) != expected_scope:
+            raise ReleaseError("Compatibility observation scope does not match PASS results")
+        return {
+            "inventory": inventory,
+            "coverage": coverage,
+            "pass_hosts": pass_hosts,
+            "scope": expected_scope,
+            "reference": reference,
+            "baseline": baseline,
+            "baseline_inventory": baseline_inventory,
+        }
+
     def _compatibility(self, source, sha):
         """Compare distribution contracts, ignoring version pins and ordinary Skill prose."""
         disposition = source["compatibility"]
@@ -2788,54 +3579,96 @@ class ReleaseController:
         affected = set(source.get("affected_hosts", []))
         if not affected <= supported:
             raise ReleaseError("Unsupported host compatibility scope")
+        protocol = source.get("acceptance_protocol", 1)
+        inventory = source.get("inventory", LEGACY_INVENTORY)
+        if protocol == 1:
+            reference = (source.get("compatibility_reference") or BASELINE
+                         if self.repository == "danielbyon/development-process"
+                         else os.environ["QUALIFIED_FIXTURE_SHA"])
+            if not SHA.fullmatch(reference):
+                raise ReleaseError("Missing exact compatibility baseline")
+            accepted = self._compatibility_contract(reference, inventory)
+            proposed = self._compatibility_contract(sha, inventory)
+            affected.update(host for host in supported if accepted[host] != proposed[host])
+            if disposition == "reuse" and not affected:
+                return COMPATIBILITY_DISPOSITION
+            if (not affected or not isinstance(disposition, str)
+                    or not re.fullmatch(
+                        r"focused-pass:issuecomment-[1-9][0-9]*", disposition)):
+                raise ReleaseError("Host integration lacks an applicable compatibility disposition")
+            comment_id = disposition.split("-")[-1]
+            result = self.github.api(
+                f"/repos/{self.repository}/issues/comments/{comment_id}", token="github")
+            header, _, details = result["body"].partition("\n")
+            scope = " and ".join(sorted(affected))
+            if (result["user"]["id"] != OWNER_ID or result["id"] != int(comment_id)
+                    or result["issue_url"] != f"https://api.github.com/repos/{self.repository}/issues/59"
+                    or header != f"Compatibility PASS {source['substantive_tree']} {scope}"
+                    or not details.strip()):
+                raise ReleaseError("Focused compatibility result does not cover the affected paths")
+            return disposition
 
-        def contract(commit):
-            manifest = _decode_json(self.git.show(commit, METADATA_PATHS[0]), "Plugin manifest")
-            manifest.pop("version")
-            discovery = []
-            for skill in SKILLS:
-                path = f"{PACKAGE}/skills/{skill}"
-                discovery.append(self.git.show(commit, path + "/SKILL.md").split(b"\n---\n", 1)[0])
-                discovery.append(self.git.show(commit, path + "/agents/openai.yaml"))
-            guide = self.git.show(commit, "docs/skill-releases.md")
-            instructions = guide.split(b"## 5. ", 1)[1].split(b"## 6. ", 1)[0]
-            catalog = _load_catalog(self.git, commit)
-            # The synthetic qualification repository starts without a final
-            # release. Compare its first promotion to the exact approved entry.
-            if self.repository == SANDBOX and _catalog_tag(catalog) is None:
-                catalog = catalog_with_release(catalog, self.repository, Version.parse("0.0.0"), "v0.0.0")
-            for plugin in catalog["plugins"]:
-                if plugin["name"] == "development-process":
-                    plugin["source"].pop("ref")
-            common, chat = instructions.split(b"### ChatGPT Workspace", 1)
-            chat, codex = chat.split(b"### Codex CLI and Desktop", 1)
-            codex, other = codex.split(b"### Claude Code", 1)
-            migration = other.split(b"### Owner-controlled migration", 1)[1]
-            shared = (manifest, discovery, catalog, common, migration)
-            return {"ChatGPT Workspace": (shared, chat), "Codex": (shared, codex)}
-
-        reference = (source.get("compatibility_reference") or BASELINE
-                     if self.repository == "danielbyon/development-process"
-                     else os.environ["QUALIFIED_FIXTURE_SHA"])
-        if not SHA.fullmatch(reference):
-            raise ReleaseError("Missing exact compatibility baseline")
-        accepted, proposed = contract(reference), contract(sha)
-        affected.update(host for host in supported if accepted[host] != proposed[host])
-        if disposition == "reuse" and not affected:
+        if protocol != 2:
+            raise ReleaseError("Unsupported acceptance protocol")
+        reference = source["compatibility_reference"]
+        reference_evidence = source["compatibility_reference_evidence"]
+        baseline = source["compatibility_baseline"]
+        baseline_evidence = source["compatibility_baseline_evidence"]
+        acceptance_identity = source.get("acceptance")
+        acceptance_created_at = source.get("acceptance_created_at")
+        baseline_inventory = (
+            LEGACY_INVENTORY if baseline_evidence.startswith("historical:")
+            else declared_inventory(self.git, baseline)
+        )
+        baseline_result = self._qualified_reference(
+            baseline, baseline_evidence, baseline_inventory,
+            acceptance_identity, acceptance_created_at,
+            allow_historical=True,
+        )
+        if baseline_inventory != inventory:
+            affected.update(supported)
+            baseline_contract = None
+        else:
+            baseline_contract = self._compatibility_contract(baseline, inventory)
+            proposed = self._compatibility_contract(sha, inventory)
+            affected.update(
+                host for host in supported if baseline_contract[host] != proposed[host])
+        if disposition == "reuse":
+            if reference != baseline or reference_evidence != baseline_evidence:
+                raise ReleaseError("Reuse does not name the qualified baseline")
+            if reference == sha or reference == source["head"]["sha"]:
+                raise ReleaseError("Compatibility reference cannot be the current integration")
+            if not self.git.is_ancestor(reference, sha):
+                raise ReleaseError("Compatibility reference is not prior integrated evidence")
+            qualified = self._qualified_reference(
+                reference, reference_evidence, inventory,
+                acceptance_identity, acceptance_created_at,
+                allow_historical=False,
+            )
+            if qualified["coverage"] != supported:
+                raise ReleaseError("Compatibility reference lacks full host coverage")
+            if affected:
+                raise ReleaseError("Host integration lacks an applicable compatibility disposition")
             return COMPATIBILITY_DISPOSITION
-        if (not affected or not isinstance(disposition, str)
-                or not re.fullmatch(r"focused-pass:issuecomment-[1-9][0-9]*", disposition)):
+        if not re.fullmatch(r"focused-pass:issuecomment-[1-9][0-9]*", disposition):
             raise ReleaseError("Host integration lacks an applicable compatibility disposition")
-        comment_id = disposition.split("-")[-1]
-        result = self.github.api(f"/repos/{self.repository}/issues/comments/{comment_id}",
-                                 token="github")
-        header, _, details = result["body"].partition("\n")
-        scope = " and ".join(sorted(affected))
-        if (result["user"]["id"] != OWNER_ID or result["id"] != int(comment_id)
-                or result["issue_url"] != f"https://api.github.com/repos/{self.repository}/issues/59"
-                or header != f"Compatibility PASS {source['substantive_tree']} {scope}"
-                or not details.strip()):
-            raise ReleaseError("Focused compatibility result does not cover the affected paths")
+        if disposition != f"focused-pass:{reference_evidence}":
+            raise ReleaseError("Focused compatibility evidence does not match the reference")
+        if reference != source["head"]["sha"]:
+            raise ReleaseError("Focused compatibility must qualify the final PR head")
+        qualified = self._qualified_reference(
+            reference, reference_evidence, inventory,
+            acceptance_identity, acceptance_created_at,
+            allow_historical=False,
+        )
+        if not affected:
+            raise ReleaseError("Focused compatibility has no affected host")
+        if set(qualified["scope"].split(" and ")) != affected:
+            raise ReleaseError("Focused compatibility does not cover the affected paths")
+        if affected - qualified["pass_hosts"]:
+            raise ReleaseError("Focused compatibility lacks affected-host observations")
+        if qualified["coverage"] != supported:
+            raise ReleaseError("Focused compatibility lacks reusable host coverage")
         return disposition
 
     def _find_catalog_pr(self, version: Version, release: dict[str, Any],
@@ -3114,9 +3947,14 @@ def validate_candidate(git: GitRepository, base: str, bridge: str, repository: s
     source, = git.parents(candidate)
     if parent != base or git.tree("HEAD") != git.tree(bridge):
         raise ReleaseError("Candidate CI is not testing the proposed bridge on its protected base")
-    prepared = PreparedRevision(source, git.tree(source), candidate, git.tree(candidate),
-                                bridge, git.tree(bridge), base, git.tree(base), None)
-    manifest = _decode_json(git.show(candidate, METADATA_PATHS[0]), "Candidate manifest")
+    source_inventory = declared_inventory(git, source)
+    base_inventory = declared_inventory(git, base)
+    prepared = PreparedRevision(
+        source, git.tree(source), candidate, git.tree(candidate),
+        bridge, git.tree(bridge), base, git.tree(base), None,
+        source_inventory, base_inventory,
+    )
+    manifest = _decode_json(git.show(candidate, f"{PACKAGE}/plugin.json"), "Candidate manifest")
     version = Version.parse(manifest["version"])
     validate_prepared_lineage(git, prepared, version, repository)
     root = Path(__file__).resolve().parents[1]
@@ -3125,16 +3963,21 @@ def validate_candidate(git: GitRepository, base: str, bridge: str, repository: s
         raise ReleaseError("Candidate has the wrong manifest schema")
     jsonschema.validate(manifest, schema)
     validate = runpy.run_path(str(root / "scripts/vendor/quick_validate.py"))["validate_skill"]
-    paths = set(METADATA_PATHS) | {f"{PACKAGE}/skills/{name}/agents/openai.yaml" for name in SKILLS}
+    validate_inventory(git, candidate, source_inventory)
+    validate_inventory(git, bridge, base_inventory)
+    paths = package_paths(source_inventory)
     entries = git.run("ls-tree", "-r", candidate, "--", PACKAGE).splitlines()
     if (any(not line.startswith("100644 blob ") for line in entries)
             or {line.split("\t", 1)[1] for line in entries} != paths):
         raise ReleaseError("Unexpected candidate package contents or file modes")
-    for doc in ("docs/PROCESS.md", "docs/skill-releases.md"):
+    documents = ["docs/PROCESS.md", "docs/skill-releases.md"]
+    if source_inventory == CURRENT_INVENTORY:
+        documents.append("docs/THREAT_MODEL.md")
+    for doc in documents:
         if not git.show(candidate, doc).strip():
             raise ReleaseError("Missing candidate policy or release guide")
     with tempfile.TemporaryDirectory() as directory:
-        for name in SKILLS:
+        for name in inventory_skills(source_inventory):
             path = f"{PACKAGE}/skills/{name}"
             content = git.show(candidate, path + "/SKILL.md")
             (Path(directory) / "SKILL.md").write_bytes(content)

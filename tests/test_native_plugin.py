@@ -16,7 +16,9 @@ import yaml
 ROOT = Path(__file__).resolve().parents[1]
 PACKAGE = Path('plugins/development-process')
 ACTIVE_VERSION = json.loads((ROOT / PACKAGE / 'plugin.json').read_text())['version']
-SKILLS = ('development-orchestrator', 'development-review', 'delegation-executor')
+LEGACY_SKILLS = ('development-orchestrator', 'development-review', 'delegation-executor')
+SKILLS = LEGACY_SKILLS + ('development-planner', 'independent-reviewer')
+LEGACY_REFS = {'v1.0.0', 'v1.1.0', 'v1.1.1', 'v1.1.2'}
 CATALOGS = ('.agents/plugins/marketplace.json', '.claude-plugin/marketplace.json')
 REPOSITORY = 'https://github.com/danielbyon/development-process.git'
 PLUGIN_SCHEMA_PATH = Path('tests/fixtures/agent-plugin-schema-1.0.0.json')
@@ -46,13 +48,20 @@ def validate_catalog(catalog: dict, repository: Path) -> None:
             raise ValueError('Catalog name/tag disagrees with referenced package')
         if 'version' in entry and entry['version'] != manifest['version']:
             raise ValueError('Catalog version disagrees with referenced package')
-        for name in SKILLS:
+        inventory = LEGACY_SKILLS if ref in LEGACY_REFS else SKILLS
+        for name in inventory:
             skill = git(repository, 'show', f'{revision}:{path}/skills/{name}/SKILL.md')
             if f'Release SemVer: {manifest["version"]}' not in skill:
                 raise ValueError('Referenced Skill version disagrees with manifest')
             policy = f'https://github.com/danielbyon/development-process/blob/{ref}/docs/PROCESS.md'
             if policy not in skill:
                 raise ValueError('Referenced Skill policy disagrees with tag')
+        if ref not in LEGACY_REFS:
+            for name in inventory:
+                skill = git(repository, 'show', f'{revision}:{path}/skills/{name}/SKILL.md')
+                threat = f'https://github.com/danielbyon/development-process/blob/{ref}/docs/THREAT_MODEL.md'
+                if threat not in skill:
+                    raise ValueError('Referenced Skill threat model disagrees with tag')
 
 
 def validate_catalog_metadata(catalog: dict, surface: str) -> None:
@@ -341,7 +350,11 @@ class NativePluginTests(unittest.TestCase):
             for name in SKILLS:
                 skill = package / 'skills' / name / 'SKILL.md'
                 skill.parent.mkdir(parents=True)
-                skill.write_text('Release SemVer: 1.0.0\nCanonical policy: https://github.com/danielbyon/development-process/blob/v1.0.0/docs/PROCESS.md\n')
+                skill.write_text(
+                    'Release SemVer: 1.0.0\n'
+                    'Canonical policy: https://github.com/danielbyon/development-process/blob/v1.0.0/docs/PROCESS.md\n'
+                    'Threat model: https://github.com/danielbyon/development-process/blob/v1.0.0/docs/THREAT_MODEL.md\n'
+                )
             git(root, 'add', '.')
             git(root, 'commit', '-qm', 'Release package fixture')
             git(root, 'tag', 'v1.0.0')
@@ -356,6 +369,9 @@ class NativePluginTests(unittest.TestCase):
                     content = content.replace(
                         f'blob/v{current_version}/docs/PROCESS.md',
                         f'blob/v{version}/docs/PROCESS.md')
+                    content = content.replace(
+                        f'blob/v{current_version}/docs/THREAT_MODEL.md',
+                        f'blob/v{version}/docs/THREAT_MODEL.md')
                     skill.write_text(content)
 
             write_version('2.0.0')

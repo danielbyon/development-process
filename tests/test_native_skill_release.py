@@ -99,7 +99,11 @@ class GitFixture:
             "name": "danielbyon-development-process", "plugins": [],
         }, indent=2) + "\n")
         (self.root / "docs").mkdir()
-        (self.root / "docs/PROCESS.md").write_text("policy\n")
+        (self.root / "docs/PROCESS.md").write_text(
+            "policy\n\nSkill inventory contract: five-v2\n"
+        )
+        (self.root / "docs/skill-releases.md").write_text("release guide\n")
+        (self.root / "docs/THREAT_MODEL.md").write_text("universal threat model\n")
         git(self.root, "add", ".")
         git(self.root, "-c", "commit.gpgsign=false", "commit", "-qm", "Initial release")
         self.initial = git(self.root, "rev-parse", "HEAD")
@@ -120,9 +124,15 @@ class GitFixture:
             path = package / "skills" / name / "SKILL.md"
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(
+                f"---\nname: {name}\ndescription: Test Skill\n---\n"
                 f"Release SemVer: {version}\n"
                 f"Policy: https://github.com/danielbyon/development-process/blob/v{version}/docs/PROCESS.md\n"
                 f"Release guide: https://github.com/danielbyon/development-process/blob/v{version}/docs/skill-releases.md\n"
+                f"Threat model: https://github.com/danielbyon/development-process/blob/v{version}/docs/THREAT_MODEL.md\n"
+            )
+            (path.parent / "agents").mkdir(exist_ok=True)
+            (path.parent / "agents" / "openai.yaml").write_text(
+                'interface: {short_description: "Test Skill"}\n'
             )
 
 
@@ -134,7 +144,7 @@ class VersionAndMetadataTests(unittest.TestCase):
                 release.Version.parse(invalid)
         self.assertIsNone(release.Version.from_tag("v1.2.3-rc.1"))
 
-    def test_metadata_transform_changes_only_the_four_allowlisted_files(self):
+    def test_metadata_transform_changes_only_the_current_inventory_allowlist(self):
         files = {f"{release.PACKAGE}/plugin.json": (
             b'{\n  "name": "development-process",\n  "version": "1.0.0"\n}\n'
         )}
@@ -143,6 +153,7 @@ class VersionAndMetadataTests(unittest.TestCase):
                 b"Release SemVer: 1.0.0\n"
                 b"https://github.com/danielbyon/development-process/blob/v1.0.0/docs/PROCESS.md\n"
                 b"https://github.com/danielbyon/development-process/blob/v1.0.0/docs/skill-releases.md\n"
+                b"https://github.com/danielbyon/development-process/blob/v1.0.0/docs/THREAT_MODEL.md\n"
             )
         files["unrelated.txt"] = b"untouched\n"
         transformed = release.update_package_metadata(
@@ -157,6 +168,7 @@ class VersionAndMetadataTests(unittest.TestCase):
             self.assertEqual(text.count("Release SemVer: 1.1.0"), 1)
             self.assertIn("blob/v1.1.0/docs/PROCESS.md", text)
             self.assertIn("blob/v1.1.0/docs/skill-releases.md", text)
+            self.assertIn("blob/v1.1.0/docs/THREAT_MODEL.md", text)
 
     def test_metadata_transform_rejects_duplicate_fields_and_missing_skill_files(self):
         files = {path: b"Release SemVer: 1.0.0\n" for path in release.METADATA_PATHS}
@@ -169,6 +181,7 @@ class VersionAndMetadataTests(unittest.TestCase):
                 b"Release SemVer: 1.0.0\n"
                 b"https://github.com/danielbyon/development-process/blob/v1.0.0/docs/PROCESS.md\n"
                 b"https://github.com/danielbyon/development-process/blob/v1.0.0/docs/skill-releases.md\n"
+                b"https://github.com/danielbyon/development-process/blob/v1.0.0/docs/THREAT_MODEL.md\n"
             )
         with self.assertRaisesRegex(release.ReleaseError, "duplicated"):
             release.update_package_metadata(
@@ -1286,10 +1299,11 @@ class NativeEvidenceTests(unittest.TestCase):
         })
         controller.github.resolve_tag = Mock(return_value=prepared.candidate_sha)
         controller.github.verify_native_attestation = Mock(return_value="verified")
-        verified = controller.verify_published(
-            71, "v1.1.0", prepared.candidate_sha,
-            expected_preparation_pr=50, expected_check_run=60,
-        )
+        with patch("native_skill_release.validate_inventory"):
+            verified = controller.verify_published(
+                71, "v1.1.0", prepared.candidate_sha,
+                expected_preparation_pr=50, expected_check_run=60,
+            )
         self.assertEqual(verified["preparation_record"]["candidate_sha"], prepared.candidate_sha)
         self.assertEqual(verified["attestation_result"], "verified")
         controller.github.release = Mock(return_value={
@@ -1705,7 +1719,8 @@ class ControlledGitHub(release.GitHub):
         git(root, "config", "user.email", "fixture@example.invalid")
         shutil.copytree(ROOT / release.PACKAGE, root / release.PACKAGE)
         for path in (release.CATALOG, release.CLAUDE_CATALOG, "docs/PROCESS.md",
-                     "docs/skill-releases.md", *release.METADATA_PATHS):
+                     "docs/skill-releases.md", "docs/THREAT_MODEL.md",
+                     *release.METADATA_PATHS):
             dest = root / path
             dest.parent.mkdir(exist_ok=True, parents=True)
             dest.write_text((ROOT / path).read_text().replace("danielbyon/development-process", self.repository))
@@ -1738,6 +1753,15 @@ class ControlledGitHub(release.GitHub):
         self.acceptance = {"verdict": "READY", "base": base, "head": head, "tree": tree,
                            "independent_review": "accepted", "orchestrator_inspection": "accepted",
                            "required_ci": "passed", "checks": self.checks[1], "compatibility": "reuse"}
+        self.acceptance.update({
+            "inventory": release.CURRENT_INVENTORY,
+            "threat_model_blob": self.git.blob_sha(
+                self.source, "docs/THREAT_MODEL.md"),
+            "compatibility_reference": self.source,
+            "compatibility_reference_evidence": "historical:BASELINE",
+            "compatibility_baseline": self.source,
+            "compatibility_baseline_evidence": "historical:BASELINE",
+        })
         git(root, "checkout", "-q", "--detach")
         git(root, "update-ref", "refs/heads/main", self.source)
         git(root, "remote", "add", "origin", str(root))
@@ -2068,8 +2092,11 @@ class LifecycleTests(unittest.TestCase):
         api.api.side_effect = lambda path, **kw: rows[path.removeprefix(f"/repos/{repo}/")]
 
         def eligibility():
-            return release._verify_source_eligibility(git_repo, api, merged, release.BASELINE,
-                                                      [release.CI_CONTEXT])
+            with patch("native_skill_release.validate_inventory"), patch(
+                    "native_skill_release.declared_inventory",
+                    return_value=release.LEGACY_INVENTORY):
+                return release._verify_source_eligibility(
+                    git_repo, api, merged, release.BASELINE, [release.CI_CONTEXT])
 
         source, checks = eligibility()
         self.assertEqual(source["acceptance"], "issuecomment-7653180830")
