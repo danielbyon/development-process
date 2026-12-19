@@ -1714,8 +1714,10 @@ class CompatibilityReferenceTests(unittest.TestCase):
             for split in (marker.replace(" ", "\n"), marker + "\n", marker.replace(" ", "\r\n> ")):
                 body = split + ": " + json.dumps(payload)
                 edited = dict(veto, updated_at="2026-01-05T00:00:00Z", body=body)
-                with self.subTest(marker=split), self.assertRaisesRegex(release.ReleaseError, "marker"):
+                with self.subTest(marker=split), self.assertRaisesRegex(release.ReleaseError, "edited.*8002"):
                     source(acceptance, edited)
+                with self.assertRaisesRegex(release.ReleaseError, "marker"):
+                    source(acceptance, dict(veto, body=body))
                 with self.assertRaisesRegex(release.ReleaseError, "marker"):
                     source(dict(acceptance, body=acceptance["body"] + "\n" + body))
                 for foreign in (dict(edited, user={"id": 1}), dict(edited, issue_url="other")):
@@ -1828,6 +1830,28 @@ class CompatibilityReferenceTests(unittest.TestCase):
             }),
         }
 
+    def test_production_observation_requires_exact_host_inventory_and_owner(self):
+        item = {"id": 2, "tag_name": "v1.1.0", "resolved_target_sha": self.baseline}
+        row = self.production_observation(item, "Codex", "PASS", 57)
+        prefix = "Production discovery: "
+        data = json.loads(row["body"].removeprefix(prefix))
+        for change in ({"inventory": "three-v1"}, {"skills": list(release.LEGACY_SKILLS)},
+                       {"host": "unknown"}, {"method": "fixture"}, {"result": "pass"},
+                       {"limits": ""}, {"release_id": True}, {"target": "abc"},
+                       {"catalog_merge": "head"}, {"published_host_checks": {}}):
+            self.hub.issue_comments[59] = [dict(row, body=prefix + json.dumps(dict(data, **change)))]
+            with self.subTest(change=change), self.assertRaisesRegex(release.ReleaseError, "Invalid production"):
+                self.controller._production_history()
+        for body in ("- " + row["body"], row["body"] + "\n" + row["body"],
+                     row["body"][:-1] + ', "result": "FAIL"}'):
+            self.hub.issue_comments[59] = [dict(row, body=body)]
+            with self.subTest(body=body), self.assertRaises(release.ReleaseError):
+                self.controller._production_history()
+        self.hub.issue_comments[59] = [
+            dict(row, user={"id": 1}), dict(row, issue_url="another issue"), dict(row, body="Note"),
+        ]
+        self.assertEqual(self.controller._production_history(), ([], []))
+
     def test_production_transition_without_live_discovery(self):
         merged, ready = self.pending_source(transition=True)
         hub = self.hub
@@ -1859,8 +1883,25 @@ class CompatibilityReferenceTests(unittest.TestCase):
         with self.assertRaisesRegex(release.ReleaseError, "Stop distribution"):
             check()
 
-        # The correction is a new substantive PR on the selected release.
-        self.main = self.git.resolve("main")
+        # An unrelated PR reformats the catalog without changing the selected source.
+        selection = self.git.resolve("main")
+        catalog = release._load_catalog(self.git, selection)
+        def catalog_edit(content):
+            tree = self.git.write_tree(selection, {release.CATALOG: json.dumps(content).encode()})
+            head = self.git.commit_tree(tree, [selection], "Catalog edit")
+            return self.git.commit_tree(tree, [selection, head], "Reviewed catalog edit")
+
+        formatted = catalog_edit(catalog)
+        self.assertEqual(self.controller._production_selection(formatted, item)[0], selection)
+        altered = json.loads(json.dumps(catalog))
+        release._catalog_source(altered)["url"] = "https://example.invalid/substitution"
+        with self.assertRaisesRegex(release.ReleaseError, "source changed"):
+            self.controller._production_selection(catalog_edit(altered), item)
+        with patch.dict(hub.prs[5], body=hub.prs[5]["body"] + " changed"):
+            with self.assertRaisesRegex(release.ReleaseError, "Unverified production selection"):
+                self.controller._production_selection(formatted, item)
+        self.main = formatted
+        self.git.run("update-ref", "refs/heads/main", formatted)
         corrected_head = self.child(self.main, "Codex correction")
         corrected, approval = self.protocol_two_source(number=6, head=corrected_head)
         hub.prs[6]["merged_at"] = "2026-01-09T00:00:00Z"
@@ -1914,6 +1955,24 @@ class CompatibilityReferenceTests(unittest.TestCase):
                         parents=self.git.parents(self.git.resolve("main")), tree=self.git.tree("main"),
                         seal=release._seal(hub.prs[8]["body"]),
                     )
+
+        # Release C cannot wash away a failure that arrived while B replaced A.
+        main = self.git.resolve("main")
+        candidate = dict(newer["preparation_record"], version="v1.3.0", candidate_sha="c" * 40)
+        prior_source = dict(affected_hosts=["Codex"], acceptance_created_at="2026-01-08T00:00:00Z")
+        omitted = dict(affected_hosts=[], acceptance_created_at="2026-01-13T00:00:00Z")
+        forward = dict(omitted, affected_hosts=["Codex"])
+        with patch.dict(hub.issue_comments, {59: [late]}):
+            for invalid in (prior_source, omitted):
+                for published in (None, {"id": 4}):
+                    with self.subTest(source=invalid, published=published), self.assertRaisesRegex(
+                            release.ReleaseError, "fresh readiness"):
+                        self.controller._production_results(candidate, invalid, main, published)
+            self.assertEqual(self.controller._production_results(candidate, forward, main)["Codex"],
+                             "UNVERIFIED")
+        # B did cover the original, earlier failure. Ordinary C may proceed.
+        self.assertEqual(self.controller._production_results(candidate, omitted, main)["Codex"],
+                         "UNVERIFIED")
 
     def test_production_failure_blocks_historical_publication_without_environment_hold(self):
         merged, _ = self.protocol_two_source()

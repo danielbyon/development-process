@@ -1052,10 +1052,7 @@ def validate_catalog_promotion(git: GitRepository, base_sha: str,
     if selected == previous:
         # A different URL or package path selects different content even at the same tag.
         if selected is not None:
-            def source(rev):
-                return next(p["source"] for p in _load_catalog(git, rev)["plugins"]
-                            if p.get("name") == "development-process")
-            if source(base_sha) != source(integration_sha):
+            if _catalog_source(_load_catalog(git, base_sha)) != _catalog_source(_load_catalog(git, integration_sha)):
                 raise ReleaseError("Catalog source changed without a new qualified selection")
         return
     if selected is None:
@@ -2013,7 +2010,9 @@ def _accepted_review_v2(git, github, pr, base, head, tree, comments):
     )
     for comment in comments:
         # An edit can erase the marker, change the target or break the JSON.
-        if not comment.get("created_at") or comment.get("created_at") != comment.get("updated_at"):
+        description = f"Lifecycle evidence for comment {comment.get('id')}"
+        created = _api_timestamp(comment.get("created_at"), description)
+        if created != _api_timestamp(comment.get("updated_at"), description):
             raise ReleaseError(
                 f"Lifecycle evidence was edited (comment {comment.get('id')}, unknown original scope). "
                 "Reconcile the original decision before relying on this integration"
@@ -2674,6 +2673,11 @@ def _prepared(record):
 
 def _load_catalog(git: GitRepository, main_sha: str) -> dict[str, Any]:
     return _decode_json(git.show(main_sha, CATALOG), "OpenAI/Codex catalog")
+
+
+def _catalog_source(catalog):
+    return next((p["source"] for p in catalog["plugins"]
+                 if isinstance(p, dict) and p.get("name") == "development-process"), None)
 
 
 def _catalog_tag(catalog: dict[str, Any]) -> str | None:
@@ -4327,6 +4331,50 @@ class ReleaseController:
             page += 1
         return observations, edits
 
+    def _selection_change(self, main):
+        """Find the pin change, skipping edits that preserve the complete plugin source."""
+        catalog = _load_catalog(self.git, main)
+        tag = _catalog_tag(catalog)
+        for commit in self.git.run("rev-list", "--first-parent", main, "--", CATALOG).splitlines():
+            parents = self.git.parents(commit)
+            if not parents:
+                break
+            before = _load_catalog(self.git, parents[0])
+            if _catalog_tag(before) != tag:
+                if len(parents) != 2:
+                    break
+                return commit, parents[0]
+            if _catalog_source(before) != _catalog_source(catalog):
+                raise ReleaseError("Catalog source changed without a new qualified selection")
+        raise ReleaseError("Unknown previous catalog selection")
+
+    def _prior_correction(self, main, failed_tag, host, when):
+        """A later pin alone cannot retire a failure. Verify the intervening readiness."""
+        failed = Version.from_tag(failed_tag)
+        while (tag := _catalog_tag(_load_catalog(self.git, main))):
+            if Version.from_tag(tag) <= failed:
+                break
+            item = self.github.release_by_tag(tag)
+            verified = self.verify_published(item["id"], tag, self.github.resolve_tag(tag))
+            _, main, selected = self._production_selection(main, verified)
+            if selected <= when:
+                break
+            prior = verified["preparation_record"]
+            if prior["compatibility"] != PRODUCTION_PENDING:
+                continue
+            if not self._verify_preparation_record(
+                    prior, int(prior["preparation_pr"]), int(prior["preparation_check_run"]),
+                    [], allow_durable_evidence=True):
+                raise ReleaseError("Cannot verify corrective release")
+            acceptance, _ = _verify_source_eligibility(
+                self.git, self.github, prior["source_sha"], main,
+                json.loads(prior["qualification_evidence"])["required"])
+            if (acceptance["acceptance"] == prior["source_acceptance"]
+                    and host in acceptance["affected_hosts"]
+                    and when < _api_timestamp(acceptance["acceptance_created_at"], "Corrective readiness") < selected):
+                return True
+        return False
+
     def _production_results(self, record, source, main_sha, release=None):
         """Keep failure checks live across publication, selection and reconciliation."""
         observations, edits = self._production_history()
@@ -4335,13 +4383,10 @@ class ReleaseController:
         selected = current == tag
         pending = record["compatibility"] == PRODUCTION_PENDING
         status = dict.fromkeys(PRODUCTION_HOSTS, "UNVERIFIED")
-        previous = current
+        prior_main = main_sha
         if selected and (observations or edits):
-            merge = self.git.run("rev-list", "--first-parent", "-1", main_sha, "--", CATALOG)
-            parents = self.git.parents(merge)
-            if len(parents) != 2:
-                raise ReleaseError("Unknown previous catalog selection")
-            previous = _catalog_tag(_load_catalog(self.git, parents[0]))
+            _, prior_main = self._selection_change(main_sha)
+        previous = _catalog_tag(_load_catalog(self.git, prior_main))
 
         # An edit can hide a veto on the outgoing pin even before the next publication.
         if edits:
@@ -4374,10 +4419,12 @@ class ReleaseController:
                     raise ReleaseError("Conflicting production release identity")
                 if data["result"] == "FAIL":
                     status[data["host"]] = "FAIL"
-            if data["tag"] == previous and data["result"] == "FAIL" and (
-                    not pending or data["host"] not in source["affected_hosts"]
-                    or when >= _api_timestamp(source["acceptance_created_at"], "Acceptance")):
-                raise ReleaseError("Production failure requires fresh readiness for the affected host")
+            elif data["result"] == "FAIL":
+                fresh = (pending and data["host"] in source["affected_hosts"]
+                         and Version.from_tag(tag) > Version.from_tag(data["tag"])
+                         and when < _api_timestamp(source["acceptance_created_at"], "Acceptance"))
+                if not fresh and not self._prior_correction(prior_main, data["tag"], data["host"], when):
+                    raise ReleaseError("Production failure requires fresh readiness for the affected host")
 
         if "FAIL" in status.values():
             raise ReleaseError(f"Production discovery failed for {tag}: {status}. Stop distribution")
@@ -4389,7 +4436,7 @@ class ReleaseController:
 
     def _production_selection(self, main, release):
         """Bind a result to the App's sealed selection on protected first-parent history."""
-        merge = self.git.run("rev-list", "--first-parent", "-1", main, "--", CATALOG)
+        merge, _ = self._selection_change(main)
         pr, base, head = _source_pr(self.git, self.github, merge)
         body = pr.get("body") or ""
         if (pr["user"]["login"] != os.environ["RELEASE_APP_SLUG"] + "[bot]"
@@ -4398,6 +4445,10 @@ class ReleaseController:
                 or _seal(body) not in self.git.run("log", "-1", "--format=%B", merge).splitlines()):
             raise ReleaseError("Unverified production selection")
         data = _decode_json(body.split(PROMOTION_MARKER)[1].encode(), "Catalog promotion", unique_keys=True)
+        tag = release["tag_name"]
+        canonical = catalog_with_release(_load_catalog(self.git, base), self.repository, Version.from_tag(tag), tag)
+        if _load_catalog(self.git, merge) != canonical:
+            raise ReleaseError("Selected production source differs from the verified catalog")
         expected = {"base": base, "head": head, "tree": self.git.tree(merge),
                     "release_id": release["id"], "tag": release["tag_name"],
                     "target": release["resolved_target_sha"]}
