@@ -4637,6 +4637,16 @@ class ReleaseController:
             if current_tag == release["tag_name"]:
                 if current_tag_sha != release["resolved_target_sha"]:
                     raise ReleaseError("Current catalog tag resolves to a different release target")
+                if record["compatibility"] == PRODUCTION_PENDING:
+                    # A matching tag does not authenticate a previous, possibly interrupted write.
+                    try:
+                        self._production_selection(base_sha, release)
+                    except (ReleaseError, OSError, subprocess.SubprocessError, KeyError, ValueError) as error:
+                        self._summary({"promotion": "BLOCKED", "observed_tag": current_tag,
+                                       "release_id": release["id"], "reason": str(error)})
+                        raise ReleaseError(
+                            f"Stop distribution, observed selection {current_tag}. Reconcile before replay. {error}"
+                        ) from error
                 return {
                     "promotion": "PASS — already promoted",
                     "production_discovery": release.get("production_discovery", "historical rules"),

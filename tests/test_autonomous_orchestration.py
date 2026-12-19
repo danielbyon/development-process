@@ -1986,6 +1986,35 @@ class CompatibilityReferenceTests(unittest.TestCase):
             publish.assert_not_called()
         self.assertEqual(self.canonical_catalog_tag(), "v1.0.0")
 
+    def test_pending_replay_authenticates_catalog_after_lost_reply_without_observations(self):
+        merged, _ = self.pending_source()
+        hub = self.hub
+        hub.start(44, "publish")
+        merge = hub.merge_pull_request
+
+        def lost(number, *args):
+            reply = merge(number, *args)
+            if hub.prs[number]["title"].startswith("chore(catalog)"):
+                hub.prs[number]["merged_at"] = "2026-01-06T00:00:00Z"
+                raise release.ReleaseError("lost reply")
+            return reply
+
+        with patch.object(hub, "merge_pull_request", side_effect=lost):
+            with self.assertRaisesRegex(release.ReleaseError, "observed selection v1.1.0.*lost reply"):
+                self.controller.prepare("1.1.0", merged, "publish")
+        self.assertEqual(hub.issue_comments[59], [])
+        self.assertEqual(self.canonical_catalog_tag(), "v1.1.0")
+        hub.start(45, "publish")
+        with patch.object(hub, "merge_pull_request", side_effect=AssertionError("Merged twice")), \
+                patch.object(hub, "publish", side_effect=AssertionError("Published twice")):
+            pr = hub.prs[5]
+            with patch.dict(pr, body=pr["body"] + " altered"):
+                with self.assertRaisesRegex(release.ReleaseError, "observed selection v1.1.0.*Unverified"):
+                    self.controller.prepare("1.1.0", merged, "publish")
+            item = self.controller.prepare("1.1.0", merged, "publish")
+            self.assertEqual(item["production_discovery"], dict.fromkeys(SUPPORTED_HOSTS, "UNVERIFIED"))
+        self.assertEqual(len(hub.prs), 5)
+
     def test_production_pending_ordinary_release_and_fatal_gate(self):
         merged, _ = self.pending_source()
         hub = self.hub
