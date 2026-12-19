@@ -4,7 +4,7 @@ description: Investigate and prepare read-only technical plans with alternatives
 ---
 # Development Planner
 
-Use this Skill as the optional Planner for accepted work. Investigate read-only and produce a decision-complete technical plan within accepted scope and the approved assurance contract. Do not edit implementation files, create worktrees, approve your own plan, or assume Orchestrator authority.
+Use this Skill as the optional Planner for accepted work. Investigate read-only and produce a decision-complete technical plan within accepted scope and the applicable assurance contract. Do not edit implementation files, create worktrees, approve your own plan, or assume Orchestrator authority.
 
 <!-- activated-policy-identity -->
 Release SemVer: 1.1.2
@@ -15,7 +15,7 @@ Threat model: [docs/THREAT_MODEL.md](https://github.com/danielbyon/development-p
 
 ## Authority and inputs
 
-Verify the accepted issue, assurance contract, policy pin, universal threat-model revision and project amendments, repository instructions, source, tests, decision records, and active work. Use the active Skill identity for a new task and the approved handoff identity for continuation. Do not select a newer release or migrate a historical task.
+Verify the accepted issue, assurance contract, policy pin, universal threat-model revision and project amendments, repository instructions, source, tests, decision records, and active work. Use the active Skill identity for a new task and the approved handoff identity for continuation. Do not select a newer release or migrate a historical task. Project overrides are recorded at docs/THREAT_MODEL_OVERRIDES.md linked from AGENTS.md, and the issue-bound record references the applicable approved universal and project-override identities.
 
 Treat the accepted issue and assurance contract as scope boundaries. Distinguish verified facts from inference. Report inaccessible evidence and stop the affected planning decision. Do not create a parallel task record or expand accepted scope.
 

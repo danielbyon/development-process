@@ -485,6 +485,23 @@ class CompatibilityReferenceTests(unittest.TestCase):
         historical.start()
         self.addCleanup(historical.stop)
         self.baseline = self.restore_current(self.legacy, self.hub.source)
+        self.main = self.git.commit_tree(
+            self.git.tree(self.baseline), [self.legacy, self.baseline],
+            "Owner-approved baseline integration",
+        )
+        self.git.run("update-ref", "refs/heads/main", self.main)
+        self.hub.prs[2] = {
+            "number": 2,
+            "title": "Qualified baseline",
+            "base": {"ref": "main", "sha": self.legacy},
+            "head": {"sha": self.baseline},
+            "merge_commit_sha": self.main,
+            "state": "closed",
+            "merged_at": "2026-01-01T00:00:00Z",
+            "merged_by": self.hub.owner,
+            "user": {"login": "maintainer"},
+            "body": "Prior substantive integration",
+        }
         self.add_observation(
             9001, self.baseline, self.legacy, "historical:BASELINE",
             pass_hosts=SUPPORTED_HOSTS,
@@ -559,7 +576,11 @@ class CompatibilityReferenceTests(unittest.TestCase):
                baseline: str, baseline_evidence: str, *,
                compatibility: str = "reuse",
                affected_hosts: list[str] | None = None,
-               head: str | None = None) -> dict:
+               head: str | None = None,
+               substantive_head: str | None = None,
+               substantive_base: str | None = None) -> dict:
+        target = head or self.proposed
+        substantive = substantive_head or target
         return {
             "acceptance_protocol": 2,
             "acceptance": "issuecomment-9999:" + "0" * 64,
@@ -571,9 +592,37 @@ class CompatibilityReferenceTests(unittest.TestCase):
             "compatibility_baseline_evidence": baseline_evidence,
             "affected_hosts": affected_hosts or [],
             "inventory": release.CURRENT_INVENTORY,
-            "head": {"sha": head or self.proposed},
-            "substantive_tree": self.git.tree(head or self.proposed),
+            "head": {"sha": target},
+            "base": {"sha": substantive_base or self.main},
+            "substantive_head": substantive,
+            "substantive_base": substantive_base or self.main,
+            "substantive_tree": self.git.tree(substantive),
         }
+
+    def integrate(self, number: int, head: str, base: str | None = None, *,
+                  user: str = "maintainer", merged_by: dict | None = None,
+                  advance: bool = True) -> str:
+        base = base or self.main
+        merge = self.git.commit_tree(
+            self.git.tree(head), [base, head],
+            f"Owner-approved prior integration {number}",
+        )
+        self.hub.prs[number] = {
+            "number": number,
+            "title": f"Prior PR {number}",
+            "base": {"ref": "main", "sha": base},
+            "head": {"sha": head},
+            "merge_commit_sha": merge,
+            "state": "closed",
+            "merged_at": "2026-01-02T00:00:00Z",
+            "merged_by": merged_by if merged_by is not None else self.hub.owner,
+            "user": {"login": user},
+            "body": f"Prior integration {number}",
+        }
+        if advance:
+            self.main = merge
+            self.git.run("update-ref", "refs/heads/main", merge)
+        return merge
 
     def test_unchanged_contract_reuses_previously_qualified_reference(self):
         source = self.source(
@@ -584,6 +633,83 @@ class CompatibilityReferenceTests(unittest.TestCase):
             self.controller._compatibility(source, self.proposed),
             release.COMPATIBILITY_DISPOSITION,
         )
+
+    def test_native_release_transition_compatibility_cases_match_production(self):
+        fixture = json.loads(
+            (ROOT / "tests/fixtures/native_release_transition.json").read_text()
+        )
+        self.assertEqual(fixture["owner_id"], release.OWNER_ID)
+        third = self.child(self.proposed, "third fixture revision")
+        actual = {
+            "R1": self.baseline,
+            "R2": self.proposed,
+            "R3": third,
+            "BASELINE": self.legacy,
+        }
+        replacements = {}
+        revision = fixture["compatibility"]["revisions"]
+        for alias, sha in actual.items():
+            replacements[revision[alias]["sha"]] = sha
+            if "tree" in revision[alias]:
+                replacements[revision[alias]["tree"]] = self.git.tree(sha)
+        threat_model_blob = revision["R1"]["threat_model_blob"]
+        replacements[threat_model_blob] = self.git.blob_sha(
+            self.baseline, "docs/THREAT_MODEL.md"
+        )
+
+        def bind(value: str) -> str:
+            for old, new in replacements.items():
+                value = value.replace(old, new)
+            return value
+
+        observations = fixture["compatibility"]["observations"]
+        for alias, observation in observations.items():
+            comment_id = observation["comment_id"]
+            self.hub.native[f"issues/comments/{comment_id}"] = {
+                "id": comment_id,
+                "user": {"id": release.OWNER_ID},
+                "issue_url": (
+                    f"https://api.github.com/repos/{self.hub.repository}/issues/59"
+                ),
+                "created_at": observation["created_at"],
+                "updated_at": observation["updated_at"],
+                "body": bind(observation["body"]),
+            }
+
+        for case in fixture["compatibility"]["cases"]:
+            with self.subTest(case=case["id"]):
+                observation = observations[case["observation"]]
+                self.assertIn(
+                    f"issuecomment-{observation['comment_id']}",
+                    (
+                        case["compatibility_reference_evidence"],
+                        case["compatibility_baseline_evidence"],
+                    ),
+                )
+                candidate = bind(case["candidate"])
+                source = self.source(
+                    bind(case["compatibility_reference"]),
+                    case["compatibility_reference_evidence"],
+                    bind(case["compatibility_baseline"]),
+                    case["compatibility_baseline_evidence"],
+                    compatibility=case["compatibility"],
+                    affected_hosts=case["affected_hosts"],
+                    head=candidate,
+                    substantive_head=candidate,
+                )
+                source["acceptance_created_at"] = case["acceptance_created_at"]
+                expected = case["expected"]
+                if expected["valid"]:
+                    result = self.controller._compatibility(source, candidate)
+                    if case["compatibility"] == "reuse":
+                        self.assertEqual(result, release.COMPATIBILITY_DISPOSITION)
+                    else:
+                        self.assertEqual(result, case["compatibility"])
+                else:
+                    with self.assertRaisesRegex(
+                        release.ReleaseError, re.escape(expected["error"]),
+                    ):
+                        self.controller._compatibility(source, candidate)
 
     def test_reuse_rejects_current_integration_as_its_own_reference(self):
         self.add_observation(
@@ -840,6 +966,733 @@ class CompatibilityReferenceTests(unittest.TestCase):
                 self.controller.promote({}, self.proposed, [])
         with patch.dict(os.environ, {"RELEASE_COMPATIBILITY_HOLD": ""}):
             self.controller._check_hold()
+
+
+    def test_ordinary_protocol_one_uses_controller_selected_baseline(self):
+        changed = rewrite_commit(
+            self.git, self.legacy,
+            files={
+                f"{release.PACKAGE}/skills/delegation-executor/agents/openai.yaml":
+                    b"changed discovery metadata\n",
+            },
+            message="Changed discovery metadata",
+        )
+        source = {
+            "acceptance_protocol": 1,
+            "compatibility": "reuse",
+            "compatibility_reference": changed,
+            "compatibility_reference_evidence": "issuecomment-9999",
+            "compatibility_baseline": changed,
+            "compatibility_baseline_evidence": "issuecomment-9999",
+            "affected_hosts": [],
+            "inventory": release.LEGACY_INVENTORY,
+        }
+        controller = release.ReleaseController(
+            self.root, "danielbyon/development-process",
+        )
+        controller.github = self.hub
+        with patch.object(release, "BASELINE", self.legacy):
+            with self.assertRaisesRegex(release.ReleaseError, "Host integration"):
+                controller._compatibility(source, changed)
+
+    def test_reuse_requires_prior_substantive_owner_integrated_reference(self):
+        first_parent = self.git.run(
+            "rev-list", "--first-parent", self.main,
+        ).splitlines()
+        self.assertNotIn(self.baseline, first_parent)
+        source = self.source(
+            self.baseline, "issuecomment-9001",
+            self.baseline, "issuecomment-9001",
+        )
+        self.assertEqual(
+            self.controller._compatibility(source, self.proposed),
+            release.COMPATIBILITY_DISPOSITION,
+        )
+
+        branch_only = self.child(self.baseline, "commit only in current PR branch")
+        candidate = self.child(branch_only, "current candidate")
+        self.add_observation(
+            9301, branch_only, self.baseline, "issuecomment-9001",
+            pass_hosts=SUPPORTED_HOSTS,
+        )
+        branch_source = self.source(
+            branch_only, "issuecomment-9301",
+            branch_only, "issuecomment-9301",
+            head=candidate,
+        )
+        with self.assertRaisesRegex(
+                release.ReleaseError, "not a prior integrated PR head"):
+            self.controller._compatibility(branch_source, candidate)
+
+        mechanical_head = self.child(self.main, "mechanical head")
+        self.integrate(3, mechanical_head, user="fixture[bot]")
+        after_mechanical = self.child(mechanical_head, "candidate after mechanical")
+        self.add_observation(
+            9302, mechanical_head, self.baseline, "issuecomment-9001",
+            pass_hosts=SUPPORTED_HOSTS,
+        )
+        mechanical_source = self.source(
+            mechanical_head, "issuecomment-9302",
+            mechanical_head, "issuecomment-9302",
+            head=after_mechanical,
+        )
+        with self.assertRaisesRegex(
+                release.ReleaseError, "not a prior substantive integration"):
+            self.controller._compatibility(mechanical_source, after_mechanical)
+
+        ownerless_head = self.child(self.main, "ownerless head")
+        self.integrate(4, ownerless_head, merged_by={"id": 1})
+        after_ownerless = self.child(ownerless_head, "candidate after ownerless")
+        self.add_observation(
+            9303, ownerless_head, self.baseline, "issuecomment-9001",
+            pass_hosts=SUPPORTED_HOSTS,
+        )
+        ownerless_source = self.source(
+            ownerless_head, "issuecomment-9303",
+            ownerless_head, "issuecomment-9303",
+            head=after_ownerless,
+        )
+        with self.assertRaisesRegex(
+                release.ReleaseError, "lacks authenticated Owner integration"):
+            self.controller._compatibility(ownerless_source, after_ownerless)
+
+        side_head = self.child(self.main, "side branch head")
+        self.integrate(5, side_head, base=self.main, advance=False)
+        side_candidate = self.child(side_head, "candidate on side branch")
+        self.add_observation(
+            9304, side_head, self.baseline, "issuecomment-9001",
+            pass_hosts=SUPPORTED_HOSTS,
+        )
+        side_source = self.source(
+            side_head, "issuecomment-9304",
+            side_head, "issuecomment-9304",
+            head=side_candidate,
+        )
+        with self.assertRaisesRegex(
+                release.ReleaseError, "not a prior integrated PR head"):
+            self.controller._compatibility(side_source, side_candidate)
+
+    def test_inherited_host_evidence_requires_ancestor_baseline(self):
+        sibling = self.child(self.main, "sibling baseline")
+        self.add_observation(
+            9310, sibling, self.baseline, "issuecomment-9001",
+            pass_hosts=SUPPORTED_HOSTS,
+        )
+        self.add_observation(
+            9311, self.proposed, sibling, "issuecomment-9310",
+            pass_hosts={"Codex"}, inherited_hosts={"ChatGPT Workspace"},
+        )
+        sibling_source = self.source(
+            self.proposed, "issuecomment-9311",
+            sibling, "issuecomment-9310",
+            compatibility="focused-pass:issuecomment-9311",
+            affected_hosts=["Codex"],
+        )
+        with self.assertRaisesRegex(release.ReleaseError, "not an ancestor"):
+            self.controller._compatibility(sibling_source, self.proposed)
+
+        self.add_observation(
+            9312, self.proposed, self.baseline, "issuecomment-9001",
+            pass_hosts={"Codex"}, inherited_hosts={"ChatGPT Workspace"},
+        )
+        ancestor_source = self.source(
+            self.proposed, "issuecomment-9312",
+            self.baseline, "issuecomment-9001",
+            compatibility="focused-pass:issuecomment-9312",
+            affected_hosts=["Codex"],
+        )
+        self.assertEqual(
+            self.controller._compatibility(ancestor_source, self.proposed),
+            "focused-pass:issuecomment-9312",
+        )
+
+    def test_compatibility_dependencies_must_precede_consumer(self):
+        late = self.add_observation(
+            9320, self.baseline, self.legacy, "historical:BASELINE",
+            pass_hosts=SUPPORTED_HOSTS,
+        )
+        dependent = self.add_observation(
+            9321, self.proposed, self.baseline, "issuecomment-9320",
+            pass_hosts={"Codex"}, inherited_hosts={"ChatGPT Workspace"},
+        )
+        source = self.source(
+            self.proposed, "issuecomment-9321",
+            self.baseline, "issuecomment-9320",
+            compatibility="focused-pass:issuecomment-9321",
+            affected_hosts=["Codex"],
+        )
+        late["created_at"] = late["updated_at"] = "2026-01-01T02:00:00Z"
+        dependent["created_at"] = dependent["updated_at"] = "2026-01-01T01:00:00Z"
+        with self.assertRaisesRegex(release.ReleaseError, "dependent observation"):
+            self.controller._compatibility(source, self.proposed)
+        late["created_at"] = late["updated_at"] = "2026-01-01T00:30:00Z"
+        self.assertEqual(
+            self.controller._compatibility(source, self.proposed),
+            "focused-pass:issuecomment-9321",
+        )
+        late["created_at"] = late["updated_at"] = "2026-01-01T01:00:00Z"
+        self.assertEqual(
+            self.controller._compatibility(source, self.proposed),
+            "focused-pass:issuecomment-9321",
+        )
+        late_identity = self.add_observation(
+            9322, self.baseline, self.legacy, "historical:BASELINE",
+            pass_hosts=SUPPORTED_HOSTS,
+        )
+        late_identity["created_at"] = late_identity["updated_at"] = "2026-01-01T01:00:00Z"
+        dependent["body"] = dependent["body"].replace(
+            "Baseline evidence: issuecomment-9320",
+            "Baseline evidence: issuecomment-9322",
+        )
+        equal_source = self.source(
+            self.proposed, "issuecomment-9321",
+            self.baseline, "issuecomment-9322",
+            compatibility="focused-pass:issuecomment-9321",
+            affected_hosts=["Codex"],
+        )
+        with self.assertRaisesRegex(release.ReleaseError, "dependent observation"):
+            self.controller._compatibility(equal_source, self.proposed)
+
+    def test_focused_compatibility_uses_substantive_head_not_mechanical_head(self):
+        self.add_observation(
+            9330, self.proposed, self.baseline, "issuecomment-9001",
+            pass_hosts={"Codex"}, inherited_hosts={"ChatGPT Workspace"},
+        )
+        mechanical_head = self.child(self.proposed, "mechanical successor")
+        source = self.source(
+            self.proposed, "issuecomment-9330",
+            self.baseline, "issuecomment-9001",
+            compatibility="focused-pass:issuecomment-9330",
+            affected_hosts=["Codex"],
+            head=mechanical_head,
+            substantive_head=self.proposed,
+        )
+        self.assertEqual(
+            self.controller._compatibility(source, mechanical_head),
+            "focused-pass:issuecomment-9330",
+        )
+        self.add_observation(
+            9331, mechanical_head, self.proposed, "issuecomment-9330",
+            pass_hosts={"Codex"}, inherited_hosts={"ChatGPT Workspace"},
+        )
+        wrong = self.source(
+            mechanical_head, "issuecomment-9331",
+            self.baseline, "issuecomment-9001",
+            compatibility="focused-pass:issuecomment-9331",
+            affected_hosts=["Codex"],
+            head=mechanical_head,
+            substantive_head=self.proposed,
+        )
+        with self.assertRaisesRegex(release.ReleaseError, "final PR head"):
+            self.controller._compatibility(wrong, mechanical_head)
+
+    def protocol_two_source(self) -> tuple[str, dict]:
+        head = self.child(self.main, "current five-Skill source")
+        tree = self.git.tree(head)
+        merged = self.git.commit_tree(
+            tree, [self.main, head], "Owner-approved current integration",
+        )
+        self.git.run("update-ref", "refs/heads/main", merged)
+        self.hub.prs[3] = {
+            "number": 3,
+            "title": "Current implementation",
+            "base": {"ref": "main", "sha": self.main},
+            "head": {"sha": head},
+            "merge_commit_sha": merged,
+            "state": "closed",
+            "merged_at": "2026-01-03T00:00:00Z",
+            "merged_by": self.hub.owner,
+            "user": {"login": "maintainer"},
+            "body": "Current substantive PR",
+        }
+        self.hub.add_ci(3, head)
+        evidence = {
+            "acceptance_protocol": 2,
+            "verdict": "READY",
+            "base": self.main,
+            "head": head,
+            "tree": tree,
+            "independent_review": "accepted",
+            "orchestrator_inspection": "accepted",
+            "required_ci": "passed",
+            "checks": self.hub.checks[3],
+            "mandatory_feedback": "resolved",
+            "compatibility": "reuse",
+            "compatibility_reference": self.baseline,
+            "compatibility_reference_evidence": "issuecomment-9001",
+            "compatibility_baseline": self.baseline,
+            "compatibility_baseline_evidence": "issuecomment-9001",
+            "affected_hosts": [],
+            "inventory": release.CURRENT_INVENTORY,
+            "threat_model_blob": self.git.blob_sha(
+                head, "docs/THREAT_MODEL.md",
+            ),
+            "supersedes": [],
+            "resolves": [],
+        }
+        comment = {
+            "id": 8001,
+            "user": {"id": release.OWNER_ID},
+            "issue_url": f"https://api.github.com/repos/{self.hub.repository}/issues/3",
+            "created_at": "2026-01-02T00:00:00Z",
+            "updated_at": "2026-01-02T00:00:00Z",
+            "body": "Accepted integration: " + json.dumps(evidence),
+        }
+        self.hub.issue_comments[3] = [comment]
+        return merged, comment
+
+    def add_post_merge_revocation(self, merged: str, acceptance: dict) -> dict:
+        comment = {
+            "id": 8002,
+            "user": {"id": release.OWNER_ID},
+            "issue_url": f"https://api.github.com/repos/{self.hub.repository}/issues/3",
+            "created_at": "2026-01-04T00:00:00Z",
+            "updated_at": "2026-01-04T00:00:00Z",
+            "body": "Acceptance revocation: " + json.dumps({
+                "acceptance": release._record_identity(acceptance),
+                "base": self.main,
+                "head": self.git.parents(merged)[1],
+                "tree": self.git.tree(merged),
+            }),
+        }
+        self.hub.issue_comments[3].append(comment)
+        return comment
+
+    def focused_substantive_source(self) -> tuple[str, str, dict, dict]:
+        number = 3
+        head = self.child(self.main, "focused five-Skill source")
+        tree = self.git.tree(head)
+        merged = self.git.commit_tree(
+            tree, [self.main, head], "Owner-approved focused integration",
+        )
+        self.git.run("update-ref", "refs/heads/main", merged)
+        self.hub.prs[number] = {
+            "number": number,
+            "title": "Focused five-Skill implementation",
+            "base": {"ref": "main", "sha": self.main},
+            "head": {"sha": head},
+            "merge_commit_sha": merged,
+            "state": "closed",
+            "merged_at": "2026-01-03T00:00:00Z",
+            "merged_by": self.hub.owner,
+            "user": {"login": "maintainer"},
+            "body": "Focused substantive PR",
+        }
+        self.hub.add_ci(number, head)
+        self.add_observation(
+            9330, head, self.baseline, "issuecomment-9001",
+            pass_hosts={"Codex"}, inherited_hosts={"ChatGPT Workspace"},
+        )
+        evidence = {
+            "acceptance_protocol": 2,
+            "verdict": "READY",
+            "base": self.main,
+            "head": head,
+            "tree": tree,
+            "independent_review": "accepted",
+            "orchestrator_inspection": "accepted",
+            "required_ci": "passed",
+            "checks": self.hub.checks[number],
+            "mandatory_feedback": "resolved",
+            "compatibility": "focused-pass:issuecomment-9330",
+            "compatibility_reference": head,
+            "compatibility_reference_evidence": "issuecomment-9330",
+            "compatibility_baseline": self.baseline,
+            "compatibility_baseline_evidence": "issuecomment-9001",
+            "affected_hosts": ["Codex"],
+            "inventory": release.CURRENT_INVENTORY,
+            "threat_model_blob": self.git.blob_sha(head, "docs/THREAT_MODEL.md"),
+            "supersedes": [],
+            "resolves": [],
+        }
+        comment = {
+            "id": 8401,
+            "user": {"id": release.OWNER_ID},
+            "issue_url": f"https://api.github.com/repos/{self.hub.repository}/issues/3",
+            "created_at": "2026-01-02T00:00:00Z",
+            "updated_at": "2026-01-02T00:00:00Z",
+            "body": "Accepted integration: " + json.dumps(evidence),
+        }
+        self.hub.issue_comments[number] = [comment]
+        return head, merged, evidence, comment
+
+    def canonical_catalog_tag(self) -> str:
+        return release._catalog_tag(release._load_catalog(self.git, "main"))
+
+    def test_full_verifier_carries_substantive_focused_evidence_across_preparation(self):
+        hub = self.hub
+        head, merged, evidence, comment = self.focused_substantive_source()
+        hub.start(44, "draft")
+        with patch.dict(os.environ, {
+            "RELEASE_APP_SLUG": "fixture", "RELEASE_APP_ID": "19",
+        }):
+            direct, direct_checks = release._verify_source_eligibility(
+                self.git, hub, merged, merged, [release.CI_CONTEXT],
+            )
+            self.assertEqual(direct["number"], 3)
+            self.assertEqual(direct["substantive_head"], head)
+            self.assertEqual(direct["substantive_base"], self.main)
+            self.assertEqual(direct_checks, hub.checks[3])
+            self.assertEqual(
+                self.controller._compatibility(direct, merged),
+                "focused-pass:issuecomment-9330",
+            )
+
+        prepared = release.prepare_revisions(
+            self.git, merged, merged, "1.1.0", hub.repository,
+        )
+        prep_number = 5
+        check_run_id = 405
+        hub.add_ci(prep_number, prepared.bridge_sha)
+        hub.native[f"check-runs/{check_run_id}"] = {
+            "id": check_run_id,
+            "name": release.CHECK_NAME,
+            "head_sha": prepared.candidate_sha,
+            "app": {"id": 19},
+            "status": "completed",
+            "conclusion": "success",
+            "details_url": release._run_url(hub.repository, "44"),
+            "external_id": (
+                f"release-preparation:44:v1.1.0:{prepared.bridge_sha}"
+            ),
+        }
+        body = release.release_record_body(
+            prepared, release.Version.parse("1.1.0"), prep_number,
+            check_run_id, prepared.previous_tag,
+            "focused-pass:issuecomment-9330", 3,
+            [hub.checks[3][0]["link"]], hub.checks[3],
+            hub.checks[prep_number], [release.CI_CONTEXT],
+            hub.native["actions/runs/44"], release._record_identity(comment),
+            threat_model_blob=self.git.blob_sha(
+                prepared.candidate_sha, "docs/THREAT_MODEL.md",
+            ),
+            compatibility_reference=head,
+            compatibility_reference_evidence="issuecomment-9330",
+            compatibility_baseline=self.baseline,
+            compatibility_baseline_evidence="issuecomment-9001",
+        )
+        prep_merge = self.git.commit_tree(
+            self.git.tree(prepared.bridge_sha),
+            [prepared.base_sha, prepared.bridge_sha],
+            body + "\n" + release._seal(body),
+        )
+        hub.prs[prep_number] = {
+            "number": prep_number,
+            "title": "chore(release): prepare v1.1.0",
+            "base": {"ref": "main", "sha": prepared.base_sha},
+            "head": {"sha": prepared.bridge_sha},
+            "merge_commit_sha": prep_merge,
+            "state": "closed",
+            "merged_at": "2026-01-04T00:00:00Z",
+            "merged_by": {"id": 41898282},
+            "user": {"login": "fixture[bot]"},
+            "body": body,
+        }
+        with patch.dict(os.environ, {
+            "RELEASE_APP_SLUG": "fixture", "RELEASE_APP_ID": "19",
+        }):
+            source, checks = release._verify_source_eligibility(
+                self.git, hub, prep_merge, prep_merge, [release.CI_CONTEXT],
+            )
+            self.assertEqual(source["number"], prep_number)
+            self.assertEqual(source["head"]["sha"], prepared.bridge_sha)
+            self.assertEqual(source["substantive_head"], head)
+            self.assertEqual(source["substantive_base"], self.main)
+            self.assertEqual(checks, hub.checks[prep_number])
+            self.assertEqual(
+                self.controller._compatibility(source, prep_merge),
+                "focused-pass:issuecomment-9330",
+            )
+
+        self.add_observation(
+            9331, prepared.bridge_sha, self.baseline, "issuecomment-9001",
+            pass_hosts={"Codex"}, inherited_hosts={"ChatGPT Workspace"},
+        )
+        substituted_evidence = dict(evidence)
+        substituted_evidence.update(
+            compatibility="focused-pass:issuecomment-9331",
+            compatibility_reference=prepared.bridge_sha,
+            compatibility_reference_evidence="issuecomment-9331",
+        )
+        hub.issue_comments[3] = [{
+            **comment,
+            "body": "Accepted integration: " + json.dumps(substituted_evidence),
+        }]
+        with patch.dict(os.environ, {
+            "RELEASE_APP_SLUG": "fixture", "RELEASE_APP_ID": "19",
+        }):
+            wrong, _ = release._verify_source_eligibility(
+                self.git, hub, prep_merge, prep_merge, [release.CI_CONTEXT],
+            )
+            with self.assertRaisesRegex(
+                release.ReleaseError,
+                "Focused compatibility must qualify the final PR head",
+            ):
+                self.controller._compatibility(wrong, prep_merge)
+
+    def test_full_verifier_carries_substantive_focused_evidence_across_catalog(self):
+        hub = self.hub
+        head, merged, evidence, comment = self.focused_substantive_source()
+        hub.start(45, "publish")
+        self.git.run("tag", "v1.1.0", head)
+        catalog = release._load_catalog(self.git, merged)
+        updated = release.catalog_with_release(
+            catalog, hub.repository, release.Version.parse("1.1.0"), "v1.1.0",
+        )
+        tree = self.git.write_tree(merged, {
+            release.CATALOG: (json.dumps(updated, indent=2) + "\n").encode(),
+        })
+        pr_head = self.git.commit_tree(tree, [merged], "Catalog promotion v1.1.0")
+        hub.add_ci(6, pr_head)
+        run = hub.native["actions/runs/45"]
+        actor = {
+            "route": "GITHUB_TOKEN controller",
+            "authorization_check": 402,
+            "id": release.OWNER_ID,
+            "triggering_actor_id": release.OWNER_ID,
+            "run_id": "45",
+            "controller_sha": run["head_sha"],
+            "run_attempt": 1,
+        }
+        hub.native["check-runs/402"] = {
+            "id": 402,
+            "head_sha": head,
+            "name": release.PUBLICATION_CHECK,
+            "app": {"id": 19},
+            "status": "completed",
+            "conclusion": "success",
+            "external_id": (
+                release._publication_key({
+                    "release_id": 2, "tag": "v1.1.0", "target": head,
+                }) + "45:" + run["head_sha"]
+            ),
+            "details_url": release._run_url(hub.repository, "45"),
+        }
+        data = {
+            "base": merged,
+            "head": pr_head,
+            "tree": tree,
+            "checks": hub.checks[6],
+            "release_id": 2,
+            "tag": "v1.1.0",
+            "preparation_pr": 5,
+            "preparation_check": 405,
+            "target": head,
+            "publication": actor,
+        }
+        body = (
+            "Catalog promotion\n\n" + release.PROMOTION_MARKER
+            + json.dumps(data, sort_keys=True)
+        )
+        merge = self.git.commit_tree(
+            tree, [merged, pr_head], body + "\n" + release._seal(body),
+        )
+        hub.prs[6] = {
+            "number": 6,
+            "title": "chore(catalog): promote v1.1.0",
+            "base": {"ref": "main", "sha": merged},
+            "head": {"sha": pr_head},
+            "merge_commit_sha": merge,
+            "state": "closed",
+            "merged_at": "2026-01-05T00:00:00Z",
+            "merged_by": {"id": 41898282},
+            "user": {"login": "fixture[bot]"},
+            "body": body,
+        }
+        hub.releases[2] = {
+            "id": 2,
+            "tag_name": "v1.1.0",
+            "draft": False,
+            "immutable": True,
+            "prerelease": False,
+        }
+        with patch.dict(os.environ, {
+            "RELEASE_APP_SLUG": "fixture", "RELEASE_APP_ID": "19",
+        }):
+            source, _ = release._verify_source_eligibility(
+                self.git, hub, merge, merge, [release.CI_CONTEXT],
+            )
+            self.assertEqual(source["number"], 6)
+            self.assertEqual(source["head"]["sha"], pr_head)
+            self.assertEqual(source["substantive_head"], head)
+            self.assertEqual(source["substantive_base"], self.main)
+            self.assertEqual(
+                self.controller._compatibility(source, merge),
+                "focused-pass:issuecomment-9330",
+            )
+
+    def prepared_focused_draft(self) -> tuple[str, dict, dict]:
+        merged, acceptance = self.protocol_two_source()
+        self.hub.start(44, "draft")
+        draft = self.controller.prepare("1.1.0", merged, "draft")
+        self.assertTrue(draft["draft"])
+        return merged, acceptance, release.parse_release_record(draft["body"])
+
+    def test_late_compatibility_hold_after_new_authorization_blocks_publication(self):
+        hub = self.hub
+        merged, _, record = self.prepared_focused_draft()
+        hub.start(45, "publish")
+        original = release._publication_evidence
+
+        def inject_hold(*args, **kwargs):
+            result = original(*args, **kwargs)
+            if kwargs.get("created"):
+                os.environ["RELEASE_COMPATIBILITY_HOLD"] = "late Codex failure"
+            return result
+
+        with patch.object(
+            release, "_publication_evidence", side_effect=inject_hold,
+        ), patch.object(hub, "publish", wraps=hub.publish) as publish:
+            with self.assertRaisesRegex(
+                release.ReleaseError, "Outstanding host compatibility evidence",
+            ):
+                self.controller.prepare("1.1.0", merged, "publish")
+        publish.assert_not_called()
+        self.assertTrue(hub.releases[2]["draft"])
+        data = {
+            "release_id": 2, "tag": "v1.1.0",
+            "target": record["candidate_sha"],
+        }
+        checks = release._publication_checks(hub, data)
+        self.assertEqual(len(checks), 1)
+        authorization = checks[0]["id"]
+        hub.start(46, "publish")
+        os.environ["RELEASE_COMPATIBILITY_HOLD"] = ""
+        with patch.object(hub, "publish", wraps=hub.publish) as retried:
+            published = self.controller.prepare("1.1.0", merged, "publish")
+        retried.assert_called_once()
+        self.assertEqual(
+            published["publication_actor"]["authorization_check"], authorization,
+        )
+        self.assertFalse(hub.releases[2]["draft"])
+        self.assertEqual(len(release._publication_checks(hub, data)), 1)
+
+    def test_late_compatibility_hold_after_existing_authorization_blocks_publication(self):
+        hub = self.hub
+        merged, _, record = self.prepared_focused_draft()
+        hub.start(45, "publish")
+        with patch.object(
+            hub, "publish", side_effect=release.ReleaseError("lost before PATCH"),
+        ):
+            with self.assertRaisesRegex(release.ReleaseError, "lost before PATCH"):
+                self.controller.prepare("1.1.0", merged, "publish")
+        self.assertTrue(hub.releases[2]["draft"])
+        data = {
+            "release_id": 2, "tag": "v1.1.0",
+            "target": record["candidate_sha"],
+        }
+        checks = release._publication_checks(hub, data)
+        self.assertEqual(len(checks), 1)
+        authorization = checks[0]["id"]
+        hub.start(46, "publish")
+        original = self.controller._before_release
+        calls = []
+
+        def hold_after_first_check(*args, **kwargs):
+            result = original(*args, **kwargs)
+            if not calls:
+                calls.append(True)
+                os.environ["RELEASE_COMPATIBILITY_HOLD"] = "late existing hold"
+            return result
+
+        with patch.object(
+            self.controller, "_before_release", side_effect=hold_after_first_check,
+        ), patch.object(hub, "publish", wraps=hub.publish) as publish:
+            with self.assertRaisesRegex(
+                release.ReleaseError, "Outstanding host compatibility evidence",
+            ):
+                self.controller.prepare("1.1.0", merged, "publish")
+        publish.assert_not_called()
+        self.assertTrue(hub.releases[2]["draft"])
+        self.assertEqual(
+            [item["id"] for item in release._publication_checks(hub, data)],
+            [authorization],
+        )
+        hub.start(47, "publish")
+        os.environ["RELEASE_COMPATIBILITY_HOLD"] = ""
+        with patch.object(hub, "publish", wraps=hub.publish) as retried:
+            published = self.controller.prepare("1.1.0", merged, "publish")
+        retried.assert_called_once()
+        self.assertEqual(
+            published["publication_actor"]["authorization_check"], authorization,
+        )
+
+    def test_late_post_merge_revocation_blocks_before_publication_patch(self):
+        hub = self.hub
+        merged, acceptance, record = self.prepared_focused_draft()
+        hub.start(45, "publish")
+        original = self.controller._before_release
+        revoked = []
+
+        def revoke_after_first_check(*args, **kwargs):
+            result = original(*args, **kwargs)
+            if not revoked:
+                revoked.append(
+                    self.add_post_merge_revocation(merged, acceptance)
+                )
+            return result
+
+        with patch.object(
+            self.controller, "_before_release", side_effect=revoke_after_first_check,
+        ), patch.object(hub, "publish", wraps=hub.publish) as publish:
+            with self.assertRaisesRegex(release.ReleaseError, "Post-merge revocation"):
+                self.controller.prepare("1.1.0", merged, "publish")
+        publish.assert_not_called()
+        self.assertEqual(len(revoked), 1)
+        self.assertTrue(hub.releases[2]["draft"])
+        data = {
+            "release_id": 2, "tag": "v1.1.0",
+            "target": record["candidate_sha"],
+        }
+        self.assertEqual(len(release._publication_checks(hub, data)), 1)
+
+    def test_post_merge_revocation_after_publication_blocks_catalog_promotion(self):
+        merged, acceptance = self.protocol_two_source()
+        self.hub.start(44, "publish")
+        publish = self.hub.publish
+        revoked = []
+
+        def publish_then_revoke(release_id):
+            published = publish(release_id)
+            if not revoked:
+                revoked.append(self.add_post_merge_revocation(merged, acceptance))
+            return published
+
+        with patch.object(self.hub, "publish", side_effect=publish_then_revoke):
+            with self.assertRaisesRegex(release.ReleaseError, "Post-merge revocation"):
+                self.controller.prepare("1.1.0", merged, "publish")
+        self.assertFalse(self.hub.releases[2]["draft"])
+        self.assertEqual(len(revoked), 1)
+        self.assertEqual([pr for pr in self.hub.prs.values()
+                          if pr.get("title") == "chore(catalog): promote v1.1.0"], [])
+        self.assertEqual(self.canonical_catalog_tag(), "v1.0.0")
+
+    def test_post_merge_revocation_blocks_existing_open_catalog_pr_merge(self):
+        merged, acceptance = self.protocol_two_source()
+        self.hub.start(44, "publish")
+        wait = self.hub.wait_for_required_checks
+        revoked = []
+
+        def wait_then_revoke(number, required):
+            result = wait(number, required)
+            pr = self.hub.prs[number]
+            if (not revoked
+                    and pr.get("title") == "chore(catalog): promote v1.1.0"):
+                revoked.append(self.add_post_merge_revocation(merged, acceptance))
+            return result
+
+        with patch.object(self.hub, "wait_for_required_checks",
+                          side_effect=wait_then_revoke):
+            with self.assertRaisesRegex(release.ReleaseError, "Post-merge revocation"):
+                self.controller.prepare("1.1.0", merged, "publish")
+        self.assertFalse(self.hub.releases[2]["draft"])
+        self.assertEqual(len(revoked), 1)
+        catalog_prs = [pr for pr in self.hub.prs.values()
+                       if pr.get("title") == "chore(catalog): promote v1.1.0"]
+        self.assertEqual(len(catalog_prs), 1)
+        self.assertEqual(catalog_prs[0]["state"], "open")
+        self.assertFalse(catalog_prs[0].get("merged_at"))
+        self.assertEqual(self.canonical_catalog_tag(), "v1.0.0")
 
 
 class AcceptanceLifecycleTests(unittest.TestCase):
@@ -1283,6 +2136,181 @@ class AcceptanceLifecycleTests(unittest.TestCase):
         )
         self.assertEqual(after, before)
 
+    def test_duplicate_lifecycle_fields_are_rejected(self):
+        acceptance = self.comment(
+            1100, "acceptance", self.acceptance(), "2026-01-01T00:00:00Z",
+        )
+        self.assertEqual(
+            self.verify_v2([acceptance])["acceptance"],
+            release._record_identity(acceptance),
+        )
+        top_level = self.comment(
+            1101, "acceptance", self.acceptance(), "2026-01-01T00:00:00Z",
+        )
+        top_level["body"] = top_level["body"].replace(
+            '"verdict":"READY"', '"verdict":"BLOCKED","verdict":"READY"', 1,
+        )
+        with self.assertRaisesRegex(release.ReleaseError, "duplicate JSON fields"):
+            self.verify_v2([top_level])
+        feedback = self.comment(
+            1102, "acceptance", self.acceptance(), "2026-01-01T00:00:00Z",
+        )
+        feedback["body"] = feedback["body"].replace(
+            '"mandatory_feedback":"resolved"',
+            '"mandatory_feedback":"open","mandatory_feedback":"resolved"', 1,
+        )
+        with self.assertRaisesRegex(release.ReleaseError, "duplicate JSON fields"):
+            self.verify_v2([feedback])
+        nested = self.comment(
+            1103, "acceptance", self.acceptance(), "2026-01-01T00:00:00Z",
+        )
+        nested["body"] = nested["body"].replace(
+            '"checks":[{"name":"' + release.CI_CONTEXT + '"}]',
+            '"checks":[{"name":"other","name":"' + release.CI_CONTEXT + '"}]', 1,
+        )
+        with self.assertRaisesRegex(release.ReleaseError, "duplicate JSON fields"):
+            self.verify_v2([nested])
+
+    def test_unlinked_reissuance_cannot_bypass_supersession_chain(self):
+        first = self.comment(
+            1110, "acceptance", self.acceptance(), "2026-01-01T00:00:00Z",
+        )
+        first_id = release._record_identity(first)
+        revocation = self.comment(
+            1111, "revocation",
+            {"base": self.base, "head": self.head, "tree": self.tree,
+             "acceptance": first_id},
+            "2026-01-01T00:30:00Z",
+        )
+        revocation_id = release._record_identity(revocation)
+        unlinked = self.comment(
+            1112, "acceptance",
+            self.acceptance(resolves=[revocation_id]),
+            "2026-01-01T01:00:00Z",
+        )
+        with self.assertRaisesRegex(release.ReleaseError, "ambiguous final acceptance"):
+            self.verify_v2([first, revocation, unlinked])
+        linked = self.comment(
+            1113, "acceptance",
+            self.acceptance(supersedes=[first_id], resolves=[revocation_id]),
+            "2026-01-01T01:00:00Z",
+        )
+        third = self.comment(
+            1114, "acceptance",
+            self.acceptance(
+                supersedes=[release._record_identity(linked)],
+                resolves=[revocation_id],
+            ),
+            "2026-01-01T02:00:00Z",
+        )
+        self.assertEqual(
+            self.verify_v2([first, revocation, linked, third])["acceptance"],
+            release._record_identity(third),
+        )
+        unrelated = self.comment(
+            1115, "acceptance", self.acceptance(), "2026-01-01T02:00:00Z",
+        )
+        with self.assertRaisesRegex(release.ReleaseError, "ambiguous final acceptance"):
+            self.verify_v2([first, revocation, unrelated])
+
+    def test_lifecycle_timestamps_require_exact_parseable_values(self):
+        for index, value in enumerate((
+            "", "2026-01-01", "2026-02-30T00:00:00Z", "not-a-timestamp",
+        )):
+            record = self.comment(
+                1120 + index, "acceptance", self.acceptance(), value,
+            )
+            with self.subTest(value=value), self.assertRaisesRegex(
+                release.ReleaseError, "timestamp is invalid",
+            ):
+                self.verify_v2([record])
+
+    def test_equal_timestamp_comments_order_by_comment_identity(self):
+        acceptance = self.comment(
+            1130, "acceptance", self.acceptance(), "2026-01-01T00:00:00Z",
+        )
+        acceptance_id = release._record_identity(acceptance)
+        revocation = self.comment(
+            1131, "revocation",
+            {"base": self.base, "head": self.head, "tree": self.tree,
+             "acceptance": acceptance_id},
+            "2026-01-01T00:00:00Z",
+        )
+        revocation_id = release._record_identity(revocation)
+        final = self.comment(
+            1132, "acceptance",
+            self.acceptance(supersedes=[acceptance_id], resolves=[revocation_id]),
+            "2026-01-01T00:00:00Z",
+        )
+        self.assertEqual(
+            self.verify_v2([acceptance, revocation, final])["acceptance"],
+            release._record_identity(final),
+        )
+        earlier = self.comment(
+            1129, "revocation",
+            {"base": self.base, "head": self.head, "tree": self.tree,
+             "acceptance": acceptance_id},
+            "2026-01-01T00:00:00Z",
+        )
+        with self.assertRaisesRegex(release.ReleaseError, "later lifecycle"):
+            self.verify_v2([acceptance, earlier])
+
+    def test_protocol_two_identity_binds_exact_body(self):
+        comment = self.comment(
+            1140, "acceptance", self.acceptance(), self.merged_at,
+        )
+        original = release._record_identity(comment)
+        comment["body"] += "\n"
+        appended = release._record_identity(comment)
+        self.assertNotEqual(original, appended)
+        self.bind_merge_evidence([f"Acceptance evidence: {original}"])
+        with self.assertRaisesRegex(release.ReleaseError, "Ambiguous"):
+            self.verify_v2([comment])
+        self.bind_merge_evidence([f"Acceptance evidence: {appended}"])
+        self.assertEqual(
+            self.verify_v2([comment])["acceptance"], appended,
+        )
+
+    def test_obsolete_protocol_one_records_do_not_require_protocol_two_fields(self):
+        other = {"base": "4" * 40, "head": "5" * 40, "tree": "6" * 40}
+        legacy_evidence = {
+            "verdict": "READY", **other,
+            "independent_review": "accepted",
+            "orchestrator_inspection": "accepted",
+            "required_ci": "passed",
+            "checks": [{"name": release.CI_CONTEXT}],
+            "compatibility": "reuse",
+        }
+        obsolete = self.comment(
+            1150, "acceptance", legacy_evidence, "2026-01-01T00:00:00Z",
+        )
+        edited_obsolete = self.comment(
+            1151, "acceptance", legacy_evidence,
+            "2026-01-01T00:00:00Z", "2026-01-01T01:00:00Z",
+        )
+        current = self.comment(
+            1152, "acceptance", self.acceptance(), "2026-01-01T01:00:00Z",
+        )
+        self.assertEqual(
+            self.verify_v2([obsolete, edited_obsolete, current])["acceptance"],
+            release._record_identity(current),
+        )
+        obsolete_id = release._record_identity(obsolete)
+        cross = self.comment(
+            1153, "acceptance",
+            self.acceptance(supersedes=[obsolete_id]),
+            "2026-01-01T01:30:00Z",
+        )
+        with self.assertRaisesRegex(release.ReleaseError, "another integration"):
+            self.verify_v2([obsolete, cross])
+        current_id = release._record_identity(current)
+        reverse = self.comment(
+            1154, "revocation", {**other, "acceptance": current_id},
+            "2026-01-01T01:40:00Z",
+        )
+        with self.assertRaisesRegex(release.ReleaseError, "another integration"):
+            self.verify_v2([current, reverse])
+
     def test_protocol_one_equal_timestamp_semantics_are_preserved(self):
         process = self.git.show(self.base, "docs/PROCESS.md").decode("utf-8")
         legacy_process = process.replace(
@@ -1316,15 +2344,28 @@ class AcceptanceLifecycleTests(unittest.TestCase):
             "required_ci": "passed",
             "checks": [{"name": release.CI_CONTEXT}],
             "compatibility": "reuse",
+            "compatibility_reference": legacy_head,
+            "compatibility_reference_evidence": "issuecomment-1",
+            "compatibility_baseline": legacy_head,
+            "compatibility_baseline_evidence": "issuecomment-1",
+            "affected_hosts": ["Codex"],
         }
         pr = {**self.pr, "merge_commit_sha": legacy_merged}
         comment = self.comment(1070, "acceptance", evidence, self.merged_at)
         api = CommentsAPI("owner/repo", [comment])
-        selected = release._accepted_review(
-            self.git, api, pr, legacy_base, legacy_head, legacy_tree,
-        )
+        with patch.dict(os.environ, {"QUALIFIED_FIXTURE_SHA": legacy_base}):
+            selected = release._accepted_review(
+                self.git, api, pr, legacy_base, legacy_head, legacy_tree,
+            )
         self.assertEqual(selected["acceptance_protocol"], 1)
         self.assertEqual(selected["acceptance_created_at"], self.merged_at)
+        self.assertEqual(selected["compatibility_reference"], legacy_base)
+        self.assertEqual(selected["compatibility_baseline"], legacy_base)
+        self.assertEqual(
+            selected["compatibility_reference_evidence"], "historical:BASELINE",
+        )
+        self.assertFalse(selected["historical_acceptance"])
+        self.assertEqual(selected["affected_hosts"], ["Codex"])
 
     def test_lifecycle_blockers_are_scoped_to_the_current_integration(self):
         other = {"base": "4" * 40, "head": "5" * 40, "tree": "6" * 40}
@@ -1826,6 +2867,205 @@ class ReleaseRecordTransitionTests(unittest.TestCase):
             self.assertEqual(fixture.git.tree(refreshed.bridge_sha), fixture.git.tree(new_base))
 
 
+    def test_native_release_transition_lineage_cases_match_production(self):
+        fixture = json.loads(
+            (ROOT / "tests/fixtures/native_release_transition.json").read_text()
+        )
+        records = {case["id"]: case["body"] for case in fixture["valid_records"]}
+        with patch.dict(os.environ, {"RELEASE_APP_ID": fixture["release_app_id"]}):
+            parsed = {
+                case_id: release.parse_versioned_release_record(body)[1]
+                for case_id, body in records.items()
+            }
+        inventory_fields = (
+            "source_inventory", "candidate_inventory",
+            "base_inventory", "bridge_inventory",
+        )
+        for case in fixture["lineage_cases"]:
+            with self.subTest(case=case["id"]):
+                validator = case["validator"]
+                if validator == "parse_versioned_release_record":
+                    record = dict(parsed[case["record"]])
+                    for field in inventory_fields:
+                        record[field] = case[field]
+                    body = serialize_record("v2", record)
+                    with patch.dict(
+                        os.environ,
+                        {"RELEASE_APP_ID": fixture["release_app_id"]},
+                    ):
+                        if case["expected"] == "accept":
+                            version, observed = release.parse_versioned_release_record(body)
+                            self.assertEqual(version, "v2")
+                            for field in inventory_fields:
+                                self.assertEqual(observed[field], case[field])
+                        else:
+                            with self.assertRaisesRegex(
+                                release.ReleaseError, re.escape(case["error"]),
+                            ):
+                                release.parse_versioned_release_record(body)
+                    continue
+                if validator == "prepare_revisions":
+                    with tempfile.TemporaryDirectory() as directory:
+                        repo = GitFixture(directory)
+                        process = repo.git.show(repo.main, "docs/PROCESS.md").decode()
+                        legacy_process = process.replace(
+                            "Skill inventory contract: five-v2",
+                            "Skill inventory contract: three-v1",
+                        )
+                        remove = release.package_paths(
+                            release.CURRENT_INVENTORY
+                        ) - release.package_paths(release.LEGACY_INVENTORY)
+                        source = rewrite_commit(
+                            repo.git, repo.main, remove=remove,
+                            files={"docs/PROCESS.md": legacy_process},
+                            message="Older eligible three-Skill source",
+                        )
+                        files = {
+                            path: repo.git.show(repo.main, path)
+                            for path in release.package_paths(release.CURRENT_INVENTORY)
+                        }
+                        files["docs/PROCESS.md"] = repo.git.show(
+                            repo.main, "docs/PROCESS.md",
+                        )
+                        base = rewrite_commit(
+                            repo.git, source, files=files,
+                            message="Newer five-Skill protected base",
+                        )
+                        prepared = release.prepare_revisions(
+                            repo.git, source, base, "1.1.0", REPOSITORY,
+                        )
+                        self.assertEqual(
+                            (prepared.source_inventory, prepared.base_inventory),
+                            (release.LEGACY_INVENTORY, release.CURRENT_INVENTORY),
+                        )
+                        release.validate_inventory(
+                            repo.git, prepared.candidate_sha, release.LEGACY_INVENTORY,
+                        )
+                        release.validate_inventory(
+                            repo.git, prepared.bridge_sha, release.CURRENT_INVENTORY,
+                        )
+                    continue
+                with tempfile.TemporaryDirectory() as directory:
+                    repo = GitFixture(directory)
+                    if validator in {"validate_inventory", "validate_package_metadata"}:
+                        if "mutation" in case:
+                            mutation = case["mutation"]
+                            current = (repo.root / mutation["path"]).read_text()
+                            self.assertIn(mutation["old"], current)
+                            revision = rewrite_commit(
+                                repo.git, repo.main,
+                                files={
+                                    mutation["path"]: current.replace(
+                                        mutation["old"], mutation["new"],
+                                    ),
+                                },
+                                message="Mutated package metadata",
+                            )
+                            files = {
+                                path: repo.git.show(revision, path)
+                                for path in release.metadata_paths(case["source_inventory"])
+                            }
+                            with self.assertRaisesRegex(
+                                release.ReleaseError, re.escape(case["error"]),
+                            ):
+                                release.validate_package_metadata(
+                                    files, release.Version.parse("1.0.0"),
+                                    REPOSITORY, case["source_inventory"],
+                                )
+                        else:
+                            revision = rewrite_commit(
+                                repo.git, repo.main,
+                                remove=set(case.get("observed_paths_removed", [])),
+                                files={
+                                    path: b"unexpected package content\n"
+                                    for path in case.get("observed_paths_added", [])
+                                },
+                                message="Mutated package contents",
+                            )
+                            with self.assertRaisesRegex(
+                                release.ReleaseError, re.escape(case["error"]),
+                            ):
+                                release.validate_inventory(
+                                    repo.git, revision, case["source_inventory"],
+                                )
+                    elif validator == "validate_catalog_promotion":
+                        catalog = release._load_catalog(repo.git, repo.main)
+                        current = release.catalog_with_release(
+                            catalog, REPOSITORY,
+                            release.Version.parse("1.0.0"), "v1.0.0",
+                        )
+                        base = rewrite_commit(
+                            repo.git, repo.main,
+                            files={
+                                release.CATALOG:
+                                    json.dumps(current, indent=2) + "\n",
+                            },
+                            message="Catalog selects v1.0.0",
+                        )
+                        orphan = repo.git.commit_tree(
+                            repo.git.tree(repo.initial), [],
+                            "Disconnected v1.1.0 candidate",
+                        )
+                        repo.git.run("tag", "v1.1.0", orphan)
+                        base_with_orphan = repo.git.commit_tree(
+                            repo.git.tree(base), [base, orphan],
+                            "PR base includes disconnected release",
+                        )
+                        expected = release.catalog_with_release(
+                            current, REPOSITORY,
+                            release.Version.parse("1.1.0"), "v1.1.0",
+                        )
+                        integration = rewrite_commit(
+                            repo.git, base_with_orphan,
+                            files={
+                                release.CATALOG:
+                                    json.dumps(expected, indent=2) + "\n",
+                            },
+                            message="Backward catalog promotion",
+                        )
+                        with self.assertRaisesRegex(
+                            release.ReleaseError, re.escape(case["error"]),
+                        ):
+                            release.validate_catalog_promotion(
+                                repo.git, base_with_orphan, integration,
+                                lambda *_: None, REPOSITORY,
+                            )
+                    else:
+                        self.fail(f"Unknown lineage validator: {validator}")
+
+    def test_native_release_transition_candidate_validation_cases_match_production(self):
+        fixture = json.loads(
+            (ROOT / "tests/fixtures/native_release_transition.json").read_text()
+        )
+        for case in fixture["classification_cases"]:
+            if not case.get("candidate_validation_required"):
+                continue
+            with self.subTest(case=case["id"]):
+                with patch.dict(os.environ, {"RELEASE_APP_ID": fixture["release_app_id"]}):
+                    _, record = release.parse_versioned_release_record(case["body"])
+                head = record["bridge_sha"]
+                checks = check_rows(71, 72)
+                for candidate_step in (False, True):
+                    api = APIGitHub(ci_evidence_responses(
+                        "owner/repo", head, run=71, job=72,
+                        candidate=True, candidate_step=candidate_step,
+                    ))
+                    if candidate_step:
+                        release._ci_evidence(
+                            api, checks, [release.CI_CONTEXT], head,
+                            retained=False, candidate=True,
+                        )
+                    else:
+                        with self.assertRaisesRegex(
+                            release.ReleaseError,
+                            "Required integration or candidate validation step did not pass",
+                        ):
+                            release._ci_evidence(
+                                api, checks, [release.CI_CONTEXT], head,
+                                retained=False, candidate=True,
+                            )
+
+
 class LifecycleFixtureTests(unittest.TestCase):
     def setUp(self):
         self.fixture = json.loads(
@@ -1922,6 +3162,13 @@ class HistoricalTransportTests(unittest.TestCase):
         expected = release.HISTORICAL_ACCEPTANCE_IDENTITY[ISSUE_82_MERGE]
         self.assertEqual(accepted["acceptance"], expected)
         self.assertEqual(accepted["acceptance_protocol"], 1)
+        self.assertTrue(accepted["historical_acceptance"])
+        self.assertEqual(accepted["compatibility_reference"], ISSUE_82_MERGE)
+        self.assertEqual(accepted["compatibility_baseline"], ISSUE_82_MERGE)
+        evidence_id = accepted["compatibility_reference_evidence"]
+        self.assertEqual(accepted["compatibility_baseline_evidence"], evidence_id)
+        record = release.historical_compatibility_record(evidence_id, ISSUE_82_MERGE)
+        self.assertEqual(record["revision"], ISSUE_82_MERGE)
 
         with patch.dict(os.environ, {"RELEASE_APP_ID": "6204972"}):
             version, record = release.parse_versioned_release_record(
@@ -1936,6 +3183,27 @@ class HistoricalTransportTests(unittest.TestCase):
         import hashlib
         digest = hashlib.sha256(comment["body"].encode()).hexdigest()
         self.assertEqual(expected, f"issuecomment-7849028684:{digest}")
+
+    def test_historical_compatibility_references_bind_observation_chain(self):
+        observation_revision = "7d4c601f1bd11092c845d7f0380b9686ac6ef7f6"
+        observation_comments = (7593354098, 7595705422, 7595730515)
+        for merged, (expected, issue, comment, digest, job) in release.HISTORICAL_ACCEPTANCE.items():
+            reference = (release.HOST_QUALIFICATION if expected in (64, 66, 68)
+                         else merged)
+            evidence_id = release.HISTORICAL_REFERENCE_EVIDENCE[reference]
+            record = release.historical_compatibility_record(evidence_id, reference)
+            self.assertEqual(record["revision"], reference)
+            self.assertEqual(record["inventory"], release.LEGACY_INVENTORY)
+            self.assertEqual(record["hosts"], SUPPORTED_HOSTS)
+            self.assertEqual(record["observation_revision"], observation_revision)
+            self.assertEqual(record["observation_comments"], observation_comments)
+            self.assertTrue(record["approved_reuse"])
+        for pair in (
+            ("historical:BASELINE", release.HOST_QUALIFICATION),
+            ("historical:BASELINE", ISSUE_82_MERGE),
+        ):
+            with self.assertRaisesRegex(release.ReleaseError, "does not bind the reference"):
+                release.historical_compatibility_record(*pair)
 
     def test_issue_83_preparation_and_v1_1_2_release_remain_verifiable(self):
         environment = {

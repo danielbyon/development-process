@@ -79,6 +79,34 @@ def git(root: Path, *args: str) -> str:
     ).stdout.strip()
 
 
+def rewrite_commit(git_repo, base: str, *, remove: set[str] | None = None,
+                   files: dict[str, bytes | str] | None = None,
+                   message: str) -> str:
+    """Create a commit with selected removals and replacements."""
+    remove = remove or set()
+    files = files or {}
+    with tempfile.TemporaryDirectory(prefix="native-release-index-") as directory:
+        env = {"GIT_INDEX_FILE": str(Path(directory) / "index")}
+        git_repo.run("read-tree", base, env=env)
+        if remove:
+            git_repo.run(
+                "update-index", "--force-remove", "--", *sorted(remove), env=env,
+            )
+        for path, content in sorted(files.items()):
+            if isinstance(content, str):
+                content = content.encode("utf-8")
+            blob = git_repo.runner.run(
+                ["git", "hash-object", "-w", "--stdin"],
+                cwd=git_repo.root, input_data=content.decode("utf-8"),
+            ).stdout.strip()
+            git_repo.run(
+                "update-index", "--add", "--cacheinfo",
+                f"100644,{blob},{path}", env=env,
+            )
+        tree = git_repo.run("write-tree", env=env)
+    return git_repo.commit_tree(tree, [base], message)
+
+
 class GitFixture:
     """Build a small first-parent history with a native package and catalogs."""
 
@@ -1754,6 +1782,38 @@ class RecoveryAndPromotionTests(unittest.TestCase):
             self.assertEqual(recovered[0]["id"], 72)
             controller.github.merge_pull_request.assert_called_once_with(50, prepared.bridge_sha, body)
 
+    def test_promotion_runs_production_preparation_verification_before_catalog_mutation(self):
+        with tempfile.TemporaryDirectory() as directory, unittest.mock.patch.dict(
+            os.environ, {"RELEASE_APP_SLUG": "release-app"},
+        ):
+            fixture = GitFixture(directory)
+            controller = release.ReleaseController(
+                fixture.root, "danielbyon/development-process",
+            )
+            prepared, _, record = self._record_body()
+            controller.github.api = Mock(
+                side_effect=release.ReleaseError("missing live App evidence"),
+            )
+            controller.github.list_pull_requests = Mock()
+            controller.github.ensure_label = Mock()
+            with self.assertRaisesRegex(
+                release.ReleaseError, "missing live App evidence",
+            ):
+                controller.promote({
+                    "id": 81, "tag_name": "v1.1.0",
+                    "resolved_target_sha": prepared.candidate_sha,
+                    "author": {"login": "github-actions[bot]"},
+                    "preparation_record": record,
+                    "attestation_result": "verified",
+                }, record["source_sha"], [])
+            controller.github.api.assert_called_once_with(
+                "/repos/danielbyon/development-process/actions/runs/44",
+                token="github",
+                check=False,
+            )
+            controller.github.list_pull_requests.assert_not_called()
+            controller.github.ensure_label.assert_not_called()
+
     def test_promotion_blocks_source_older_than_the_current_catalog(self):
         with tempfile.TemporaryDirectory() as directory:
             fixture = GitFixture(directory)
@@ -1776,6 +1836,7 @@ class RecoveryAndPromotionTests(unittest.TestCase):
             controller.github.ensure_label = Mock()
             controller.github.resolve_tag = Mock(return_value=current)
             controller.github.list_pull_requests = Mock(return_value=[])
+            controller._verify_preparation_record = Mock(return_value=True)
             original_run = controller.git.run
             controller.git.run = lambda *args, **kwargs: "" if args[:1] == ("fetch",) else original_run(*args, **kwargs)
             prepared, _, record = self._record_body()
@@ -1828,6 +1889,7 @@ class RecoveryAndPromotionTests(unittest.TestCase):
             controller.github.list_releases = Mock(return_value=[])
             controller.github.list_pull_requests = Mock(return_value=[pr])
             controller.github.close_pull_request = Mock()
+            controller._verify_preparation_record = Mock(return_value=True)
             original_run = controller.git.run
             controller.git.run = lambda *args, **kwargs: "" if args[:1] == ("fetch",) else original_run(*args, **kwargs)
 
@@ -1980,6 +2042,8 @@ class ControlledGitHub(release.GitHub):
         self.actions = {"id": 41898282, "login": "github-actions[bot]"}
         self.immutable = True
         self.read_only = False
+        self.authenticated_preparation = True
+        self.issue_comments = {}
         self.rules = AuthorizationAndProtectionTests()
         self.rules.setUp()
         git(root, "init", "-q", "-b", "main")
@@ -2142,11 +2206,16 @@ class ControlledGitHub(release.GitHub):
             return []
         if key.endswith("/pulls") and key.startswith("commits/"):
             return [pr for pr in self.prs.values() if pr.get("merge_commit_sha") == key.split("/")[1]]
-        if key == "issues/1/comments":
-            return [{"id": 7, "user": self.owner,
-                     "issue_url": f"https://api.github.com/repos/{self.repository}/issues/1",
-                     "created_at": "2026-01-01", "updated_at": "2026-01-01",
-                     "body": "Readiness\nAccepted integration: " + json.dumps(self.acceptance) + "\nREADY"}]
+        if key.startswith("issues/") and key.endswith("/comments"):
+            issue = int(key.split("/")[1])
+            if issue in self.issue_comments:
+                return [dict(item) for item in self.issue_comments[issue]]
+            if issue == 1:
+                return [{"id": 7, "user": self.owner,
+                         "issue_url": f"https://api.github.com/repos/{self.repository}/issues/1",
+                         "created_at": "2026-01-01", "updated_at": "2026-01-01",
+                         "body": "Readiness\nAccepted integration: " + json.dumps(self.acceptance) + "\nREADY"}]
+            return []
         if key == "pulls":
             if method == "GET":
                 return list(self.prs.values())
@@ -2160,7 +2229,12 @@ class ControlledGitHub(release.GitHub):
             integration = self.git.commit_tree(self.git.tree(head), [base, head], "Synthetic PR CI")
             git(self.root, "checkout", "--detach", "-q", integration)
             if body["head"].startswith("skill-release/prepare-"):
-                release.validate_candidate(self.git, base, head, self.repository)
+                tree_identical = self.git.tree(head) == self.git.tree(base)
+                release.validate_candidate(
+                    self.git, base, head, self.repository,
+                    tree_identical_preparation=tree_identical and self.authenticated_preparation,
+                    head_ref=body["head"],
+                )
             self.catalog_ci(base, integration)
             self.add_ci(n, head)
             return self.prs[n].copy()
@@ -2381,6 +2455,14 @@ class LifecycleTests(unittest.TestCase):
         self.assertEqual(source["acceptance"], "issuecomment-7653180830")
         self.assertEqual(source["checked_tree"], tree)
         self.assertEqual(source["compatibility_reference"], release.HOST_QUALIFICATION)
+        evidence_id = source["compatibility_reference_evidence"]
+        self.assertEqual(evidence_id, release.HISTORICAL_REFERENCE_EVIDENCE[release.HOST_QUALIFICATION])
+        self.assertEqual(
+            release.historical_compatibility_record(evidence_id, release.HOST_QUALIFICATION)["revision"],
+            release.HOST_QUALIFICATION,
+        )
+        self.assertEqual(source["substantive_head"], head)
+        self.assertEqual(source["substantive_base"], base)
         self.assertTrue(checks[0]["link"].endswith("/48982204430/job/150657437587"))
         for change in ({"body": record["body"].replace("48982204430", "48955760098")},
                        {"issue_url": record["issue_url"] + "0"}, {"user": {"id": 1}}):
@@ -2479,6 +2561,36 @@ class LifecycleTests(unittest.TestCase):
         with self.assertRaisesRegex(release.ReleaseError, "different source"):
             self.controller.prepare("1.1.0", None, "draft")
         self.assertEqual(len(hub.prs), 2)
+
+    def test_superseded_writer_mutation_blocks_preparation_resume(self):
+        hub = self.hub
+        hub.start(44, "draft")
+        with patch.object(
+                hub, "merge_pull_request",
+                side_effect=release.ReleaseError("interruption")):
+            self.assertRaisesRegex(
+                release.ReleaseError, "interruption",
+                self.controller.prepare, "1.1.0", "main", "draft",
+            )
+        preparation_pr = hub.prs[2]
+        self.assertEqual(preparation_pr["state"], "open")
+        original_head = preparation_pr["head"]["sha"]
+        stale_head = hub.git.commit_tree(
+            hub.git.write_tree(original_head, {"stale-writer.txt": b"mutated\n"}),
+            [original_head], "Stale writer mutation",
+        )
+        preparation_pr["head"]["sha"] = stale_head
+        hub.start(45, "draft")
+        with patch.object(hub, "merge_pull_request") as merge_pull_request:
+            with self.assertRaisesRegex(
+                    release.ReleaseError,
+                    "Interrupted preparation PR does not have complete verifiable evidence"):
+                self.controller.prepare("1.1.0", hub.source, "draft")
+            merge_pull_request.assert_not_called()
+        self.assertFalse(preparation_pr.get("merged_at"))
+        self.assertFalse(any(
+            item.get("tag_name") == "v1.1.0" for item in hub.releases.values()
+        ))
 
     def test_publish_after_protected_base_race_and_recover_open_catalog(self):
         hub = self.hub
@@ -3046,15 +3158,232 @@ class LifecycleTests(unittest.TestCase):
         with patch.object(hub, "publish", side_effect=release.ReleaseError("lost before PATCH")):
             with self.assertRaisesRegex(release.ReleaseError, "lost before PATCH"):
                 self.controller.prepare("1.1.0", hub.source, "publish")
-        with self.assertRaisesRegex(release.ReleaseError, "already has a publication authorization"):
-            self.controller.prepare("1.1.0", hub.source, "publish")
+        self.assertEqual(len(release._publication_checks(
+            hub, {"release_id": 2, "tag": "v1.1.0", "target": record["candidate_sha"]})), 1)
         hub.immutable = False
         with self.assertRaisesRegex(release.ReleaseError, "capability"):
             self.controller._publish_and_promote(draft, "v1.1.0", record, [release.CI_CONTEXT],
                                                  hub.native["actions/runs/45"])
         self.assertTrue(hub.releases[2]["draft"])
+        hub.immutable = True
+        # A hold observed after authorization was recorded stops the retry without
+        # creating another check or publishing the draft.
+        hub.start(46, "publish")
+        with patch.dict(os.environ, {"RELEASE_COMPATIBILITY_HOLD": "Codex failure"}):
+            with self.assertRaisesRegex(release.ReleaseError, "compatibility evidence"):
+                self.controller.prepare("1.1.0", hub.source, "publish")
+        self.assertTrue(hub.releases[2]["draft"])
+        self.assertEqual(len(release._publication_checks(
+            hub, {"release_id": 2, "tag": "v1.1.0", "target": record["candidate_sha"]})), 1)
+        # Clearing the hold permits the exact recorded authorization to be reused.
+        with patch.object(hub, "publish", wraps=hub.publish) as retried:
+            published = self.controller.prepare("1.1.0", hub.source, "publish")
+        retried.assert_called_once()
+        self.assertFalse(hub.releases[2]["draft"])
+        self.assertEqual(published["publication_actor"]["authorization_check"], 402)
+        self.assertEqual(len(release._publication_checks(
+            hub, {"release_id": 2, "tag": "v1.1.0", "target": record["candidate_sha"]})), 1)
 
+    def test_interrupted_publication_rejects_ambiguous_or_mismatched_authority(self):
+        hub = self.hub
+        hub.start(44, "draft")
+        draft = self.controller.prepare("1.1.0", None, "draft")
+        record = release.parse_release_record(draft["body"])
+        hub.start(45, "publish")
+        with patch.object(hub, "publish", side_effect=release.ReleaseError("interrupted")):
+            with self.assertRaisesRegex(release.ReleaseError, "interrupted"):
+                self.controller.prepare("1.1.0", hub.source, "publish")
+        hub.start(46, "publish")
+        original_check = dict(hub.native["check-runs/402"])
+        target = record["candidate_sha"]
 
+        hub.native["check-runs/403"] = dict(original_check, id=403)
+        with self.assertRaisesRegex(release.ReleaseError, "ambiguous publication authorization"):
+            self.controller.prepare("1.1.0", hub.source, "publish")
+        del hub.native["check-runs/403"]
+
+        with patch.dict(hub.native["actions/runs/45"], actor={"id": 1}):
+            with self.assertRaisesRegex(release.ReleaseError, "Owner"):
+                self.controller.prepare("1.1.0", hub.source, "publish")
+
+        rogue = "a" * 40
+        with patch.dict(hub.native["actions/runs/45"], head_sha=rogue), patch.dict(
+                hub.native["check-runs/402"],
+                external_id=release._publication_key({"release_id": 2, "tag": "v1.1.0", "target": target}) + "45:" + rogue):
+            with self.assertRaisesRegex(release.ReleaseError, "outside protected history"):
+                self.controller.prepare("1.1.0", hub.source, "publish")
+
+        with patch.dict(hub.native["check-runs/402"], conclusion="failure"):
+            with self.assertRaisesRegex(release.ReleaseError, "Invalid App publication authorization"):
+                self.controller.prepare("1.1.0", hub.source, "publish")
+
+        with patch.dict(hub.releases[2], body="rewritten draft notes"):
+            with self.assertRaises(release.ReleaseError):
+                self.controller.prepare("1.1.0", hub.source, "publish")
+        self.assertTrue(hub.releases[2]["draft"])
+        self.assertEqual(len(release._publication_checks(
+            hub, {"release_id": 2, "tag": "v1.1.0", "target": target})), 1)
+
+    def test_mixed_inventory_preparation_reaches_draft_and_enforces_fresh_version(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            hub = ControlledGitHub(root)
+            controller = release.ReleaseController(root, hub.repository)
+            controller.github = hub
+            initial = hub.prs[1]["base"]["sha"]
+            process = hub.git.show(initial, "docs/PROCESS.md").decode("utf-8")
+            legacy_process = process.replace(
+                "Skill inventory contract: five-v2",
+                "Skill inventory contract: three-v1",
+            )
+            remove = release.package_paths(release.CURRENT_INVENTORY) - release.package_paths(
+                release.LEGACY_INVENTORY
+            )
+            legacy_head = rewrite_commit(
+                hub.git, initial, remove=remove,
+                files={"docs/PROCESS.md": legacy_process},
+                message="Older eligible three-Skill source",
+            )
+            source = hub.git.commit_tree(
+                hub.git.tree(legacy_head), [initial, legacy_head],
+                "Owner-approved legacy source integration",
+            )
+            restored = {
+                path: hub.git.show(initial, path)
+                for path in release.package_paths(release.CURRENT_INVENTORY)
+            }
+            restored["docs/PROCESS.md"] = process
+            base = rewrite_commit(
+                hub.git, source, files=restored,
+                message="Newer five-Skill protected base",
+            )
+            git(root, "update-ref", "refs/heads/main", base)
+            hub.prs[10] = {
+                "number": 10, "title": "Legacy implementation",
+                "base": {"ref": "main", "sha": initial},
+                "head": {"sha": legacy_head}, "merge_commit_sha": source,
+                "state": "closed", "merged_at": "2026-01-02", "merged_by": hub.owner,
+                "user": {"login": "maintainer"}, "body": "Substantive legacy PR",
+            }
+            hub.add_ci(10, legacy_head)
+            acceptance = {
+                "verdict": "READY", "base": initial, "head": legacy_head,
+                "tree": hub.git.tree(source),
+                "independent_review": "accepted", "orchestrator_inspection": "accepted",
+                "required_ci": "passed", "checks": hub.checks[10],
+                "compatibility": "reuse", "affected_hosts": [],
+                "inventory": release.LEGACY_INVENTORY, "threat_model_blob": None,
+            }
+            hub.issue_comments[10] = [{
+                "id": 7001, "user": hub.owner,
+                "issue_url": f"https://api.github.com/repos/{hub.repository}/issues/10",
+                "created_at": "2026-01-01", "updated_at": "2026-01-01",
+                "body": "Readiness\nAccepted integration: " + json.dumps(acceptance) + "\nREADY",
+            }]
+            with patch.dict(os.environ, {"QUALIFIED_FIXTURE_SHA": source}):
+                hub.start(44, "draft")
+                os.environ["QUALIFIED_FIXTURE_SHA"] = source
+                with self.assertRaisesRegex(release.ReleaseError, "must be newer"):
+                    controller.prepare("0.9.0", source, "draft")
+                draft = controller.prepare("1.2.0", source, "draft")
+                record = release.parse_release_record(draft["body"])
+                self.assertEqual(record["source_inventory"], release.LEGACY_INVENTORY)
+                self.assertEqual(record["base_inventory"], release.CURRENT_INVENTORY)
+                self.assertEqual(record["candidate_inventory"], release.LEGACY_INVENTORY)
+                self.assertEqual(record["bridge_inventory"], release.CURRENT_INVENTORY)
+                preparation_pr = next(
+                    pr for pr in hub.prs.values()
+                    if pr.get("title") == "chore(release): prepare v1.2.0"
+                )
+                bridge = preparation_pr["head"]["sha"]
+                self.assertEqual(hub.git.tree(bridge), hub.git.tree(base))
+                self.assertEqual(hub.git.parents(bridge), [record["candidate_sha"], base])
+                # A competing higher version invalidates the preserved-base floor.
+                hub.releases[9] = {"id": 9, "tag_name": "v1.3.0", "draft": False,
+                                   "immutable": True, "prerelease": False}
+                hub.start(45, "publish")
+                os.environ["QUALIFIED_FIXTURE_SHA"] = source
+                with self.assertRaisesRegex(release.ReleaseError, "Stale version"):
+                    controller.prepare("1.2.0", source, "publish")
+                self.assertTrue(hub.releases[2]["draft"])
+                del hub.releases[9]
+                hub.start(46, "publish")
+                os.environ["QUALIFIED_FIXTURE_SHA"] = source
+                published = controller.prepare("1.2.0", source, "publish")
+                self.assertFalse(hub.releases[2]["draft"])
+                self.assertEqual(published["publication_actor"]["route"], "GITHUB_TOKEN controller")
+                self.assertEqual(
+                    release._catalog_tag(release._load_catalog(hub.git, "main")),
+                    "v1.2.0",
+                )
+
+    def test_tree_identical_candidate_validation_requires_provenance_and_exact_ref(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            hub = ControlledGitHub(root)
+            initial = hub.prs[1]["base"]["sha"]
+            process = hub.git.show(initial, "docs/PROCESS.md").decode("utf-8")
+            legacy_process = process.replace(
+                "Skill inventory contract: five-v2",
+                "Skill inventory contract: three-v1",
+            )
+            remove = release.package_paths(release.CURRENT_INVENTORY) - release.package_paths(
+                release.LEGACY_INVENTORY
+            )
+            source = rewrite_commit(
+                hub.git, initial, remove=remove,
+                files={"docs/PROCESS.md": legacy_process},
+                message="Legacy source",
+            )
+            restored = {
+                path: hub.git.show(initial, path)
+                for path in release.package_paths(release.CURRENT_INVENTORY)
+            }
+            restored["docs/PROCESS.md"] = process
+            base = rewrite_commit(
+                hub.git, source, files=restored,
+                message="Protected five-Skill base",
+            )
+            prepared = release.prepare_revisions(
+                hub.git, source, base, "1.2.0", hub.repository,
+                release.LEGACY_INVENTORY, release.CURRENT_INVENTORY,
+            )
+            git(root, "checkout", "--detach", "-q", prepared.bridge_sha)
+            ref = "skill-release/prepare-v1.2.0-44"
+            release.validate_candidate(
+                hub.git, base, prepared.bridge_sha,
+                hub.repository,
+                tree_identical_preparation=True, head_ref=ref,
+            )
+            with self.assertRaisesRegex(release.ReleaseError, "authenticated provenance"):
+                release.validate_candidate(
+                    hub.git, base, prepared.bridge_sha,
+                    hub.repository, head_ref=ref,
+                )
+            for bad_ref in ("feature/prep", "skill-release/prepare-v01.2.0-44",
+                            "skill-release/prepare-v1.2.0-0",
+                            "skill-release/prepare-v1.1.0-44"):
+                with self.subTest(ref=bad_ref), self.assertRaises(release.ReleaseError):
+                    release.validate_candidate(
+                        hub.git, base, prepared.bridge_sha,
+                        hub.repository,
+                        tree_identical_preparation=True, head_ref=bad_ref,
+                    )
+            # Same-inventory tree-identical bridges have no valid preparation use.
+            same_candidate = hub.git.commit_tree(
+                hub.git.tree(base), [base], "Candidate",
+            )
+            same_bridge = hub.git.commit_tree(
+                hub.git.tree(base), [same_candidate, base],
+                "Synthetic same-inventory bridge",
+            )
+            git(root, "checkout", "--detach", "-q", same_bridge)
+            with self.assertRaisesRegex(release.ReleaseError, "mixed inventory"):
+                release.validate_candidate(
+                    hub.git, base, same_bridge,
+                    hub.repository,
+                    tree_identical_preparation=True, head_ref=ref,
+                )
 class SourceAcceptanceOwnerGuardTests(unittest.TestCase):
     def test_five_v2_acceptance_rejects_non_owner_merge_account(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -3092,14 +3421,15 @@ class SourceAcceptanceOwnerGuardTests(unittest.TestCase):
             comment = {
                 "id": 7, "user": {"id": release.OWNER_ID},
                 "issue_url": f"https://api.github.com/repos/{repository}/issues/1",
-                "created_at": "2026-01-01", "updated_at": "2026-01-01",
+                "created_at": "2026-01-01T00:00:00Z",
+                "updated_at": "2026-01-01T00:00:00Z",
                 "body": "Accepted integration: " + json.dumps(evidence),
             }
             github = Mock(repository=repository)
             github.api.return_value = [comment]
             pr = {
                 "number": 1, "base": {"sha": base}, "head": {"sha": head},
-                "merge_commit_sha": merged, "merged_at": "2026-01-02",
+                "merge_commit_sha": merged, "merged_at": "2026-01-02T00:00:00Z",
                 "merged_by": {"id": release.OWNER_ID},
             }
             accepted = release._accepted_review(

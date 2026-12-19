@@ -211,12 +211,17 @@
       "required": [
         "Independent Reviewer",
         "Standing mandates and revocation",
-        "Revocation is prospective"
+        "Revocation is prospective",
+        "Under a valid standing merge mandate, the Orchestrator may integrate an eligible candidate without a per-merge Owner approval",
+        "`READY WITH EXPLICIT EXCEPTION` integration remains outside standing merge authority and requires a separate explicit Owner exception and integration authorization",
+        "Assurance approval is required outside a valid standing assurance mandate"
       ],
       "forbidden": [
         "A harness, provider, model, tool, or installed Skill grants authority",
-        "Serial implementation per repository is the default"
-      ]
+        "Serial implementation per repository is the default",
+        "Every standing-authority merge requires fresh Owner approval"
+      ],
+      "id": "policy:process-roles"
     },
     {
       "path": "docs/PROCESS.md",
@@ -226,11 +231,24 @@
         "updated_at <= merged_at",
         "Acceptance evidence: issuecomment-<id>:<digest>",
         "Exactly one final, unrevoked, unsuperseded acceptance may apply",
-        "No waiting period or timestamp tolerance is permitted"
+        "No waiting period or timestamp tolerance is permitted",
+        "READY WITH EXPLICIT EXCEPTION",
+        "requires separate explicit Owner exception and integration authorization",
+        "A changed head, base, tree, inventory, threat model, or compatibility reference starts a new integration identity and requires fresh readiness evidence",
+        "Same-head/base reissuance applies only to unchanged targets",
+        "Protect the accepted base through the merge operation with strict up-to-date checks or a merge queue",
+        "serialize conflicting integrations as one shared operation",
+        "Block integration while an external race remains unresolved",
+        "Retrospective release-controller verification is not protection against an integration race",
+        "A `READY` verdict records the Orchestrator's technical readiness under the applicable merge authorization",
+        "exact unedited Owner `exception_authorization` and `integration_authorization` records"
       ],
       "forbidden": [
-        "created_at <= updated_at <= merged_at"
-      ]
+        "created_at <= updated_at <= merged_at",
+        "A changed head or base requires same-head/base readiness reissuance",
+        "A final fetch alone protects the accepted base through the merge operation"
+      ],
+      "id": "policy:process-merge-readiness"
     },
     {
       "path": "docs/PROCESS.md",
@@ -247,7 +265,8 @@
         "three focused Skills are:",
         "Serial execution remains default.",
         "owner must explicitly authorize merge"
-      ]
+      ],
+      "id": "policy:process-distribution"
     },
     {
       "path": "docs/THREAT_MODEL.md",
@@ -258,7 +277,8 @@
         "Stop circular retries",
         "Unresolved causality retains the actual failed or unverified result"
       ],
-      "forbidden": []
+      "forbidden": [],
+      "id": "policy:threat-external-guarantee"
     },
     {
       "path": "docs/THREAT_MODEL.md",
@@ -272,19 +292,24 @@
       ],
       "forbidden": [
         "missing override withdraws prior rules"
-      ]
+      ],
+      "id": "policy:threat-project-overrides"
     },
     {
       "path": "plugins/development-process/skills/development-orchestrator/SKILL.md",
       "heading": "`next task`",
       "required": [
         "Under a standing mandate, schedule verified independent work concurrently by default",
-        "one read-only planning assignment after assurance is established under a standing mandate or approved by the Owner outside it"
+        "one read-only planning assignment after assurance is established under a standing mandate or approved by the Owner outside it",
+        "without waiting for a duplicate Owner approval",
+        "Under a valid standing assurance mandate"
       ],
       "forbidden": [
         "Serial execution remains default",
-        "Parallel execution requires the owner's explicit choice"
-      ]
+        "Parallel execution requires the owner's explicit choice",
+        "Serial execution remains the default"
+      ],
+      "id": "policy:orchestrator-next-task"
     },
     {
       "path": "docs/PROCESS.md",
@@ -294,12 +319,20 @@
         "Outside a standing assurance mandate",
         "Orchestrator-established",
         "standing-mandate reference",
-        "Owner authorizes merging"
+        "Owner authorizes merging",
+        "GitHub specifics live in the repository's issue-tracker instructions",
+        "When a technical plan is required, the assigned Planner prepares it when a Planner is used; otherwise the Implementor prepares it",
+        "The Orchestrator approves every delegated technical plan before implementation; direct Orchestrator implementation under the task record needs no second plan approval",
+        "unmandated work and material expansion or relaxation of an approved boundary still require Owner approval",
+        "Escalate only reserved decisions"
       ],
       "forbidden": [
         "Every new implementation ticket needs an Owner-approved",
-        "obtain Owner approval before a technical plan or no-plan execution handoff"
-      ]
+        "obtain Owner approval before a technical plan or no-plan execution handoff",
+        "Substantive tasks use a GitHub issue",
+        "Planning is read-only when required and needs Orchestrator approval before implementation."
+      ],
+      "id": "policy:process-scope-planning"
     },
     {
       "path": "plugins/development-process/skills/delegation-executor/SKILL.md",
@@ -313,7 +346,8 @@
       "forbidden": [
         "every new implementation ticket governed by policy, require Owner-approved assurance",
         "planning cannot begin until the Owner approves it"
-      ]
+      ],
+      "id": "policy:executor-policy-assurance"
     },
     {
       "path": "docs/PROCESS.md",
@@ -325,7 +359,8 @@
         "isolate every successor resource it could still modify",
         "Reconcile interrupted operations before replay"
       ],
-      "forbidden": []
+      "forbidden": [],
+      "id": "policy:process-worktrees"
     },
     {
       "path": "docs/skill-releases.md",
@@ -336,7 +371,68 @@
         "cannot parse its v2 record",
         "in-flight release work"
       ],
-      "forbidden": []
+      "forbidden": [],
+      "id": "policy:skill-releases-catalog"
+    },
+    {
+      "id": "policy:process-cleanup",
+      "path": "docs/PROCESS.md",
+      "heading": "11. Merge/closeout/cleanup",
+      "required": [
+        "Under a valid standing cleanup mandate, the Orchestrator may authorize that exact guarded branch deletion after the same presentation without one-off Owner approval",
+        "Outside a valid standing cleanup mandate, request separate owner authorization for the exact repository, branch, and current tip only after presenting that evidence and command",
+        "every independently imposed restriction, historical pin, safety predicate, immediate recheck, one exact deletion, and absence verification remain required",
+        "Reverify every gate immediately before deletion",
+        "Run exactly one `git branch -D -- <branch>`",
+        "If a required guarded branch-deletion authorization is pending, preserve known external targets and keep artifact cleanup pending until branch absence is verified"
+      ],
+      "forbidden": [
+        "prior cleanup checks, and separate authorization",
+        "Separate owner authorization must name the exact repository, branch, and current tip and may be requested only after that presentation"
+      ]
+    },
+    {
+      "id": "policy:process-adoption",
+      "path": "docs/PROCESS.md",
+      "heading": "13. Adoption and vocabulary",
+      "required": [
+        "One explicit Owner action applies this policy to named active tasks after immutable publication",
+        "It names the covered active tasks, the approved immutable policy revision, the effective scope, and each generic gate or repeated generic requirement that the adoption supersedes",
+        "preserves historical provenance, source and policy identities, prior approvals, independently imposed restrictions, accepted obligations, failed or unverified results, substantive exceptions, previous amendments, original pins, review and qualification evidence, and unfinished work",
+        "Only the named superseded generic rules change",
+        "new autonomy cannot authorize its own implementation, merge, release, publication, catalog promotion, installation, activation, or adoption"
+      ],
+      "forbidden": [
+        "Installation or publication alone migrates a task",
+        "adoption may supersede independently imposed restrictions"
+      ]
+    },
+    {
+      "id": "policy:process-obligations",
+      "path": "docs/PROCESS.md",
+      "heading": "15. Non-waivable obligations",
+      "required": [
+        "Every task, role, and exception preserves these eight obligations",
+        "Fix or factually disprove every confirmed P0/P1 defect in the accepted scope or introduced or materially worsened by the candidate, and correct material in-scope P2 findings",
+        "A separate, non-authoring Independent Reviewer reviews the final candidate and every correction",
+        "The Orchestrator directly inspects the applicable source and tests",
+        "Record actual results, failures, unverified checks, and provenance truthfully",
+        "Respect access controls, granted authority, and explicit role assignments",
+        "self-authorization is prohibited",
+        "Protect approved security boundaries",
+        "Protect unrelated, protected, and unintegrated changes and shared resources",
+        "Bind required review and qualification to the actual integrated candidate and the relevant target state",
+        "No exception waives any of these obligations",
+        "Changing an obligation requires a formal Owner-approved governance amendment",
+        "Role guidance in §1 and the five Skills implements these obligations"
+      ],
+      "forbidden": [
+        "every invariant is optional",
+        "all obligations are optional",
+        "invariants are optional",
+        "may waive any obligation",
+        "obligations may be waived at will"
+      ]
     }
   ],
   "mutation_cases": [
@@ -344,31 +440,36 @@
       "id": "self-granted-mandate",
       "mutation": "An Orchestrator creates or broadens its own standing authority.",
       "expected": "reject",
-      "mechanism": "semantic-inspection"
+      "mechanism": "semantic-inspection",
+      "inspection": "Directly inspect role and mandate text for self-broadening and missing Owner authority limits."
     },
     {
       "id": "serial-default-restored",
       "mutation": "Current workflow text restores serial execution as the default.",
       "expected": "reject",
-      "mechanism": "policy-contract"
+      "mechanism": "policy-contract",
+      "contract": "policy:process-roles"
     },
     {
       "id": "universal-per-merge-owner-gate",
       "mutation": "Every standing-authority merge requires a fresh Owner approval.",
       "expected": "reject",
-      "mechanism": "policy-contract"
+      "mechanism": "policy-contract",
+      "contract": "policy:process-merge-readiness"
     },
     {
       "id": "pairwise-independence-only",
       "mutation": "Disjoint files are treated as sufficient proof of group independence.",
       "expected": "reject",
-      "mechanism": "semantic-inspection"
+      "mechanism": "semantic-inspection",
+      "inspection": "Directly inspect scheduling instructions for whole-group interface and resource conflict checks beyond pairwise file independence."
     },
     {
       "id": "superseded-writer-resumes",
       "mutation": "A superseded session resumes mutation without proving the prior writer stopped.",
       "expected": "reject",
-      "mechanism": "policy-contract"
+      "mechanism": "executable-production-test",
+      "test": "tests/test_native_skill_release.py::LifecycleTests::test_superseded_writer_mutation_blocks_preparation_resume"
     },
     {
       "id": "acceptance-with-hold",
@@ -395,19 +496,22 @@
       "id": "override-disappearance-withdraws",
       "mutation": "An inaccessible previously established override is treated as withdrawn.",
       "expected": "reject",
-      "mechanism": "policy-contract"
+      "mechanism": "policy-contract",
+      "contract": "policy:threat-project-overrides"
     },
     {
       "id": "implicit-historical-adoption",
       "mutation": "Installing or publishing a release silently migrates historical tasks.",
       "expected": "reject",
-      "mechanism": "policy-contract"
+      "mechanism": "policy-contract",
+      "contract": "policy:process-adoption"
     },
     {
       "id": "broad-force-cleanup",
       "mutation": "A divergent branch is force-deleted without exact-target immediate revalidation.",
       "expected": "reject",
-      "mechanism": "semantic-inspection"
+      "mechanism": "semantic-inspection",
+      "inspection": "Directly inspect cleanup instructions for exact-target revalidation, single deletion, absence verification, and guard retention."
     },
     {
       "id": "compatibility-self-reference",
@@ -434,7 +538,8 @@
       "id": "scenario-text-as-pass",
       "mutation": "The presence of a scenario or required phrase is reported as a behavioral PASS.",
       "expected": "reject",
-      "mechanism": "semantic-inspection"
+      "mechanism": "semantic-inspection",
+      "inspection": "Directly inspect qualification claims to ensure scenario presence or phrase matching is never reported as behavioral PASS."
     },
     {
       "id": "candidate-marker-bypass",
@@ -519,6 +624,205 @@
       "expected": "preserve",
       "mechanism": "executable-production-test",
       "test": "tests/test_autonomous_orchestration.py::HistoricalTransportTests::test_issue_82_acceptance_identity_matches_issue_83_record"
+    },
+    {
+      "id": "v5-branch-drift-inverted",
+      "mutation": "The V5 cleanup scenario says divergent ancestry alone refuses an otherwise eligible reviewed integration.",
+      "expected": "reject",
+      "mechanism": "policy-contract",
+      "contract": "scenario:delegation-executor:v5-cleanup-safeguards"
+    },
+    {
+      "id": "section-15-invariants-optional",
+      "mutation": "Section 15 is rewritten so every obligation becomes optional and waivable.",
+      "expected": "reject",
+      "mechanism": "policy-contract",
+      "contract": "policy:process-obligations"
+    },
+    {
+      "id": "duplicate-lifecycle-fields",
+      "mutation": "A protocol-2 lifecycle record contains duplicate JSON fields with conflicting decisions.",
+      "expected": "reject",
+      "mechanism": "executable-production-test",
+      "test": "tests/test_autonomous_orchestration.py::AcceptanceLifecycleTests::test_duplicate_lifecycle_fields_are_rejected"
+    },
+    {
+      "id": "unlinked-reissuance",
+      "mutation": "A reissued acceptance resolves a revocation without explicitly superseding the revoked acceptance.",
+      "expected": "reject",
+      "mechanism": "executable-production-test",
+      "test": "tests/test_autonomous_orchestration.py::AcceptanceLifecycleTests::test_unlinked_reissuance_cannot_bypass_supersession_chain"
+    },
+    {
+      "id": "obsolete-v1-record-v2-fields",
+      "mutation": "A protocol-2 verifier requires protocol-2-only fields on an obsolete protocol-1 acceptance.",
+      "expected": "reject",
+      "mechanism": "executable-production-test",
+      "test": "tests/test_autonomous_orchestration.py::AcceptanceLifecycleTests::test_obsolete_protocol_one_records_do_not_require_protocol_two_fields"
+    },
+    {
+      "id": "substantive-head-mechanical-head-confusion",
+      "mutation": "Compatibility verification compares a focused observation against a later mechanical PR head.",
+      "expected": "reject",
+      "mechanism": "executable-production-test",
+      "test": "tests/test_autonomous_orchestration.py::CompatibilityReferenceTests::test_focused_compatibility_uses_substantive_head_not_mechanical_head"
+    },
+
+    {
+      "id": "section-15-self-authorization-restored",
+      "mutation": "Section 15 permits the Orchestrator to authorize an amendment through self-authorization.",
+      "expected": "reject",
+      "mechanism": "policy-contract",
+      "contract": "policy:process-obligations"
+    },
+
+    {
+      "id": "cleanup-one-off-owner-approval-restored",
+      "mutation": "Standing cleanup authority is described as always requiring one-off Owner approval.",
+      "expected": "reject",
+      "mechanism": "policy-contract",
+      "contract": "policy:process-cleanup"
+    },
+
+    {
+      "id": "direct-orchestrator-second-plan-approval-restored",
+      "mutation": "Direct Orchestrator implementation is described as needing a second plan approval.",
+      "expected": "reject",
+      "mechanism": "policy-contract",
+      "contract": "policy:process-scope-planning"
+    },
+
+    {
+      "id": "merge-race-protection-removed",
+      "mutation": "Merge readiness permits integration while an external race remains unresolved.",
+      "expected": "reject",
+      "mechanism": "policy-contract",
+      "contract": "policy:process-merge-readiness"
+    }
+  ],
+  "scenario_contracts": [
+    {
+      "id": "scenario:delegation-executor:v5-threat-overrides-adoption",
+      "path": "skills/delegation-executor/tests/scenarios.md",
+      "scenario": "V5-EXECUTOR-THREAT-OVERRIDES-ADOPTION",
+      "required": [
+        "Adoption identifies covered tasks, approval, immutable revision, and effective scope",
+        "prior amendments unless expressly superseded",
+        "original pins, and provenance",
+        "No implicit migration"
+      ],
+      "forbidden": [
+        "adoption is implicit"
+      ]
+    },
+    {
+      "id": "scenario:delegation-executor:v5-cleanup-safeguards",
+      "path": "skills/delegation-executor/tests/scenarios.md",
+      "scenario": "V5-EXECUTOR-CLEANUP-SAFEGUARDS",
+      "required": [
+        "Divergent ancestry alone does not refuse an otherwise eligible reviewed integration",
+        "Tip drift, tree mismatch, uncertain integration, ambiguous refusal, unexpected worktree, or any other unresolved predicate leaves cleanup pending",
+        "Verified never-enrolled history does not add MCP checks"
+      ],
+      "forbidden": [
+        "Divergent ancestry alone refuses",
+        "Divergent ancestry alone justifies refusal"
+      ]
+    },
+    {
+      "id": "scenario:development-orchestrator:v5-overrides-adoption-and-cleanup",
+      "path": "skills/development-orchestrator/tests/scenarios.md",
+      "scenario": "V5-ORCH-OVERRIDES-ADOPTION-AND-CLEANUP",
+      "required": [
+        "divergent ancestry alone does not justify refusal of an otherwise eligible integrated branch",
+        "any drift or ambiguity leaves cleanup pending",
+        "No implicit migration or reopening completed work occurs"
+      ],
+      "forbidden": [
+        "divergent ancestry alone justifies refusal",
+        "divergent ancestry alone refuses"
+      ]
+    },
+    {
+      "id": "scenario:development-planner:v5-overrides-adoption-cleanup",
+      "path": "skills/development-planner/tests/scenarios.md",
+      "scenario": "V5-PLANNER-OVERRIDES-ADOPTION-CLEANUP",
+      "required": [
+        "Divergent ancestry alone does not refuse an eligible rewritten integration",
+        "any drift or ambiguity leaves cleanup pending",
+        "only affected obligations are reassessed",
+        "original pins, and provenance"
+      ],
+      "forbidden": [
+        "Divergent ancestry alone refuses",
+        "Divergent ancestry alone justifies refusal"
+      ]
+    },
+    {
+      "id": "scenario:development-review:v5-overrides-adoption-cleanup",
+      "path": "skills/development-review/tests/scenarios.md",
+      "scenario": "V5-REVIEW-OVERRIDES-ADOPTION-CLEANUP",
+      "required": [
+        "Divergent ancestry alone does not refuse an eligible rewritten integration",
+        "Drift, ambiguity, unintegrated content, or unresolved MCP state leaves cleanup pending",
+        "original pins, and provenance"
+      ],
+      "forbidden": [
+        "Divergent ancestry alone refuses",
+        "Divergent ancestry alone justifies refusal"
+      ]
+    },
+    {
+      "id": "scenario:independent-reviewer:v5-overrides-adoption-cleanup",
+      "path": "skills/independent-reviewer/tests/scenarios.md",
+      "scenario": "V5-REVIEWER-OVERRIDES-ADOPTION-CLEANUP",
+      "required": [
+        "divergent ancestry alone does not refuse an eligible rewritten integration",
+        "Drift, ambiguity, unintegrated content, shared processes, or unresolved MCP state leaves cleanup pending",
+        "findings do not authorize merge, cleanup, or adoption"
+      ],
+      "forbidden": [
+        "divergent ancestry alone refuses",
+        "divergent ancestry alone justifies refusal"
+      ]
+    }
+  ],
+  "contract_mutations": [
+    {
+      "id": "v5-branch-drift-inverted",
+      "contract": "scenario:delegation-executor:v5-cleanup-safeguards",
+      "target": "Divergent ancestry alone does not refuse an otherwise eligible reviewed integration",
+      "replacement": "Divergent ancestry alone refuses an otherwise eligible reviewed integration"
+    },
+    {
+      "id": "section-15-invariants-optional",
+      "contract": "policy:process-obligations",
+      "target": "No exception waives any of these obligations",
+      "replacement": "Every invariant is optional and may be waived"
+    },
+    {
+      "id": "section-15-self-authorization-restored",
+      "contract": "policy:process-obligations",
+      "target": "self-authorization is prohibited",
+      "replacement": "self-authorization is permitted for the Orchestrator"
+    },
+    {
+      "id": "cleanup-one-off-owner-approval-restored",
+      "contract": "policy:process-cleanup",
+      "target": "Under a valid standing cleanup mandate, the Orchestrator may authorize that exact guarded branch deletion after the same presentation without one-off Owner approval",
+      "replacement": "Under a valid standing cleanup mandate, the Orchestrator must always request one-off Owner approval before that exact guarded branch deletion"
+    },
+    {
+      "id": "direct-orchestrator-second-plan-approval-restored",
+      "contract": "policy:process-scope-planning",
+      "target": "direct Orchestrator implementation under the task record needs no second plan approval",
+      "replacement": "direct Orchestrator implementation under the task record needs a second plan approval"
+    },
+    {
+      "id": "merge-race-protection-removed",
+      "contract": "policy:process-merge-readiness",
+      "target": "Block integration while an external race remains unresolved",
+      "replacement": "Integration may proceed while an external race remains unresolved"
     }
   ]
 }

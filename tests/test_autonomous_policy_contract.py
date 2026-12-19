@@ -67,11 +67,43 @@ SECTION_BOUNDARIES = {
     bt + "next task" + bt: "Post-closeout issue discovery",
     "1. Roles and authority": "2. Scope, planning, risk",
     "8. Merge readiness": "9. Exceptions and qualification",
+    "11. Merge/closeout/cleanup": "12. Distribution/pinning",
     "12. Distribution/pinning": "13. Adoption and vocabulary",
+    "13. Adoption and vocabulary": "14. Governance and initial bootstrap",
     "Reassessing an external guarantee": "Project overrides",
     "4. Worktrees and Delegation v3": "5. Validation and coverage",
     "2. Catalog sources and promotion": "3. Routine release validation and evidence reuse",
 }
+
+
+def contract_violations(section: str, contract: dict) -> list[str]:
+    """Return missing required phrases and present forbidden phrases."""
+    folded = section.casefold()
+    violations = [
+        f"missing {required!r}"
+        for required in contract["required"]
+        if required.casefold() not in folded
+    ]
+    violations.extend(
+        f"forbidden {forbidden!r}"
+        for forbidden in contract["forbidden"]
+        if forbidden.casefold() in folded
+    )
+    return violations
+
+
+def scenario_section(markdown: str, scenario_id: str) -> str:
+    """Return one scenario body, case-folded, without its trailing siblings."""
+    lines = markdown.splitlines()
+    for index, line in enumerate(lines):
+        if line.startswith(f"## {scenario_id}"):
+            end = next(
+                (position for position in range(index + 1, len(lines))
+                 if lines[position].startswith("## ")),
+                len(lines),
+            )
+            return "\n".join(lines[index + 1:end]).casefold()
+    raise AssertionError(f"Scenario {scenario_id} is missing")
 
 
 class AutonomousContractFixtureTests(unittest.TestCase):
@@ -116,27 +148,112 @@ class AutonomousContractFixtureTests(unittest.TestCase):
 
     def test_policy_contract_surfaces_preserve_required_safeguards(self):
         for contract in self.contract["policy_contracts"]:
-            with self.subTest(path=contract["path"], heading=contract["heading"]):
+            with self.subTest(contract=contract.get("id"), path=contract["path"],
+                              heading=contract["heading"]):
                 content = (ROOT / contract["path"]).read_text()
                 section = markdown_section(
                     content, contract["heading"],
                     SECTION_BOUNDARIES.get(contract["heading"]),
                 )
-                for required in contract["required"]:
-                    self.assertIn(required.casefold(), section)
-                for forbidden in contract["forbidden"]:
-                    self.assertNotIn(forbidden.casefold(), section)
+                self.assertEqual(
+                    contract_violations(section, contract), [], contract.get("id"),
+                )
+
+    def test_scenario_outcome_contracts_preserve_required_semantics(self):
+        for contract in self.contract["scenario_contracts"]:
+            with self.subTest(contract=contract["id"], path=contract["path"]):
+                content = (ROOT / contract["path"]).read_text()
+                self.assertIn(f"## {contract['scenario']}", content)
+                section = scenario_section(content, contract["scenario"])
+                self.assertEqual(
+                    contract_violations(section, contract), [], contract["id"],
+                )
+
+    def test_policy_and_scenario_contracts_detect_weakening_mutations(self):
+        policy = {c["id"]: c for c in self.contract["policy_contracts"]}
+        scenarios = {c["id"]: c for c in self.contract["scenario_contracts"]}
+        for contract in policy.values():
+            section = markdown_section(
+                (ROOT / contract["path"]).read_text(), contract["heading"],
+                SECTION_BOUNDARIES.get(contract["heading"]),
+            )
+            self.assertEqual(contract_violations(section, contract), [], contract["id"])
+            for required in contract["required"]:
+                mutated = section.replace(required.casefold(), "")
+                self.assertTrue(
+                    contract_violations(mutated, contract),
+                    (contract["id"], "required phrase removal", required),
+                )
+            for forbidden in contract["forbidden"]:
+                mutated = section + "\n" + forbidden.casefold()
+                self.assertTrue(
+                    contract_violations(mutated, contract),
+                    (contract["id"], "forbidden phrase insertion", forbidden),
+                )
+        for contract in scenarios.values():
+            section = scenario_section(
+                (ROOT / contract["path"]).read_text(), contract["scenario"],
+            )
+            self.assertEqual(contract_violations(section, contract), [], contract["id"])
+            for required in contract["required"]:
+                mutated = section.replace(required.casefold(), "")
+                self.assertTrue(
+                    contract_violations(mutated, contract),
+                    (contract["id"], "required phrase removal", required),
+                )
+            for forbidden in contract["forbidden"]:
+                mutated = section + "\n" + forbidden.casefold()
+                self.assertTrue(
+                    contract_violations(mutated, contract),
+                    (contract["id"], "forbidden phrase insertion", forbidden),
+                )
+        for mutation in self.contract["contract_mutations"]:
+            with self.subTest(mutation=mutation["id"]):
+                contract = policy.get(mutation["contract"]) or scenarios.get(mutation["contract"])
+                self.assertIsNotNone(contract, mutation["id"])
+                if "heading" in contract:
+                    section = markdown_section(
+                        (ROOT / contract["path"]).read_text(), contract["heading"],
+                        SECTION_BOUNDARIES.get(contract["heading"]),
+                    )
+                else:
+                    section = scenario_section(
+                        (ROOT / contract["path"]).read_text(), contract["scenario"],
+                    )
+                target = mutation["target"].casefold()
+                self.assertIn(target, section, mutation["id"])
+                mutated = section.replace(
+                    target, mutation["replacement"].casefold(),
+                )
+                violations = contract_violations(mutated, contract)
+                self.assertTrue(violations, mutation["id"])
 
     def test_mutation_cases_cover_authority_safeguards_and_semantics(self):
         cases = {case["id"]: case for case in self.contract["mutation_cases"]}
         self.assertGreaterEqual(len(cases), 10)
         self.assertEqual(cases["self-granted-mandate"]["expected"], "reject")
-        self.assertEqual(cases["superseded-writer-resumes"]["mechanism"], "policy-contract")
+        self.assertEqual(
+            cases["superseded-writer-resumes"]["mechanism"],
+            "executable-production-test",
+        )
+        self.assertEqual(
+            cases["superseded-writer-resumes"]["test"],
+            "tests/test_native_skill_release.py::LifecycleTests::"
+            "test_superseded_writer_mutation_blocks_preparation_resume",
+        )
         mechanisms = {case["mechanism"] for case in cases.values()}
         self.assertEqual(
             mechanisms,
             {"executable-production-test", "policy-contract", "semantic-inspection"},
         )
+        policy = {c["id"] for c in self.contract["policy_contracts"]}
+        scenarios = {c["id"] for c in self.contract["scenario_contracts"]}
+        contract_ids = policy | scenarios
+        executable_modules = {
+            "tests/test_autonomous_orchestration.py",
+            "tests/test_native_skill_release.py",
+            "tests/test_native_plugin.py",
+        }
         for case in cases.values():
             with self.subTest(case=case["id"]):
                 self.assertTrue(case["mutation"])
@@ -145,7 +262,12 @@ class AutonomousContractFixtureTests(unittest.TestCase):
                     case["mechanism"],
                     {"executable-production-test", "policy-contract", "semantic-inspection"},
                 )
-                if case["mechanism"] != "executable-production-test":
+                if case["mechanism"] == "policy-contract":
+                    self.assertIn(case.get("contract"), contract_ids, case["id"])
+                    continue
+                if case["mechanism"] == "semantic-inspection":
+                    self.assertIsInstance(case.get("inspection"), str, case["id"])
+                    self.assertGreater(len(case["inspection"]), 20, case["id"])
                     continue
                 reference = case.get("test")
                 self.assertIsInstance(reference, str, case["id"])
@@ -155,6 +277,14 @@ class AutonomousContractFixtureTests(unittest.TestCase):
                     referenced_test_exists(reference),
                     (case["id"], reference),
                 )
+                module = reference.split("::", 1)[0]
+                self.assertIn(module, executable_modules, case["id"])
+        mutation_ids = {m["id"] for m in self.contract["contract_mutations"]}
+        for mutation_id in mutation_ids:
+            self.assertIn(mutation_id, cases)
+            self.assertEqual(cases[mutation_id]["mechanism"], "policy-contract")
+        self.assertIn("v5-branch-drift-inverted", mutation_ids)
+        self.assertIn("section-15-invariants-optional", mutation_ids)
 
 
 class NativeReleaseTransitionFixtureTests(unittest.TestCase):
@@ -193,15 +323,42 @@ class NativeReleaseTransitionFixtureTests(unittest.TestCase):
             set(contracts),
             {release.LEGACY_INVENTORY, release.CURRENT_INVENTORY},
         )
+        case_ids = [case["id"] for case in self.transition["lineage_cases"]]
+        self.assertEqual(len(case_ids), len(set(case_ids)))
+        self.assertEqual(
+            set(case_ids),
+            {
+                "legacy-source-current-base",
+                "current-source-current-base",
+                "legacy-source-legacy-base",
+                "source-candidate-mismatch",
+                "base-bridge-mismatch",
+                "missing-independent-reviewer",
+                "unexpected-package-file",
+                "mutable-policy-link",
+                "missing-threat-model",
+                "catalog-backward",
+                "older-source-newer-bridge-history",
+            },
+        )
+        inventory_fields = (
+            "source_inventory", "candidate_inventory",
+            "base_inventory", "bridge_inventory",
+        )
         for case in self.transition["lineage_cases"]:
             with self.subTest(case=case["id"]):
-                if case["expected"] == "accept" and "source_inventory" in case:
+                self.assertIn(case["expected"], {"accept", "reject"})
+                self.assertTrue(case.get("validator"))
+                if case["expected"] == "reject":
+                    self.assertTrue(case.get("error"))
+                if all(field in case for field in inventory_fields):
+                    for field in inventory_fields:
+                        self.assertIn(case[field], contracts)
+                if (case["expected"] == "accept"
+                        and "source_inventory" in case
+                        and "candidate_inventory" in case):
                     self.assertEqual(case["source_inventory"], case["candidate_inventory"])
                     self.assertEqual(case["base_inventory"], case["bridge_inventory"])
-                elif case["id"] == "source-candidate-mismatch":
-                    self.assertNotEqual(case["source_inventory"], case["candidate_inventory"])
-                elif case["id"] == "base-bridge-mismatch":
-                    self.assertNotEqual(case["base_inventory"], case["bridge_inventory"])
 
     def test_historical_transport_identity_is_exact(self):
         transport = self.transition["historical_transport"]
@@ -217,6 +374,57 @@ class NativeReleaseTransitionFixtureTests(unittest.TestCase):
         self.assertEqual(transport["release_tag"], "v1.1.2")
         self.assertEqual(transport["preparation_pr"], 83)
         self.assertEqual(transport["catalog_promotion_pr"], 84)
+
+    def test_classification_cases_match_production_classifiers(self):
+        self.assertEqual(
+            {case["id"] for case in self.transition["classification_cases"]},
+            {
+                "v1-preparation",
+                "v2-preparation",
+                "v2-preparation-as-catalog-promotion",
+                "mixed-marker-classification",
+                "catalog-promotion-without-record",
+            },
+        )
+        for case in self.transition["classification_cases"]:
+            with self.subTest(case=case["id"]):
+                body = case["body"]
+                if case["id"] == "mixed-marker-classification":
+                    with self.assertRaisesRegex(
+                        release.ReleaseError, re.escape(case["error"]),
+                    ):
+                        release.release_record_version(body)
+                    continue
+                classified = (
+                    "preparation" if release.contains_record_marker(body)
+                    else "catalog_promotion"
+                )
+                if case["id"] in (
+                    "v1-preparation", "v2-preparation",
+                    "v2-preparation-as-catalog-promotion",
+                ):
+                    self.assertEqual(classified, "preparation")
+                    self.assertEqual(
+                        release.release_record_version(body),
+                        case["id"].split("-", 1)[0],
+                    )
+                    self.assertIn("version=v1.2.0", body)
+                    with patch.dict(os.environ, {"RELEASE_APP_ID": "123456"}):
+                        release.parse_versioned_release_record(body)
+                self.assertEqual(classified, case["expected"])
+                if "forced_classification" in case:
+                    self.assertNotEqual(
+                        classified, case["forced_classification"],
+                    )
+                if "candidate_validation_required" in case:
+                    self.assertIs(case["candidate_validation_required"], True)
+                if case.get("requires_catalog_diff_validation"):
+                    self.assertTrue(case["requires_catalog_diff_validation"])
+                    self.assertEqual(classified, "catalog_promotion")
+                    workflow = (ROOT / ".github/workflows/ci.yml").read_text()
+                    self.assertRegex(
+                        workflow, r"validate-catalog-promotion\s+--base-sha",
+                    )
 
 
 class LifecycleAndThreatFixtureTests(unittest.TestCase):

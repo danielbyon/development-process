@@ -35,6 +35,7 @@ def git(root: Path, *args: str) -> str:
 
 def validate_catalog(catalog: dict, repository: Path) -> None:
     """Inspect the pinned package in a local Git object database, never the worktree."""
+    git_repo = release.GitRepository(repository)
     for entry in catalog['plugins']:
         source = entry['source']
         if source['source'] != 'git-subdir' or source['url'] != REPOSITORY:
@@ -51,7 +52,27 @@ def validate_catalog(catalog: dict, repository: Path) -> None:
             raise ValueError('Catalog name/tag disagrees with referenced package')
         if 'version' in entry and entry['version'] != manifest['version']:
             raise ValueError('Catalog version disagrees with referenced package')
-        inventory = release.declared_inventory(release.GitRepository(repository), revision)
+        inventory = release.declared_inventory(git_repo, revision)
+        release.validate_inventory(git_repo, revision, inventory)
+        metadata = {
+            path: git_repo.show(revision, path)
+            for path in release.metadata_paths(inventory)
+        }
+        release.validate_package_metadata(
+            metadata, release.Version.parse(manifest['version']),
+            'danielbyon/development-process', inventory,
+        )
+        if inventory == release.CURRENT_INVENTORY:
+            entries = git_repo.run(
+                'ls-tree', revision, '--', 'docs/THREAT_MODEL.md',
+            ).splitlines()
+            if len(entries) != 1:
+                raise ValueError('Referenced tag has no unique threat-model file')
+            meta, _, threat_path = entries[0].partition('\t')
+            if meta.split()[:2] != ['100644', 'blob'] or threat_path != 'docs/THREAT_MODEL.md':
+                raise ValueError('Referenced tag threat model is not a regular file')
+            if not git_repo.show(revision, 'docs/THREAT_MODEL.md').strip():
+                raise ValueError('Referenced tag threat model is empty')
         skills = release.inventory_skills(inventory)
         for name in skills:
             skill = git(repository, 'show', f'{revision}:{path}/skills/{name}/SKILL.md')
@@ -60,12 +81,6 @@ def validate_catalog(catalog: dict, repository: Path) -> None:
             policy = f'https://github.com/danielbyon/development-process/blob/{ref}/docs/PROCESS.md'
             if policy not in skill:
                 raise ValueError('Referenced Skill policy disagrees with tag')
-        if inventory == release.CURRENT_INVENTORY:
-            for name in skills:
-                skill = git(repository, 'show', f'{revision}:{path}/skills/{name}/SKILL.md')
-                threat = f'https://github.com/danielbyon/development-process/blob/{ref}/docs/THREAT_MODEL.md'
-                if threat not in skill:
-                    raise ValueError('Referenced Skill threat model disagrees with tag')
 
 
 def validate_catalog_metadata(catalog: dict, surface: str) -> None:
@@ -352,41 +367,50 @@ class NativePluginTests(unittest.TestCase):
             policy = root / 'docs' / 'PROCESS.md'
             policy.parent.mkdir(parents=True)
             policy.write_text('# Policy\n')
+            guide = root / 'docs' / 'skill-releases.md'
+            guide.write_text('# Release guide\n')
+            threat = root / 'docs' / 'THREAT_MODEL.md'
             manifest = package / 'plugin.json'
+
+            def write_skills(version: str, skills: tuple[str, ...], *, threat_model: bool) -> None:
+                for name in skills:
+                    skill = package / 'skills' / name / 'SKILL.md'
+                    skill.parent.mkdir(parents=True, exist_ok=True)
+                    content = (
+                        f'---\nname: {name}\ndescription: Test\n---\n'
+                        f'Release SemVer: {version}\n'
+                        'Canonical policy: '
+                        f'https://github.com/danielbyon/development-process/blob/v{version}/docs/PROCESS.md\n'
+                        'Release validation is separate: [native release operations]'
+                        f'(https://github.com/danielbyon/development-process/blob/v{version}/docs/skill-releases.md)\n'
+                    )
+                    if threat_model:
+                        content += (
+                            'Threat model: '
+                            f'https://github.com/danielbyon/development-process/blob/v{version}/docs/THREAT_MODEL.md\n'
+                        )
+                    skill.write_text(content)
+                    (skill.parent / 'agents').mkdir(exist_ok=True)
+                    (skill.parent / 'agents' / 'openai.yaml').write_text(
+                        'interface: {short_description: "Test Skill"}\n'
+                    )
+
             manifest.write_text(json.dumps({'name': 'development-process', 'version': '1.0.0'}))
-            for name in SKILLS:
-                skill = package / 'skills' / name / 'SKILL.md'
-                skill.parent.mkdir(parents=True)
-                skill.write_text(
-                    'Release SemVer: 1.0.0\n'
-                    'Canonical policy: https://github.com/danielbyon/development-process/blob/v1.0.0/docs/PROCESS.md\n'
-                    'Threat model: https://github.com/danielbyon/development-process/blob/v1.0.0/docs/THREAT_MODEL.md\n'
-                )
+            write_skills('1.0.0', LEGACY_SKILLS, threat_model=False)
             git(root, 'add', '.')
             git(root, 'commit', '-qm', 'Release package fixture')
             git(root, 'tag', 'v1.0.0')
-            policy.write_text('# Policy\n\nSkill inventory contract: five-v2\n')
-            def write_version(version: str) -> None:
-                current_version = json.loads(manifest.read_text())['version']
-                manifest.write_text(json.dumps({'name': 'development-process', 'version': version}))
-                for name in SKILLS:
-                    skill = package / 'skills' / name / 'SKILL.md'
-                    content = skill.read_text()
-                    content = content.replace(
-                        f'Release SemVer: {current_version}', f'Release SemVer: {version}')
-                    content = content.replace(
-                        f'blob/v{current_version}/docs/PROCESS.md',
-                        f'blob/v{version}/docs/PROCESS.md')
-                    content = content.replace(
-                        f'blob/v{current_version}/docs/THREAT_MODEL.md',
-                        f'blob/v{version}/docs/THREAT_MODEL.md')
-                    skill.write_text(content)
 
-            write_version('2.0.0')
+            policy.write_text('# Policy\n\nSkill inventory contract: five-v2\n')
+            threat.write_text('Universal threat model\n')
+            manifest.write_text(json.dumps({'name': 'development-process', 'version': '2.0.0'}))
+            write_skills('2.0.0', SKILLS, threat_model=True)
             git(root, 'add', '.')
             git(root, 'commit', '-qm', 'Newer release fixture')
             git(root, 'tag', 'v2.0.0')
-            write_version('3.0.0')
+
+            manifest.write_text(json.dumps({'name': 'development-process', 'version': '3.0.0'}))
+            write_skills('3.0.0', SKILLS, threat_model=True)
             git(root, 'add', '.')
             git(root, 'commit', '-qm', 'Newer development fixture')
 
@@ -428,23 +452,44 @@ class NativePluginTests(unittest.TestCase):
             manifest = package / 'plugin.json'
             policy = root / 'docs' / 'PROCESS.md'
             policy.parent.mkdir(parents=True)
+            guide = root / 'docs' / 'skill-releases.md'
+            threat = root / 'docs' / 'THREAT_MODEL.md'
 
-            def write_skills(version: str, skills: tuple[str, ...], *, threat_model: bool) -> None:
+            def write_skills(version: str, skills: tuple[str, ...], *, threat_model: bool,
+                             threat_suffix: str = '', threat_tag: str | None = None,
+                             threat_path: str = 'docs/THREAT_MODEL.md') -> None:
                 for name in skills:
                     skill = package / 'skills' / name / 'SKILL.md'
                     skill.parent.mkdir(parents=True, exist_ok=True)
                     content = (
+                        f'---\nname: {name}\ndescription: Test\n---\n'
                         f'Release SemVer: {version}\n'
                         f'Canonical policy: https://github.com/danielbyon/development-process/blob/v{version}/docs/PROCESS.md\n'
+                        f'Release validation is separate: [native release operations](https://github.com/danielbyon/development-process/blob/v{version}/docs/skill-releases.md)\n'
                     )
                     if threat_model:
                         content += (
-                            f'Threat model: https://github.com/danielbyon/development-process/blob/v{version}/docs/THREAT_MODEL.md\n'
+                            f'Threat model: https://github.com/danielbyon/development-process/blob/v{threat_tag or version}/{threat_path}{threat_suffix}\n'
                         )
                     skill.write_text(content)
+                    (skill.parent / 'agents').mkdir(exist_ok=True)
+                    (skill.parent / 'agents' / 'openai.yaml').write_text(
+                        'interface: {short_description: "Test Skill"}\n'
+                    )
 
-            def commit_release(version: str, message: str) -> None:
+            def commit_release(version: str, message: str, *,
+                               inventory: str = release.CURRENT_INVENTORY,
+                               threat_content: str | None = 'Universal threat model\n') -> None:
                 manifest.write_text(json.dumps({'name': 'development-process', 'version': version}))
+                policy.write_text(
+                    '# Policy\n' if inventory == release.LEGACY_INVENTORY
+                    else f'# Policy\n\nSkill inventory contract: {release.CURRENT_INVENTORY}\n'
+                )
+                guide.write_text('# Release guide\n')
+                if threat.exists() or threat.is_symlink():
+                    threat.unlink()
+                if threat_content is not None:
+                    threat.write_text(threat_content)
                 git(root, 'add', '.')
                 git(root, 'commit', '-qm', message)
                 git(root, 'tag', f'v{version}')
@@ -456,15 +501,16 @@ class NativePluginTests(unittest.TestCase):
 
             policy.write_text('# Policy\n')
             write_skills('1.0.0', LEGACY_SKILLS, threat_model=False)
-            commit_release('1.0.0', 'Historical three-Skill release fixture')
+            commit_release('1.0.0', 'Historical three-Skill release fixture',
+                           inventory=release.LEGACY_INVENTORY, threat_content=None)
 
             # A newer SemVer tag with a three-Skill tree must use the documented
             # three-v1 fallback instead of assuming the five-Skill inventory.
             write_skills('1.2.0', LEGACY_SKILLS, threat_model=False)
-            commit_release('1.2.0', 'Newer three-Skill release fixture')
+            commit_release('1.2.0', 'Newer three-Skill release fixture',
+                           inventory=release.LEGACY_INVENTORY, threat_content=None)
 
             # A following five-Skill tag declares five-v2 in its own policy.
-            policy.write_text('# Policy\n\nSkill inventory contract: five-v2\n')
             write_skills('2.0.0', SKILLS, threat_model=True)
             commit_release('2.0.0', 'Five-Skill release fixture')
 
@@ -473,13 +519,51 @@ class NativePluginTests(unittest.TestCase):
                     validate_catalog({'plugins': [entry_for(ref, version)]}, root)
 
             write_skills('2.0.1', SKILLS, threat_model=True)
-            (package / 'skills' / 'independent-reviewer' / 'SKILL.md').write_text(
-                'Release SemVer: 2.0.1\n'
-                'Canonical policy: https://github.com/danielbyon/development-process/blob/v2.0.1/docs/PROCESS.md\n'
-            )
+            skill = package / 'skills' / 'independent-reviewer' / 'SKILL.md'
+            skill.write_text(re.sub(
+                r'(?m)^Threat model: .*$', 'Threat model: missing', skill.read_text()))
             commit_release('2.0.1', 'Five-Skill release missing threat-model reference fixture')
-            with self.assertRaisesRegex(ValueError, 'threat model disagrees'):
+            with self.assertRaisesRegex(release.ReleaseError, 'THREAT_MODEL.md reference'):
                 validate_catalog({'plugins': [entry_for('v2.0.1', '2.0.1')]}, root)
+
+            # Missing, empty, symlinked, and wrongly linked threat models fail.
+            write_skills('2.0.2', SKILLS, threat_model=True)
+            commit_release('2.0.2', 'Missing threat-model document', threat_content=None)
+            with self.assertRaisesRegex(release.ReleaseError, 'universal threat model'):
+                validate_catalog({'plugins': [entry_for('v2.0.2', '2.0.2')]}, root)
+
+            write_skills('2.0.3', SKILLS, threat_model=True)
+            commit_release('2.0.3', 'Empty threat-model document', threat_content='')
+            with self.assertRaisesRegex(release.ReleaseError, 'universal threat model'):
+                validate_catalog({'plugins': [entry_for('v2.0.3', '2.0.3')]}, root)
+
+            write_skills('2.0.4', SKILLS, threat_model=True)
+            commit_release('2.0.4', 'Symlinked threat-model document')
+            threat.unlink()
+            threat.symlink_to('PROCESS.md')
+            git(root, 'add', '-A')
+            git(root, 'commit', '-qm', 'Replace threat model with symlink')
+            git(root, 'tag', 'v2.0.4-symlink')
+            # Replace the earlier tag fixture with the exact same version after
+            # recreating the commit so the tag resolves to the symlink commit.
+            git(root, 'tag', '-f', 'v2.0.4', 'v2.0.4-symlink')
+            with self.assertRaisesRegex(release.ReleaseError, 'regular file'):
+                validate_catalog({'plugins': [entry_for('v2.0.4', '2.0.4')]}, root)
+
+            write_skills('2.0.5', SKILLS, threat_model=True, threat_suffix='.bak')
+            commit_release('2.0.5', 'Suffix threat-model link')
+            with self.assertRaisesRegex(release.ReleaseError, 'THREAT_MODEL.md reference'):
+                validate_catalog({'plugins': [entry_for('v2.0.5', '2.0.5')]}, root)
+
+            write_skills('2.0.6', SKILLS, threat_model=True, threat_tag='1.0.0')
+            commit_release('2.0.6', 'Wrong-tag threat-model link')
+            with self.assertRaisesRegex(release.ReleaseError, 'THREAT_MODEL.md reference'):
+                validate_catalog({'plugins': [entry_for('v2.0.6', '2.0.6')]}, root)
+
+            write_skills('2.0.7', SKILLS, threat_model=True, threat_path='docs/OTHER.md')
+            commit_release('2.0.7', 'Wrong-path threat-model link')
+            with self.assertRaisesRegex(release.ReleaseError, 'THREAT_MODEL.md reference'):
+                validate_catalog({'plugins': [entry_for('v2.0.7', '2.0.7')]}, root)
 
     def test_ci_preserves_integration_diff_guard_and_runs_retained_suites(self):
         workflow = yaml.safe_load((ROOT / '.github/workflows/ci.yml').read_text())
@@ -551,6 +635,41 @@ class NativePluginTests(unittest.TestCase):
             rejected = run(EXPECTED_TEST_SHA=empty)
             self.assertNotEqual(rejected.returncode, 0)
             self.assertIn('integration diff is empty', rejected.stdout)
+
+            # Tree-identical preparation is accepted only from the authenticated
+            # release App branch with the administration label and matching repo/base.
+            preparation = dict(
+                PR_AUTHOR='fixture[bot]', BASE_REPO='danielbyon/development-process',
+                HEAD_REPO='danielbyon/development-process', BASE_REF='main',
+                HEAD_BRANCH='skill-release/prepare-v1.2.0-44',
+                PR_LABELS='release-administration', EXPECTED_APP_SLUG='fixture',
+            )
+            accepted_preparation = run(EXPECTED_TEST_SHA=empty, **preparation)
+            self.assertEqual(accepted_preparation.returncode, 0, accepted_preparation.stdout)
+            for field, value in (
+                ('PR_AUTHOR', 'maintainer'),
+                ('PR_AUTHOR', 'fixture[bot] '),
+                ('BASE_REPO', 'other/repo'),
+                ('BASE_REPO', ''),
+                ('HEAD_REPO', 'fork/repo'),
+                ('HEAD_REPO', ''),
+                ('BASE_REF', 'release'),
+                ('PR_LABELS', 'other-label'),
+                ('HEAD_BRANCH', 'feature/prepare'),
+                ('HEAD_BRANCH', 'skill-release/prepare-v1.2.0-0'),
+                ('EXPECTED_APP_SLUG', ''),
+            ):
+                with self.subTest(provenance=field, value=value):
+                    rejected_preparation = run(
+                        EXPECTED_TEST_SHA=empty,
+                        **{**preparation, field: value},
+                    )
+                    self.assertNotEqual(rejected_preparation.returncode, 0)
+                    self.assertIn('integration diff is empty', rejected_preparation.stdout)
+            # Ordinary non-empty PRs still pass without preparation provenance.
+            git(root, 'checkout', '-q', 'main')
+            ordinary = run()
+            self.assertEqual(ordinary.returncode, 0, ordinary.stderr)
 
 
 if __name__ == '__main__':

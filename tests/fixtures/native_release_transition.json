@@ -195,21 +195,13 @@
       "id": "v2-preparation-as-catalog-promotion",
       "body": "<!-- native-skill-release-record-v2\n\nversion=v1.2.0\n\nsource_sha=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n\nsource_tree=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\n\ncandidate_sha=cccccccccccccccccccccccccccccccccccccccc\n\ncandidate_tree=dddddddddddddddddddddddddddddddddddddddd\n\nbridge_sha=eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee\n\nbridge_tree=ffffffffffffffffffffffffffffffffffffffff\n\nbase_sha=0000000000000000000000000000000000000000\n\nbase_tree=1111111111111111111111111111111111111111\n\noperation_workflow_sha=2222222222222222222222222222222222222222\n\nprevious_tag=v1.1.2\n\npreparation_pr=83\n\npreparation_check_run=123\n\nqualification_evidence={\"app_check\":{\"app_id\":\"123456\",\"conclusion\":\"success\",\"id\":\"123\",\"sha\":\"cccccccccccccccccccccccccccccccccccccccc\",\"status\":\"completed\",\"tree\":\"dddddddddddddddddddddddddddddddddddddddd\"},\"prepared\":[{\"bucket\":\"pass\",\"link\":\"https://github.com/danielbyon/development-process/actions/runs/1/job/2\",\"name\":\"CI\",\"state\":\"SUCCESS\",\"workflow\":\"CI\"}],\"required\":[\"CI\"],\"source\":[{\"bucket\":\"pass\",\"link\":\"https://github.com/danielbyon/development-process/actions/runs/1/job/2\",\"name\":\"CI\",\"state\":\"SUCCESS\",\"workflow\":\"CI\"}]}\n\nsource_pr=82\n\nsource_acceptance=issuecomment-7849028684:000874e7e4099d03fdb2b13b32737c699ee700a15626d64285270b4e7afa544d\n\nsource_check_links=https://github.com/danielbyon/development-process/actions/runs/1/job/2\n\noperation=publish\n\noperation_run_id=100\n\noperation_run_attempt=1\n\noperation_actor_id=327737\n\noperation_triggering_actor_id=327737\n\noperation_event=workflow_dispatch\n\noperation_head_branch=main\n\noperation_workflow_path=.github/workflows/native-skill-release-controller.yml\n\ncompatibility=reused Issue #56 and #59; no affected host contract changed\n\nsource_inventory=five-v2\n\ncandidate_inventory=five-v2\n\nbase_inventory=five-v2\n\nbridge_inventory=five-v2\n\nthreat_model_blob=5555555555555555555555555555555555555555\n\ncompatibility_reference=3333333333333333333333333333333333333333\n\ncompatibility_reference_evidence=issuecomment-9201\n\ncompatibility_baseline=4444444444444444444444444444444444444444\n\ncompatibility_baseline_evidence=issuecomment-9201\n\nnative-skill-release-record-v2 -->",
       "forced_classification": "catalog_promotion",
-      "expected": "reject",
-      "error": "Preparation record does not establish a catalog promotion"
-    },
-    {
-      "id": "v2-preparation-bypasses-candidate-validation",
-      "body": "<!-- native-skill-release-record-v2\n\nversion=v1.2.0\n\nsource_sha=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n\nsource_tree=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\n\ncandidate_sha=cccccccccccccccccccccccccccccccccccccccc\n\ncandidate_tree=dddddddddddddddddddddddddddddddddddddddd\n\nbridge_sha=eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee\n\nbridge_tree=ffffffffffffffffffffffffffffffffffffffff\n\nbase_sha=0000000000000000000000000000000000000000\n\nbase_tree=1111111111111111111111111111111111111111\n\noperation_workflow_sha=2222222222222222222222222222222222222222\n\nprevious_tag=v1.1.2\n\npreparation_pr=83\n\npreparation_check_run=123\n\nqualification_evidence={\"app_check\":{\"app_id\":\"123456\",\"conclusion\":\"success\",\"id\":\"123\",\"sha\":\"cccccccccccccccccccccccccccccccccccccccc\",\"status\":\"completed\",\"tree\":\"dddddddddddddddddddddddddddddddddddddddd\"},\"prepared\":[{\"bucket\":\"pass\",\"link\":\"https://github.com/danielbyon/development-process/actions/runs/1/job/2\",\"name\":\"CI\",\"state\":\"SUCCESS\",\"workflow\":\"CI\"}],\"required\":[\"CI\"],\"source\":[{\"bucket\":\"pass\",\"link\":\"https://github.com/danielbyon/development-process/actions/runs/1/job/2\",\"name\":\"CI\",\"state\":\"SUCCESS\",\"workflow\":\"CI\"}]}\n\nsource_pr=82\n\nsource_acceptance=issuecomment-7849028684:000874e7e4099d03fdb2b13b32737c699ee700a15626d64285270b4e7afa544d\n\nsource_check_links=https://github.com/danielbyon/development-process/actions/runs/1/job/2\n\noperation=publish\n\noperation_run_id=100\n\noperation_run_attempt=1\n\noperation_actor_id=327737\n\noperation_triggering_actor_id=327737\n\noperation_event=workflow_dispatch\n\noperation_head_branch=main\n\noperation_workflow_path=.github/workflows/native-skill-release-controller.yml\n\ncompatibility=reused Issue #56 and #59; no affected host contract changed\n\nsource_inventory=five-v2\n\ncandidate_inventory=five-v2\n\nbase_inventory=five-v2\n\nbridge_inventory=five-v2\n\nthreat_model_blob=5555555555555555555555555555555555555555\n\ncompatibility_reference=3333333333333333333333333333333333333333\n\ncompatibility_reference_evidence=issuecomment-9201\n\ncompatibility_baseline=4444444444444444444444444444444444444444\n\ncompatibility_baseline_evidence=issuecomment-9201\n\nnative-skill-release-record-v2 -->",
-      "candidate_validation_required": false,
-      "expected": "reject",
-      "error": "Candidate validation cannot be skipped"
+      "expected": "preparation"
     },
     {
       "id": "mixed-marker-classification",
       "body": "<!-- native-skill-release-record-v1\n\nversion=v1.2.0\n\nsource_sha=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n\nsource_tree=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\n\ncandidate_sha=cccccccccccccccccccccccccccccccccccccccc\n\ncandidate_tree=dddddddddddddddddddddddddddddddddddddddd\n\nbridge_sha=eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee\n\nbridge_tree=ffffffffffffffffffffffffffffffffffffffff\n\nbase_sha=0000000000000000000000000000000000000000\n\nbase_tree=1111111111111111111111111111111111111111\n\noperation_workflow_sha=2222222222222222222222222222222222222222\n\nprevious_tag=v1.1.2\n\npreparation_pr=83\n\npreparation_check_run=123\n\nqualification_evidence={\"app_check\":{\"app_id\":\"123456\",\"conclusion\":\"success\",\"id\":\"123\",\"sha\":\"cccccccccccccccccccccccccccccccccccccccc\",\"status\":\"completed\",\"tree\":\"dddddddddddddddddddddddddddddddddddddddd\"},\"prepared\":[{\"bucket\":\"pass\",\"link\":\"https://github.com/danielbyon/development-process/actions/runs/1/job/2\",\"name\":\"CI\",\"state\":\"SUCCESS\",\"workflow\":\"CI\"}],\"required\":[\"CI\"],\"source\":[{\"bucket\":\"pass\",\"link\":\"https://github.com/danielbyon/development-process/actions/runs/1/job/2\",\"name\":\"CI\",\"state\":\"SUCCESS\",\"workflow\":\"CI\"}]}\n\nsource_pr=82\n\nsource_acceptance=issuecomment-7849028684:000874e7e4099d03fdb2b13b32737c699ee700a15626d64285270b4e7afa544d\n\nsource_check_links=https://github.com/danielbyon/development-process/actions/runs/1/job/2\n\noperation=publish\n\noperation_run_id=100\n\noperation_run_attempt=1\n\noperation_actor_id=327737\n\noperation_triggering_actor_id=327737\n\noperation_event=workflow_dispatch\n\noperation_head_branch=main\n\noperation_workflow_path=.github/workflows/native-skill-release-controller.yml\n\ncompatibility=reused Issue #56 and #59; no affected host contract changed\n\nnative-skill-release-record-v2 -->",
       "expected": "reject",
-      "error": "ambiguous preparation record markers"
+      "error": "Release contains ambiguous preparation record markers"
     },
     {
       "id": "catalog-promotion-without-record",
@@ -221,45 +213,55 @@
   "lineage_cases": [
     {
       "id": "legacy-source-current-base",
+      "record": "v2-mixed-source-current-base",
       "source_inventory": "three-v1",
       "candidate_inventory": "three-v1",
       "base_inventory": "five-v2",
       "bridge_inventory": "five-v2",
-      "expected": "accept"
+      "expected": "accept",
+      "validator": "parse_versioned_release_record"
     },
     {
       "id": "current-source-current-base",
+      "record": "v2-current",
       "source_inventory": "five-v2",
       "candidate_inventory": "five-v2",
       "base_inventory": "five-v2",
       "bridge_inventory": "five-v2",
-      "expected": "accept"
+      "expected": "accept",
+      "validator": "parse_versioned_release_record"
     },
     {
       "id": "legacy-source-legacy-base",
+      "record": "v2-legacy",
       "source_inventory": "three-v1",
       "candidate_inventory": "three-v1",
       "base_inventory": "three-v1",
       "bridge_inventory": "three-v1",
-      "expected": "accept"
+      "expected": "accept",
+      "validator": "parse_versioned_release_record"
     },
     {
       "id": "source-candidate-mismatch",
+      "record": "v2-mixed-source-current-base",
       "source_inventory": "three-v1",
       "candidate_inventory": "five-v2",
       "base_inventory": "five-v2",
       "bridge_inventory": "five-v2",
       "expected": "reject",
-      "error": "Candidate inventory differs from source"
+      "validator": "parse_versioned_release_record",
+      "error": "Preparation record mixes source and candidate inventory"
     },
     {
       "id": "base-bridge-mismatch",
+      "record": "v2-mixed-source-current-base",
       "source_inventory": "three-v1",
       "candidate_inventory": "three-v1",
       "base_inventory": "five-v2",
       "bridge_inventory": "three-v1",
       "expected": "reject",
-      "error": "Bridge inventory differs from protected base"
+      "validator": "parse_versioned_release_record",
+      "error": "Preparation record mixes source and candidate inventory"
     },
     {
       "id": "missing-independent-reviewer",
@@ -268,6 +270,7 @@
         "plugins/development-process/skills/independent-reviewer/SKILL.md"
       ],
       "expected": "reject",
+      "validator": "validate_inventory",
       "error": "Candidate package contents do not match the approved inventory"
     },
     {
@@ -277,13 +280,20 @@
         "plugins/development-process/skills/independent-reviewer/tests/scenarios.md"
       ],
       "expected": "reject",
+      "validator": "validate_inventory",
       "error": "Candidate package contents do not match the approved inventory"
     },
     {
       "id": "mutable-policy-link",
       "source_inventory": "five-v2",
-      "mutation": "Replace the same-release policy link with main.",
+      "mutation": {
+        "kind": "replace",
+        "path": "plugins/development-process/skills/development-orchestrator/SKILL.md",
+        "old": "/blob/v1.0.0/docs/PROCESS.md",
+        "new": "/blob/main/docs/PROCESS.md"
+      },
       "expected": "reject",
+      "validator": "validate_package_metadata",
       "error": "Wrong active PROCESS.md reference"
     },
     {
@@ -293,13 +303,17 @@
         "docs/THREAT_MODEL.md"
       ],
       "expected": "reject",
+      "validator": "validate_inventory",
       "error": "Missing candidate universal threat model"
     },
     {
       "id": "catalog-backward",
-      "mutation": "Select a release target outside forward ancestry of the current catalog.",
+      "mutation": {
+        "kind": "disconnected-tag"
+      },
       "expected": "reject",
-      "error": "Catalog promotion is not forward"
+      "validator": "validate_catalog_promotion",
+      "error": "Catalog release target does not descend from the current production tag"
     },
     {
       "id": "older-source-newer-bridge-history",
@@ -308,7 +322,8 @@
       "base_inventory": "five-v2",
       "bridge_inventory": "five-v2",
       "historical_verification": "unchanged",
-      "expected": "accept"
+      "expected": "accept",
+      "validator": "prepare_revisions"
     }
   ],
   "historical_transport": {
@@ -580,10 +595,11 @@
     ]
   },
   "test_double_requirements": [
-    "Set RELEASE_APP_ID=123456 before parsing records; the durable App Check evidence uses that ID.",
-    "Materialize synthetic revisions with the declared inventories and trees before exercising Git-backed compatibility checks.",
-    "Register observation comments on Issue #59 with owner_id, exact comment IDs, issue_url, and the recorded timestamps.",
+    "Set RELEASE_APP_ID=123456 before parsing record cases; durable App Check evidence uses that ID.",
+    "Execute each lineage case through its declared production validator with materialized Git revisions.",
+    "Register observation comments on Issue #59 with owner_id, exact comment IDs, issue_url, and recorded timestamps.",
     "For inherited host evidence, keep the ChatGPT Workspace discovery contract identical between R1 and R3.",
-    "Replace synthetic revision aliases with materialized commit SHAs in acceptance and observation templates before execution."
+    "Replace synthetic revision aliases with materialized commit SHAs in acceptance and observation templates before execution.",
+    "Exercise candidate validation through _ci_evidence with and without the exact release candidate step."
   ]
 }

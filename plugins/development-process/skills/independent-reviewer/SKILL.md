@@ -17,7 +17,7 @@ Threat model: [docs/THREAT_MODEL.md](https://github.com/danielbyon/development-p
 
 Confirm that you did not author the candidate or any correction under review. The same harness or model may have participated in authoring in a separate execution; independence comes from execution and authorship separation. If you author a correction, another independent execution must review it.
 
-Use the accepted issue, approved assurance contract and approval reference, policy revision, inherited gates, full diff, and exact candidate identity. Verify the candidate tree and relevant target state. Do not review from summaries alone. Inspect actual source and tests through an authorized capability.
+Use the accepted issue, applicable assurance contract and assurance reference, policy revision, inherited gates, full diff, and exact candidate identity. Verify the candidate tree and relevant target state. Do not review from summaries alone. Inspect actual source and tests through an authorized capability. Verify that the issue-bound record references the applicable approved universal threat model and any project override at docs/THREAT_MODEL_OVERRIDES.md linked from AGENTS.md.
 
 ## Review method
 

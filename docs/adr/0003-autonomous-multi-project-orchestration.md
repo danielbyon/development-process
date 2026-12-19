@@ -34,13 +34,17 @@ One current assignment governs each conflicting operation. Supersession explicit
 
 Protocol-2 acceptance binds exact base, head, tree, review, Orchestrator inspection, required CI and checks, compatibility evidence, inventory, threat-model identity where applicable, lifecycle resolution, and mandatory-feedback disposition. It is an append-only Orchestrator-authored comment identified by comment ID and SHA-256 of the exact body. The authenticated account and existing task assignment establish Orchestrator authority; the Owner account alone does not.
 
-Holds may precede acceptance and may be target-scoped or acceptance-scoped. Revocations reference an existing acceptance. Same-head/base reissuance explicitly supersedes the prior acceptance and resolves every applicable hold or revocation. Exactly one final unrevoked, unsuperseded acceptance applies.
+A `READY` verdict records technical readiness under the applicable merge authorization. A `READY WITH EXPLICIT EXCEPTION` verdict is a separate Owner decision outside standing merge authority and is valid only with exact unedited Owner `exception_authorization` and `integration_authorization` records preceding the acceptance and binding the same base, head, and tree.
+
+Holds may precede acceptance and may be target-scoped or acceptance-scoped. Revocations reference an existing acceptance. Same-head/base reissuance applies only to unchanged targets and explicitly supersedes the prior acceptance and resolves every applicable hold or revocation. A changed head, base, tree, inventory, threat model, or compatibility reference starts a new integration identity and requires fresh readiness evidence. Exactly one final unrevoked, unsuperseded acceptance applies.
 
 Protocol-2 acceptance requires `created_at == updated_at <= merged_at`. Comment IDs order comments but not comments against a merge. Equal timestamps need exact merge-bound acceptance or lifecycle evidence. No waiting period or timestamp tolerance is introduced. Protocol-1 historical verification is unchanged.
 
+Initial five-Skill qualification observations are recorded in Issue #59 before final acceptance relies on them. Immutable-tag, package, same-release link, attestation, and catalog verification are actual post-publication stages before promotion.
+
 An unresolved pre-merge hold blocks integration. A post-merge hold needs an authorized hold release and a still-valid original pre-merge acceptance. Post-merge revocation blocks autonomous release. Recovery uses a new Owner-authorized revert and re-land through normal review, CI, and fresh pre-merge acceptance. Historical merge and revocation evidence remains unchanged.
 
-Orchestrator enforces these conditions immediately before integration. The release controller performs retrospective verification and cannot independently prevent an unauthorized substantive merge.
+Orchestrator enforces these conditions immediately before integration. A final fetch alone does not protect the accepted base through the merge operation; strict up-to-date checks, a merge queue, or shared serialization where those mechanisms are insufficient protect it, and an unresolved external race blocks integration. The release controller performs retrospective verification and cannot independently prevent an unauthorized substantive merge.
 
 ### 5. Preserve release lineage across inventory versions
 
@@ -68,7 +72,7 @@ The final reviewed PR head may become a later compatibility reference only after
 
 Cleanup follows assigned role, provenance, artifacts, current authority, and capability. Generic approval is not repeated inside a valid mandate. Exact-target verification, integration, enrollment reconciliation, protected resources, primary-main synchronization, guarded removal, and artifact containment remain mandatory. Standing authority adds no machine-wide discovery or deletion, primary-checkout file deletion, broad process termination, history rewriting, or MCP lifecycle authority.
 
-A qualified immutable release is not adoption. One explicit Owner action may adopt the amendment for identified active tasks after release. Existing task-bound evidence records the tasks, approval, immutable amendment revision, and effective scope. Original pins, provenance, independent restrictions, accepted obligations, failures, unverified results, substantive exceptions, and prior amendments remain unless expressly superseded. There is no implicit migration, retroactive authority, or reopening of completed work.
+A qualified immutable release is not adoption. One explicit Owner action may adopt the amendment for named active tasks after immutable release. Existing task-bound evidence records the covered active tasks, approval, immutable amendment revision, effective scope, and each generic gate or repeated generic requirement the adoption supersedes. Only the named superseded generic rules change. Original pins, provenance, independently imposed restrictions, accepted obligations, failures, unverified results, substantive exceptions, prior amendments unless expressly superseded, and unfinished work remain. There is no implicit migration, retroactive authority, or reopening of completed work.
 
 ## Alternatives considered
 
@@ -100,7 +104,7 @@ A qualified immutable release is not adoption. One explicit Owner action may ado
 
 ## Invariants
 
-1. Confirmed in-scope or candidate-introduced P0/P1 defects remain non-waivable.
+1. Confirmed in-scope or candidate-introduced P0/P1 defects remain non-waivable, and material in-scope P2 findings must be corrected.
 2. Independent non-authoring review and direct Orchestrator inspection remain distinct and cumulative.
 3. Every role acts only within recorded authority. No tool, credential, Skill, or test expands that authority.
 4. Whole-group scheduling and assignment supersession precede concurrent mutation.

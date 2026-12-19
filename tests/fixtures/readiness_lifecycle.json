@@ -732,6 +732,6 @@
     "Provide git.blob_sha for HEAD and git log --format=%B for MERGE_SHA using the case merge_message_lines.",
     "Select records in record_aliases order and pass them as GitHub comments to _accepted_review_v2.",
     "Register every record by comment ID for the GitHub comment lookup endpoint; authorization records 9101 and 9102 stay out of selected lifecycle records.",
-    "Compatibility reference authentication is covered by native_release_transition.json, not by this lifecycle fixture."
+    "Compatibility reference authentication is covered by tests/test_autonomous_orchestration.py::CompatibilityReferenceTests::test_reference_observation_must_be_authenticated_unedited_and_prior, not by this lifecycle fixture."
   ]
 }

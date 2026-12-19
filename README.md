@@ -30,7 +30,7 @@ The policy defines five task-scoped roles:
 
 Roles come from the task handoff or record. A harness, model, provider, session, terminal, tool, or activated Skill grants no authority. The same harness or model may author and review only in separate executions, and no execution may independently review its own correction.
 
-A standing mandate must identify its projects, accepted work, permitted operations, conditions, exclusions, policy and threat-model identities, source approval, and revocation state in existing task-bound evidence. Orchestrator may act only within that record. Owner can narrow or revoke the mandate prospectively. Revocation does not reopen completed work, but resumption requires reconciliation of current authority and restrictions.
+A standing mandate must identify its projects, accepted work, permitted operations, conditions, exclusions, policy and threat-model identities, source approval, and revocation state in existing task-bound evidence. Orchestrator may act only within that record. Under a standing mandate, the Orchestrator reports progress periodically and escalates only reserved decisions, identifying the evidence, the authority limit or missing Owner decision, options and trade-offs, a recommendation, affected work, and the safe work that can continue. Owner can narrow or revoke the mandate prospectively. Revocation does not reopen completed work, but resumption requires reconciliation of current authority and restrictions.
 
 ## Assurance, scheduling, and adoption
 
@@ -40,7 +40,7 @@ The universal threat model supplies default boundaries. A project may maintain `
 
 After immutable release and explicit adoption for the task, concurrent implementation is the default under a standing mandate. Before scheduling a group, Orchestrator must reconcile assignments and supersession, then inspect file overlap, interfaces, migrations, mutable resources, shared tests, integration order, and conflicts across the whole group. Serialize only the affected work when conflicts or unverified compatibility require it.
 
-Publication, installation, activation, and adoption are separate operations. The autonomy proposed by Issue #85 cannot authorize its own implementation, merge, publication, activation, or adoption. Existing tasks retain their approved handoff identities and restrictions. One explicit Owner action may adopt a qualified immutable autonomous amendment for identified active tasks, but it does not implicitly migrate tasks or reopen completed work.
+Publication, installation, activation, and adoption are separate operations. The autonomy proposed by Issue #85 cannot authorize its own implementation, merge, publication, activation, or adoption. Existing tasks retain approved handoff identities and restrictions. After immutable publication, one explicit Owner action may adopt the qualified immutable autonomous amendment for named active tasks within the recorded effective scope, and it names each generic gate or repeated generic requirement that adoption supersedes. Publication, catalog promotion, installation, or availability of a newer version does not itself migrate a task; the recorded policy-pin update carries adoption into the task. Adoption preserves existing restrictions, obligations, prior results including failures and unverified evidence, exceptions, prior amendments, original pins, provenance, and unfinished work, and does not implicitly migrate other tasks or reopen completed work.
 
 ## Skill distribution
 
@@ -86,7 +86,7 @@ The suites validate portable manifests and catalogs, native release lineage and 
 
 Apply the policy prospectively. Existing repositories adopt it on their next task and add CI for relevant local suites when needed. New tasks use the identity in the active Skill. Existing tasks retain their recorded pins, source, policy, builder identities, independently imposed restrictions, accepted obligations, and prior amendments. Do not rewrite historical task records.
 
-After a qualified immutable release, Owner may explicitly adopt the autonomous amendment for identified active tasks in one action. Record the covered tasks, approval, immutable amendment revision, and effective scope in existing task-bound evidence. Preserve prior MCP and cleanup amendments unless expressly superseded. No repeat approval is required for covered tasks, and unresolved material authority conflicts pause only the affected work.
+After qualified immutable release, the Owner may explicitly adopt the autonomous amendment for named active tasks in one recorded action. Record the covered active tasks, approval, immutable amendment revision, effective scope, and each generic gate or repeated generic requirement that adoption supersedes in existing task-bound evidence. Preserve historical provenance, source and policy identities, prior approvals, independently imposed restrictions, accepted obligations, failed or unverified results, substantive exceptions, previous amendments, original pins, review and qualification evidence, and unfinished work. Preserve prior MCP and cleanup amendments unless expressly superseded. Only named superseded generic rules change. No repeat approval is required for covered tasks, and unresolved material authority conflicts pause only affected work.
 
 Owner also controls migration from standalone Skills to a qualified unified plugin:
 
