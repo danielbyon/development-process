@@ -76,6 +76,8 @@ RECORD_MARKERS = {
 }
 RECORD_START, RECORD_END = RECORD_MARKERS["v1"]
 RECORD_MARKER_PREFIX = "native-skill-release-record-"
+PRODUCTION_PENDING = "production-pending"
+PRODUCTION_HOSTS = ("ChatGPT Workspace", "Codex")
 COMPATIBILITY_DISPOSITION = "reused Issue #56 and #59; no affected host contract changed"
 
 
@@ -904,7 +906,12 @@ def parse_versioned_release_record(body: str) -> tuple[str, dict[str, str]]:
             or result["operation_head_branch"] != "main"
             or result["operation_workflow_path"] != ".github/workflows/native-skill-release-controller.yml"):
         raise ReleaseError("Preparation record has incomplete authorization identities")
-    if (result["compatibility"] != COMPATIBILITY_DISPOSITION
+    pending = result["compatibility"] == PRODUCTION_PENDING
+    if pending and (version != "v2" or result["source_inventory"] != CURRENT_INVENTORY
+                    or not re.fullmatch(r"issuecomment-[1-9][0-9]*:[a-f0-9]{64}", result["source_acceptance"])
+                    or result["threat_model_blob"] == "none"):
+        raise ReleaseError("Pending production observation requires a sealed five-Skill acceptance")
+    if (not pending and result["compatibility"] != COMPATIBILITY_DISPOSITION
             and not re.fullmatch(r"focused-pass:issuecomment-[1-9][0-9]*", result["compatibility"])):
         raise ReleaseError("Preparation record has an unapproved compatibility disposition")
     if Version.from_tag(result["version"]) is None:
@@ -929,7 +936,7 @@ def parse_versioned_release_record(body: str) -> tuple[str, dict[str, str]]:
                 raise ReleaseError(f"Preparation record has an invalid {field}")
         for field in (
                 "compatibility_reference_evidence", "compatibility_baseline_evidence"):
-            if not compatibility_evidence_id_valid(result[field]):
+            if not _valid_compatibility_evidence(result[field], pending):
                 raise ReleaseError(f"Preparation record has an invalid {field}")
     check_links = result["source_check_links"].split("|")
     if (not check_links or any(not value.startswith("https://github.com/")
@@ -1695,6 +1702,12 @@ def compatibility_evidence_id_valid(value: str) -> bool:
             or re.fullmatch(r"issuecomment-[1-9][0-9]*", value) is not None)
 
 
+def _valid_compatibility_evidence(value, pending):
+    if pending:
+        return value == PRODUCTION_PENDING
+    return isinstance(value, str) and compatibility_evidence_id_valid(value)
+
+
 def historical_compatibility_record(evidence_id: str, reference: str) -> dict[str, Any]:
     """Resolve only explicitly approved historical compatibility identities."""
     record = HISTORICAL_COMPATIBILITY_EVIDENCE.get(evidence_id)
@@ -1999,6 +2012,12 @@ def _accepted_review_v2(git, github, pr, base, head, tree, comments):
         ("Integration hold release: ", "hold_release"),
     )
     for comment in comments:
+        # An edit can erase the marker, change the target or break the JSON.
+        if not comment.get("created_at") or comment.get("created_at") != comment.get("updated_at"):
+            raise ReleaseError(
+                f"Lifecycle evidence was edited (comment {comment.get('id')}, unknown original scope). "
+                "Reconcile the original decision before relying on this integration"
+            )
         body = comment.get("body") or ""
         markers = sum(_record_marker_count(body, prefix) for prefix, _ in prefixes)
         found = [
@@ -2009,13 +2028,6 @@ def _accepted_review_v2(git, github, pr, base, head, tree, comments):
         if markers != len(found):
             raise ReleaseError("Ambiguous lifecycle record marker")
         if not found:
-            # The comments API gives us the current body, not its edit history.
-            # Without an intact decision we cannot tell which target was vetoed.
-            if not comment.get("created_at") or comment.get("created_at") != comment.get("updated_at"):
-                raise ReleaseError(
-                    f"Edited Owner comment {comment.get('id')} has unknown original scope. "
-                    "Reconcile the original decision before relying on this integration"
-                )
             continue
         if len(found) != 1:
             raise ReleaseError("A lifecycle comment contains multiple records")
@@ -2027,12 +2039,6 @@ def _accepted_review_v2(git, github, pr, base, head, tree, comments):
         if any(not isinstance(evidence.get(key), str) or not SHA.fullmatch(evidence[key])
                for key in ("base", "head", "tree")):
             raise ReleaseError("Invalid or missing lifecycle target")
-        # A replacement body cannot prove the original protocol or target.
-        created = _api_timestamp(comment.get("created_at"), "Lifecycle evidence")
-        if created != _api_timestamp(comment.get("updated_at"), "Lifecycle evidence"):
-            raise ReleaseError(
-                f"Lifecycle evidence was edited (comment {comment.get('id')}, unknown original scope)"
-            )
         records.append({
             "kind": kind, "evidence": evidence, "comment": comment,
             "identity": _record_identity(comment),
@@ -2093,7 +2099,22 @@ def _accepted_review_v2(git, github, pr, base, head, tree, comments):
                     or any(not isinstance(value, str) for value in evidence[field])):
                 raise ReleaseError("Acceptance supersession fields are invalid")
         compatibility = evidence.get("compatibility")
-        if compatibility != "reuse" and not re.fullmatch(
+        pending = compatibility == PRODUCTION_PENDING
+        if pending:
+            allowed = {
+                "acceptance_protocol", "verdict", "base", "head", "tree", "independent_review",
+                "orchestrator_inspection", "required_ci", "checks", "mandatory_feedback",
+                "compatibility", "compatibility_reference", "compatibility_reference_evidence",
+                "compatibility_baseline", "compatibility_baseline_evidence", "affected_hosts",
+                "inventory", "threat_model_blob", "supersedes", "resolves", "published_host_checks",
+                "exception_authorization", "integration_authorization",
+            }
+            if (inventory != CURRENT_INVENTORY or evidence.keys() - allowed
+                    or evidence.get("compatibility_reference") != head
+                    or evidence.get("compatibility_baseline") != base
+                    or evidence.get("published_host_checks", {}) != {}):
+                raise ReleaseError("Invalid pending production scope or mixed host evidence")
+        elif compatibility != "reuse" and not re.fullmatch(
                 r"focused-pass:issuecomment-[1-9][0-9]*", str(compatibility)):
             raise ReleaseError("Acceptance has an invalid compatibility disposition")
         for field in ("compatibility_reference", "compatibility_baseline"):
@@ -2101,12 +2122,17 @@ def _accepted_review_v2(git, github, pr, base, head, tree, comments):
                 raise ReleaseError("Acceptance lacks exact compatibility references")
         for field in (
                 "compatibility_reference_evidence", "compatibility_baseline_evidence"):
-            if not compatibility_evidence_id_valid(str(evidence.get(field, ""))):
+            if not _valid_compatibility_evidence(evidence.get(field), pending):
                 raise ReleaseError("Acceptance lacks compatibility evidence identity")
         if not isinstance(evidence.get("affected_hosts"), list) or any(
                 host not in {"ChatGPT Workspace", "Codex"}
                 for host in evidence["affected_hosts"]):
             raise ReleaseError("Acceptance has an invalid affected-host scope")
+        if pending:
+            hosts = evidence["affected_hosts"]
+            if (len(hosts) != len(set(hosts)) or
+                    (declared_inventory(git, base) != CURRENT_INVENTORY and set(hosts) != set(PRODUCTION_HOSTS))):
+                raise ReleaseError("Incomplete or duplicate production host scope")
         checks = evidence.get("published_host_checks", {})
         if not isinstance(checks, dict) or any(
                 host not in {"ChatGPT Workspace", "Codex"} or not isinstance(check, str)
@@ -2206,7 +2232,8 @@ def _accepted_review_v2(git, github, pr, base, head, tree, comments):
             "inventory", "threat_model_blob", "compatibility_reference",
             "compatibility_reference_evidence", "compatibility_baseline",
             "compatibility_baseline_evidence",
-        )) + (record["evidence"].get("published_host_checks", {}),)
+        )) + (evidence.get("published_host_checks", {}),
+              evidence["affected_hosts"] if evidence["compatibility"] == PRODUCTION_PENDING else None)
 
     successors: dict[str, str] = {}
     for record in acceptances:
@@ -2231,7 +2258,15 @@ def _accepted_review_v2(git, github, pr, base, head, tree, comments):
             previous = veto["evidence"]["acceptance"]
             if readiness_identity(by_identity[previous]) == readiness_identity(record):
                 continue
-            prior_checks = by_identity[previous]["evidence"].get("published_host_checks", {})
+            previous_evidence = by_identity[previous]["evidence"]
+            if (record["evidence"]["compatibility"] == PRODUCTION_PENDING
+                    and previous_evidence["compatibility"] != PRODUCTION_PENDING):
+                raise ReleaseError("Cannot downgrade an existing compatibility obligation")
+            if previous_evidence["compatibility"] == PRODUCTION_PENDING and (
+                    record["evidence"]["compatibility"] != PRODUCTION_PENDING
+                    or not set(previous_evidence["affected_hosts"]) <= set(record["evidence"]["affected_hosts"])):
+                raise ReleaseError("Fresh readiness loses pending production obligations")
+            prior_checks = previous_evidence.get("published_host_checks", {})
             if not prior_checks.items() <= record["evidence"].get("published_host_checks", {}).items():
                 raise ReleaseError("Fresh readiness loses a published host check")
             if previous in successors:
@@ -2859,6 +2894,8 @@ class ReleaseController:
             try:
                 record = parse_release_record(existing.get("body", ""))
             except ReleaseError:
+                if contains_record_marker(existing.get("body", "")):
+                    raise
                 recovered = self._recover_preparation(version, source_sha, required, operation)
                 if recovered is None:
                     raise ReleaseError("Existing release has no recoverable exact preparation record")
@@ -3067,7 +3104,7 @@ class ReleaseController:
             raise ReleaseError("Trusted controller changed before release mutation")
         if not self._verify_preparation_record(
                 record, int(record["preparation_pr"]), int(record["preparation_check_run"]),
-                required, allow_durable_evidence=True):
+                required, allow_durable_evidence=True, before_publication=draft is not None):
             raise ReleaseError("Release lacks accepted protected preparation")
         tag = record["version"]
         version = Version.parse(tag[1:])
@@ -3683,7 +3720,7 @@ class ReleaseController:
                                    check_run_id: int, required: list[str],
                                    *, require_merged: bool = True,
                                    allow_durable_evidence: bool = False,
-                                   published_release=None) -> bool:
+                                   published_release=None, before_publication=False) -> bool:
         if int(record["preparation_pr"]) != preparation_pr or int(record["preparation_check_run"]) != check_run_id:
             return False
         if allow_durable_evidence and not require_merged:
@@ -3761,8 +3798,13 @@ class ReleaseController:
             checks = self.github.required_pr_checks(preparation_pr, required)
             if normalize_check_evidence(checks) != evidence["prepared"]:
                 return False
-        if published_release is not None:
-            self._check_published_hosts(published_release, source["published_host_checks"])
+        if published_release is not None or before_publication:
+            status = self._production_results(record, source, main_sha, published_release)
+            if published_release is not None:
+                if record["compatibility"] == PRODUCTION_PENDING:
+                    published_release["production_discovery"] = status
+                else:
+                    self._check_published_hosts(published_release, source["published_host_checks"])
         return True
 
     def _previous(self, source):
@@ -4062,6 +4104,16 @@ class ReleaseController:
         substantive_base = source.get("substantive_base")
         acceptance_identity = source.get("acceptance")
         acceptance_created_at = source.get("acceptance_created_at")
+        if disposition == PRODUCTION_PENDING:
+            if (inventory != CURRENT_INVENTORY or reference != substantive_head
+                    or baseline != substantive_base or reference_evidence != PRODUCTION_PENDING
+                    or baseline_evidence != PRODUCTION_PENDING or source.get("published_host_checks")):
+                raise ReleaseError("Invalid pending production identity")
+            proposed = self._compatibility_contract(sha, inventory)
+            before = self._compatibility_contract(baseline, declared_inventory(self.git, baseline))
+            if any(before[host] != proposed[host] and host not in affected for host in supported):
+                raise ReleaseError("Pending production scope omits changed discovery paths")
+            return PRODUCTION_PENDING
         if baseline_evidence.startswith("historical:"):
             baseline_inventory = historical_compatibility_record(
                 baseline_evidence, baseline,
@@ -4230,6 +4282,165 @@ class ReleaseController:
                 raise ReleaseError("A conflicting open catalog PR prevents stale-release cleanup")
             self.github.close_pull_request(pr["number"])
 
+    def _production_history(self):
+        """Return authenticated observations and edits whose original scope is unknown."""
+        edits = []
+        prefix = "Production discovery: "
+        page = 1
+        observations = []
+        while True:
+            batch = self.github.api(
+                f"/repos/{self.repository}/issues/59/comments?per_page=100&page={page}", token="github")
+            if not isinstance(batch, list):
+                raise ReleaseError("Missing Issue #59 production history")
+            for comment in batch:
+                if (comment.get("user", {}).get("id") != OWNER_ID
+                        or comment.get("issue_url") != f"https://api.github.com/repos/{self.repository}/issues/59"):
+                    continue
+                body = comment.get("body") or ""
+                order = _comment_order(comment, "Production discovery")
+                updated = _api_timestamp(comment.get("updated_at"), "Production discovery")
+                if updated != order[0]:
+                    edits.append((max(updated, order[0]), comment["id"]))
+                    continue
+                markers = _record_marker_count(body, prefix)
+                if not markers:
+                    continue
+                if markers != 1 or not body.startswith(prefix) or len(body.splitlines()) != 1:
+                    raise ReleaseError("Ambiguous production discovery marker")
+                data = _decode_json(body[len(prefix):].encode(), "Production discovery", unique_keys=True)
+                if (data.keys() != {"release_id", "tag", "target", "catalog_merge", "inventory",
+                                    "skills", "host", "method", "result", "limits"}
+                        or type(data["release_id"]) is not int or data["release_id"] <= 0
+                        or not isinstance(data["tag"], str) or not Version.from_tag(data["tag"])
+                        or any(not isinstance(data[key], str) or not SHA.fullmatch(data[key])
+                               for key in ("target", "catalog_merge"))
+                        or data["inventory"] != CURRENT_INVENTORY or data["skills"] != list(SKILLS)
+                        or data["host"] not in PRODUCTION_HOSTS
+                        or data["method"] not in ("manual-refresh", "automatic-update")
+                        or data["result"] not in ("PASS", "FAIL")
+                        or not isinstance(data["limits"], str) or not data["limits"].strip()):
+                    raise ReleaseError("Invalid production discovery evidence")
+                observations.append((order, data))
+            if len(batch) < 100:
+                break
+            page += 1
+        return observations, edits
+
+    def _production_results(self, record, source, main_sha, release=None):
+        """Keep failure checks live across publication, selection and reconciliation."""
+        observations, edits = self._production_history()
+        tag = record["version"]
+        current = _catalog_tag(_load_catalog(self.git, main_sha))
+        selected = current == tag
+        pending = record["compatibility"] == PRODUCTION_PENDING
+        status = dict.fromkeys(PRODUCTION_HOSTS, "UNVERIFIED")
+        previous = current
+        if selected and (observations or edits):
+            merge = self.git.run("rev-list", "--first-parent", "-1", main_sha, "--", CATALOG)
+            parents = self.git.parents(merge)
+            if len(parents) != 2:
+                raise ReleaseError("Unknown previous catalog selection")
+            previous = _catalog_tag(_load_catalog(self.git, parents[0]))
+
+        # An edit can hide a veto on the outgoing pin even before the next publication.
+        if edits:
+            for item in (release, self.github.release_by_tag(previous) if previous else None):
+                if not item or not item.get("published_at"):
+                    continue
+                published = _api_timestamp(item["published_at"], "Production publication")
+                relevant = [number for when, number in edits if when >= published]
+                if not relevant:
+                    continue
+                if item is release:
+                    applicable = pending
+                else:
+                    # Direct UI publication may have omitted the sealed preparation body.
+                    body = item.get("body") or ""
+                    if contains_record_marker(body):
+                        prior_record = parse_release_record(body)
+                    else:
+                        verified = self.verify_published(item["id"], previous, self.github.resolve_tag(previous))
+                        prior_record = verified["preparation_record"]
+                    applicable = prior_record["compatibility"] == PRODUCTION_PENDING
+                if applicable:
+                    raise ReleaseError(f"Reconcile edited production evidence {relevant[0]}")
+
+        for (when, _), data in observations:
+            if (data["tag"] == tag or data["target"] == record["candidate_sha"]
+                    or (release and data["release_id"] == release["id"])):
+                if (not release or data["tag"] != tag or data["release_id"] != release["id"]
+                        or data["target"] != record["candidate_sha"]):
+                    raise ReleaseError("Conflicting production release identity")
+                if data["result"] == "FAIL":
+                    status[data["host"]] = "FAIL"
+            if data["tag"] == previous and data["result"] == "FAIL" and (
+                    not pending or data["host"] not in source["affected_hosts"]
+                    or when >= _api_timestamp(source["acceptance_created_at"], "Acceptance")):
+                raise ReleaseError("Production failure requires fresh readiness for the affected host")
+
+        if "FAIL" in status.values():
+            raise ReleaseError(f"Production discovery failed for {tag}: {status}. Stop distribution")
+        if pending and release:
+            if selected and observations:
+                self._apply_production_results(status, observations, source, main_sha, release)
+            self._summary({"production_tag": tag, **status})
+        return status
+
+    def _production_selection(self, main, release):
+        """Bind a result to the App's sealed selection on protected first-parent history."""
+        merge = self.git.run("rev-list", "--first-parent", "-1", main, "--", CATALOG)
+        pr, base, head = _source_pr(self.git, self.github, merge)
+        body = pr.get("body") or ""
+        if (pr["user"]["login"] != os.environ["RELEASE_APP_SLUG"] + "[bot]"
+                or pr.get("merged_by", {}).get("id") != 41898282
+                or body.count(PROMOTION_MARKER) != 1
+                or _seal(body) not in self.git.run("log", "-1", "--format=%B", merge).splitlines()):
+            raise ReleaseError("Unverified production selection")
+        data = _decode_json(body.split(PROMOTION_MARKER)[1].encode(), "Catalog promotion", unique_keys=True)
+        expected = {"base": base, "head": head, "tree": self.git.tree(merge),
+                    "release_id": release["id"], "tag": release["tag_name"],
+                    "target": release["resolved_target_sha"]}
+        if any(data.get(k) != value for k, value in expected.items()):
+            raise ReleaseError("Production selection differs from publication")
+        _publication_evidence(self.github, data)
+        return merge, base, _api_timestamp(pr["merged_at"], "Catalog selection")
+
+    def _apply_production_results(self, status, observations, source, main_sha, release):
+        """Only credit the current selection or its immediately preceding verified pin."""
+        tag = release["tag_name"]
+        selection, base, selected_at = self._production_selection(main_sha, release)
+        previous = _catalog_tag(_load_catalog(self.git, base))
+        prior = None
+        for (observed, _), data in observations:
+            host = data["host"]
+            if data["tag"] == tag:
+                if (data["catalog_merge"] == selection
+                        and observed > max(selected_at, _api_timestamp(release["published_at"], "Publication"))
+                        and status[host] != "FAIL"):
+                    status[host] = "PASS"
+            elif (previous and data["tag"] == previous and host not in source["affected_hosts"]
+                  and status[host] == "UNVERIFIED" and observed < selected_at):
+                if any(row["tag"] == previous and row["host"] == host and row["result"] == "FAIL"
+                       for _, row in observations):
+                    continue
+                if prior is None:
+                    prior_tag = self.github.release_by_tag(previous)
+                    prior = self.verify_published(prior_tag["id"], previous, self.github.resolve_tag(previous))
+                    record = prior["preparation_record"]
+                    if (record["compatibility"] != PRODUCTION_PENDING or not self._verify_preparation_record(
+                            record, int(record["preparation_pr"]), int(record["preparation_check_run"]),
+                            [], allow_durable_evidence=True)):
+                        raise ReleaseError("Prior production evidence lacks a verified pending release")
+                    prior_merge, _, prior_selected = self._production_selection(base, prior)
+                    prior_time = max(prior_selected, _api_timestamp(prior["published_at"], "Previous publication"))
+                if (data["catalog_merge"] == prior_merge and data["release_id"] == prior["id"]
+                        and data["target"] == prior["resolved_target_sha"]
+                        and prior_time < observed < _api_timestamp(source["acceptance_created_at"], "Acceptance")
+                        and self._compatibility_contract(data["target"], CURRENT_INVENTORY)[host]
+                        == self._compatibility_contract(release["resolved_target_sha"], CURRENT_INVENTORY)[host]):
+                    status[host] = f"REUSED {previous}"
+
     def _check_published_hosts(self, release, checks):
         """Read tag-specific results only for checks in the sealed acceptance."""
         if not checks:
@@ -4377,6 +4588,7 @@ class ReleaseController:
                     raise ReleaseError("Current catalog tag resolves to a different release target")
                 return {
                     "promotion": "PASS — already promoted",
+                    "production_discovery": release.get("production_discovery", "historical rules"),
                     "release_id": release["id"], "tag": release["tag_name"],
                     "target_sha": release["resolved_target_sha"],
                     "previous_catalog_tag": current_tag,
@@ -4507,8 +4719,12 @@ class ReleaseController:
                 latest_release, required, pr["number"], merged=merged, expected=updated,
                 parents=[base_sha, commit], tree=tree, seal=_seal(accepted),
             )
+            # Reconciliation reads a fresh publication. Return its post-write observations.
+            if "production_discovery" in latest_release:
+                release["production_discovery"] = latest_release["production_discovery"]
             return {
                 "promotion": "PASS",
+                "production_discovery": latest_release.get("production_discovery", "historical rules"),
                 "release_id": release["id"], "tag": release["tag_name"],
                 "target_sha": release["resolved_target_sha"],
                 "catalog_pr": pr["number"], "catalog_merge_sha": merged.get("sha"),
@@ -4555,7 +4771,7 @@ class ReleaseController:
                            "release_id": release["id"], "reason": reason})
             raise ReleaseError(
                 f"Release {release['id']}, catalog PR #{number}, observed selection {tag}. "
-                f"Reconcile before authorized forward recovery. {reason}"
+                f"Stop distribution. Reconcile before authorized forward recovery. {reason}"
             ) from error
 
     def _catalog_tree(self, base_sha: str, catalog: dict[str, Any]) -> str:
