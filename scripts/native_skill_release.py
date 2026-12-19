@@ -2013,7 +2013,8 @@ def _accepted_review_v2(git, github, pr, base, head, tree, comments):
                 or evidence.get("mandatory_feedback") != "resolved"):
             raise ReleaseError("Acceptance does not establish final readiness")
         if evidence["verdict"] == "READY WITH EXPLICIT EXCEPTION":
-            if evidence.get("exception_authorization") == evidence.get("integration_authorization"):
+            if (evidence.get("exception_authorization")
+                    and evidence["exception_authorization"] == evidence.get("integration_authorization")):
                 raise ReleaseError("Exceptional integration requires distinct Owner authorizations")
             for field in ("exception_authorization", "integration_authorization"):
                 _exception_authorization(
