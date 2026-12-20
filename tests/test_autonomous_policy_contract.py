@@ -160,6 +160,45 @@ class HourlyReportingTests(unittest.TestCase):
                 self.assertTrue(case["decisions"])
                 self.check_safeguards(section, case["required"], [])
 
+    def test_hourly_contract_rejects_reversed_and_narrowed_instructions(self):
+        policy = (ROOT / "docs/PROCESS.md").read_text()
+        scenarios = (ROOT / "skills/development-orchestrator/tests/scenarios.md").read_text()
+        delivery = self.contract["cases"]["F07"]
+        mutations = {
+            "2. Scope, planning, risk": [
+                ("prefer **running**", "never prefer **running**"),
+                ("use **queued**", "never use **queued**"),
+                ("intermittent access, fresh polls and delivery failures cannot reset",
+                 "fresh polls or delivery failures reset the gap. intermittent access cannot reset"),
+            ],
+            "4. Worktrees and Delegation v3": [
+                ("correct unattended work immediately", "do not correct unattended work immediately"),
+                ("state when no material change was verified", "do not state when no material change was verified"),
+                ("preserve potentially unseen diagnoses, reassignments, splits, removals, "
+                 "completions and other material changes", "preserve only completions"),
+                ("continuous pr monitoring requires configuration under §10 even if the host supports it.", ""),
+                ("establish that the former execution", "do not establish that the former execution"),
+                ("or isolate every successor resource", "or never isolate every successor resource"),
+            ],
+            delivery["scenario"]: [
+                ("carry both changes", "do not carry both changes"),
+            ],
+        }
+        for target, edits in mutations.items():
+            if target == delivery["scenario"]:
+                section = scenario_section(scenarios, target)
+                required = delivery["required"]
+            else:
+                section = markdown_section(policy, target, SECTION_BOUNDARIES[target])
+                required = self.contract["policy"][target]
+            contract = {"required": required, "forbidden": []}
+            self.assertEqual(contract_violations(section, contract), [])
+            for original, weakened in edits:
+                with self.subTest(target=target, edit=weakened or original):
+                    self.assertEqual(section.count(original), 1)
+                    mutated = section.replace(original, weakened)
+                    self.assertTrue(contract_violations(mutated, contract))
+
     def test_historical_replay_preserves_conditions_and_timing(self):
         path = ROOT / "skills/development-orchestrator/tests/scenarios.md"
         section = scenario_section(path.read_text(), "PORTFOLIO-HISTORY")

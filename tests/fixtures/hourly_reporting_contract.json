@@ -11,7 +11,8 @@
       "admission evidence", "residual obligations", "unexplained omissions", "distinct open Owner decision IDs",
       "seven state counts plus Unverified", "last reliable observation", "whole-task pause",
       "establish **Complete** only with evidence", "for **Paused**, cite the explicit instruction",
-      "prefer **Running** when credible", "use **Queued** for admitted work awaiting its first start or resumption",
+      "\n2. Prefer **Running** when credible, still-applicable observations show assigned development actively advancing an obligation.",
+      "\n3. With no active execution and independent authorized work available, use **Queued** for admitted work awaiting its first start or resumption.",
       "**Owner Decision Required** needs a specific reserved decision controlling the next step",
       "**Blocked** needs a verified obstacle preventing further authorized progress",
       "**Waiting** needs an identified external event in motion that controls progress",
@@ -19,14 +20,18 @@
       "outside the seven states", "unknown duration", "state entry", "last verified material advance",
       "earliest supported onset", "first detection", "every elapsed threshold",
       "one hour | Verify execution", "two hours | Reassess health", "three hours | Explicitly report",
-      "each subsequent hour | Keep the concern visible", "cannot reset an unresolved gap",
+      "each subsequent hour | Keep the concern visible",
+      ". Intermittent access, fresh polls and delivery failures cannot reset an unresolved gap.",
       "do not advance progress", "cannot compel a retry", "every applicable result"
     ],
     "4. Worktrees and Delegation v3": [
-      "correct unattended work immediately", "even while another task runs", "zero verified Running",
+      ". Correct unattended work immediately, even while another task runs.", "zero verified Running",
+      ". Establish that the former execution has stopped writing, or isolate every successor resource it could still modify.",
       "next opportunity", "expired authority", "wake-up", "cross-session visibility",
-      "continuous PR monitoring requires configuration", "missed intervals",
-      "last successfully reported observation", "possible duplication", "no material change was verified",
+      ". Continuous PR monitoring requires configuration under §10 even if the host supports it.", "missed intervals",
+      "last successfully reported observation", "possible duplication",
+      ". Preserve potentially unseen diagnoses, reassignments, splits, removals, completions and other material changes.",
+      ". State when no material change was verified.",
       "materially uncertain confirmation cannot advance the baseline",
       "only when the supported delivery mechanism establishes successful reporting",
       "loss of visibility cannot establish that a writer stopped", "original timestamp", "same identity", "distinct completion event",
@@ -71,9 +76,9 @@
     "F07": {
       "decisions": ["D4", "D5", "D9", "D10"],
       "scenario": "PORTFOLIO-DELIVERY",
-      "required": ["deliver at 09:20", "at 09:50", "fail the 10:20 delivery", "at 11:20 compare to 09:20 in both runs",
-                   "carry both changes", "uncertain confirmation", "keep the progress clock at 09:50",
-                   "no material change was verified", "do not repeat the assignment"]
+      "required": ["deliver at 09:20", "at 09:50", "fail the 10:20 delivery", "at 11:20 compare to 09:20 in both runs. Carry both changes, flag possible duplication when uncertain", "uncertain confirmation", "keep the progress clock at 09:50",
+                   ". After successful recovery, the next unchanged report states that no material change was verified.",
+                   ". Do not repeat the assignment"]
     }
   },
   "historical": {
