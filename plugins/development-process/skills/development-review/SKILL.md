@@ -117,7 +117,7 @@ Authorization does not change a failed or unverified criterion into a pass. A pe
 
 ## Review hourly reporting evidence
 
-When assessing standing-mandate work, check the reporting state against the observation cutoff and PROCESS §§1, 2 and 4. Verify Phase, readiness, restrictions and holds independently. Reconcile identities before counts, then check distinct decision IDs, elapsed reassessments and corrections to unattended work. Treat gaps as missing evidence. Require actual authority and writer isolation before resumption.
+When assessing standing-mandate work, check the reporting state against the observation cutoff and PROCESS §§1, 2 and 4. Verify Phase, readiness, restrictions and holds independently. Reconcile identities before counts, then check distinct decision IDs, elapsed reassessments and corrections to unattended work. Treat gaps as missing evidence. Before resumed mutation, verify current authority and explicit supersession of any conflicting assignment. Establish that the former execution stopped writing or isolate every resource it could still modify. Continue compatible authorized work.
 
 Check the last successful delivery against material changes and completion evidence. A merge with required pending cleanup cannot support Complete. Preserve unseen changes and original event times through uncertain delivery and reopening. Verify one current row and distinct completion events. Reporting retirement never authorizes a repeated operation or changes the closeout result. Discovery coverage labels remain separate and standalone discovery remains terminal.
 

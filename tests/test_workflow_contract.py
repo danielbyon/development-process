@@ -2273,6 +2273,8 @@ class WorkflowContractTests(unittest.TestCase):
             ),
             "plugins/development-process/skills/development-review/SKILL.md": (
                 "reporting state", "successful delivery", "pending cleanup", "reopening",
+                "before resumed mutation, verify current authority",
+                "establish that the former execution stopped writing or isolate every resource it could still modify",
             ),
         }
         for path, phrases in required.items():
