@@ -2258,6 +2258,56 @@ class WorkflowContractTests(unittest.TestCase):
             self.assertNotIn(".tokensave", status)
 
 
+    def test_hourly_guidance_agrees_with_the_policy(self) -> None:
+        orchestrator = "plugins/development-process/skills/development-orchestrator/SKILL.md"
+        review = "plugins/development-process/skills/development-review/SKILL.md"
+        required = {
+            "README.md": ("every managed project", "last successfully reported observation"),
+            "GLOSSARY.md": ("Observation gap", "Material progress", "Reporting baseline", "Unverified"),
+            "docs/DECISIONS.md": ("Hourly portfolio reporting", "unseen changes"),
+            "docs/adr/0003-autonomous-multi-project-orchestration.md": (
+                "Hourly portfolio reporting", "successful delivery", "unattended work",
+            ),
+            "docs/adr/0002-harness-agnostic-task-scoped-roles.md": ("hourly reporting",),
+            orchestrator: (
+                "every managed project", "last successfully reported observation",
+                "elapsed thresholds", "possible duplication",
+                ". Continuous PR monitoring still requires configuration.",
+                "\n4. Correct unattended work immediately on scheduling changes, even while other work runs.",
+                ". State when no material change was verified.",
+                "; establish that the former execution has stopped writing or isolate every resource it could still modify.",
+            ),
+            review: (
+                "reporting state", "successful delivery", "pending cleanup", "reopening",
+                ". Before resumed mutation, verify current authority and explicit supersession of any conflicting assignment.",
+                ". Establish that the former execution stopped writing or isolate every resource it could still modify.",
+            ),
+        }
+        edits = {
+            orchestrator: [
+                ("continuous pr monitoring still requires configuration.", ""),
+                ("correct unattended work immediately", "never correct unattended work immediately"),
+                ("state when no material change was verified", "do not state when no material change was verified"),
+                ("; establish that the former execution", "; never establish that the former execution"),
+            ],
+            review: [
+                ("establish that the former execution stopped writing",
+                 "do not establish that the former execution stopped writing"),
+                ("or isolate every resource it could still modify", "or leave shared resources exposed"),
+            ],
+        }
+        def missing(text, phrases):
+            return [phrase for phrase in phrases if phrase.casefold() not in text]
+
+        for path, phrases in required.items():
+            content = (ROOT / path).read_text().casefold()
+            with self.subTest(path=path):
+                self.assertEqual(missing(content, phrases), [])
+            for original, weakened in edits.get(path, []):
+                with self.subTest(path=path, edit=weakened or original):
+                    self.assertEqual(content.count(original), 1)
+                    self.assertTrue(missing(content.replace(original, weakened), phrases))
+
     def test_f05_authority_transition_documentation_contract(self) -> None:
         fixture = json.loads(
             (ROOT / "tests" / "fixtures" / "workflow_contract.json").read_text()

@@ -1,0 +1,103 @@
+{
+  "policy": {
+    "1. Roles and authority": [
+      "reports progress hourly", "time-sensitive material risk", "separate risk alerts",
+      "without a material change"
+    ],
+    "2. Scope, planning, risk": [
+      "every managed project", "including zeros", "provisional", "zero verified Running",
+      "| Project / task | State | Phase | In state | Since progress | Change and constraints | Next action |",
+      "technical readiness, restrictions and integration holds", "one row per independently managed task",
+      "admission evidence", "residual obligations", "unexplained omissions", "distinct open Owner decision IDs",
+      "seven state counts plus Unverified", "last reliable observation", "whole-task pause",
+      "establish **Complete** only with evidence", "for **Paused**, cite the explicit instruction",
+      "\n2. Prefer **Running** when credible, still-applicable observations show assigned development actively advancing an obligation.",
+      "\n3. With no active execution and independent authorized work available, use **Queued** for admitted work awaiting its first start or resumption.",
+      "**Owner Decision Required** needs a specific reserved decision controlling the next step",
+      "**Blocked** needs a verified obstacle preventing further authorized progress",
+      "**Waiting** needs an identified external event in motion that controls progress",
+      "active source review", "equally controlling", "Owner Decision Required, Blocked, then Waiting",
+      "outside the seven states", "unknown duration", "state entry", "last verified material advance",
+      "earliest supported onset", "first detection", "every elapsed threshold",
+      "one hour | Verify execution", "two hours | Reassess health", "three hours | Explicitly report",
+      "each subsequent hour | Keep the concern visible",
+      ". Intermittent access, fresh polls and delivery failures cannot reset an unresolved gap.",
+      "do not advance progress", "cannot compel a retry", "every applicable result"
+    ],
+    "4. Worktrees and Delegation v3": [
+      ". Correct unattended work immediately, even while another task runs.", "zero verified Running",
+      ". Establish that the former execution has stopped writing, or isolate every successor resource it could still modify.",
+      "next opportunity", "expired authority", "wake-up", "cross-session visibility",
+      ". Continuous PR monitoring requires configuration under §10 even if the host supports it.", "missed intervals",
+      "last successfully reported observation", "possible duplication",
+      ". Preserve potentially unseen diagnoses, reassignments, splits, removals, completions and other material changes.",
+      ". State when no material change was verified.",
+      "materially uncertain confirmation cannot advance the baseline",
+      "only when the supported delivery mechanism establishes successful reporting",
+      "loss of visibility cannot establish that a writer stopped", "original timestamp", "same identity", "distinct completion event",
+      "never replay", "no human acknowledgment"
+    ]
+  },
+  "cases": {
+    "F01": {
+      "decisions": ["D3", "D4", "D6"],
+      "scenario": "PORTFOLIO-IDENTITY",
+      "required": ["reject the substitution", "residual work", "empty project", "between reports", "missing project"]
+    },
+    "F02": {
+      "decisions": ["D1", "D2", "D3", "D6"],
+      "scenario": "PORTFOLIO-STATE",
+      "required": ["CI alone", "active source review", "no accepted retry", "three Running", "one decision", "integration hold"]
+    },
+    "F03": {
+      "decisions": ["D1", "D8", "D10"],
+      "scenario": "PORTFOLIO-CAPACITY",
+      "required": ["three opportunities", "immediately", "zero Running", "prior writer", "no eligible work"]
+    },
+    "F04": {
+      "decisions": ["D5", "D7", "D10"],
+      "scenario": "PORTFOLIO-ELAPSED",
+      "required": ["50 minutes", "four-hour", "six-hour", "between polls", "without restarting", "each subsequent hour"]
+    },
+    "F05": {
+      "decisions": ["D3", "D6", "D9", "D10"],
+      "scenario": "PORTFOLIO-RETIREMENT",
+      "required": ["lose confirmation at 10:20", "carry the original 09:45 result at 11:20",
+                   "before and after", "one current row", "count the later completion separately",
+                   "never repeat a completed operation", "cleanup outstanding"]
+    },
+    "F06": {
+      "decisions": ["D7", "D8", "D9", "D10"],
+      "scenario": "PORTFOLIO-RECOVERY",
+      "required": ["three hours", "prior writer", "expires during CI", "technically available",
+                   "unconfigured and unauthorized", "do not monitor continuously",
+                   "risk alert separately", "reserved security decision"]
+    },
+    "F07": {
+      "decisions": ["D4", "D5", "D9", "D10"],
+      "scenario": "PORTFOLIO-DELIVERY",
+      "required": ["deliver at 09:20", "at 09:50", "fail the 10:20 delivery", "at 11:20 compare to 09:20 in both runs. Carry both changes, flag possible duplication when uncertain", "uncertain confirmation", "keep the progress clock at 09:50",
+                   ". After successful recovery, the next unchanged report states that no material change was verified.",
+                   ". Do not repeat the assignment"]
+    }
+  },
+  "historical": {
+    "cutoff": "2026-12-19T23:20:00-08:00",
+    "rows": [
+      ["GPT Repo MCP", 102, "Unverified", ["OD1"]],
+      ["Media Generation", 28, "Unverified", []],
+      ["Media Vault", 155, "Unverified", []],
+      ["PikaDex", 80, "Waiting", []],
+      ["Argus", 57, "Unverified", []],
+      ["Safari", 39, "Unverified", []],
+      ["Screen Latency", 4, "Unverified", []],
+      ["Screen Latency", 55, "Unverified", []],
+      ["EmuChef", 119, "Unverified", []]
+    ],
+    "alternate_replacements": [
+      ["GPT Repo MCP", 102, "Owner Decision Required", ["OD1"]],
+      ["Safari", 41, "Unverified", []],
+      ["Safari", 42, "Unverified", []]
+    ]
+  }
+}

@@ -13,7 +13,7 @@ The final amendments are incorporated in the policy: every task uses an isolated
 - Roles are task-scoped and assigned in the existing task handoff or record. Roles are independent of the agent harness, model, provider, session, and tools. Do not infer a role from terminal access, user-facing interaction, Skill activation, or tool availability.
 - The Owner retains material decisions, assurance approval, substantive exceptions, and merge authorization. Assurance approval is required outside a valid standing assurance mandate, and merge authorization is required outside a valid standing merge mandate; `READY WITH EXPLICIT EXCEPTION` requires a separate explicit Owner exception and integration authorization.
 - A standing assurance, merge, or cleanup mandate delegates only the named routine authority to the Orchestrator within its recorded project, scope, qualification, and time boundaries. It does not transfer Owner-only exceptions, policy adoption, release publication, catalog promotion, installation, activation, task migration, MCP lifecycle, or authority outside the mandate. Expiry, exhaustion, material drift, contradictory evidence, or revocation suspends the delegated authority immediately.
-- The Orchestrator coordinates the task, approves technical plans, directly inspects source and tests, adjudicates review, and determines technical readiness. Within a valid standing assurance mandate, the Orchestrator establishes assurance contracts and records the standing-mandate reference without duplicate Owner approval. The Orchestrator approves delegated technical plans; direct Orchestrator implementation under the task record needs no second plan approval. Under a standing mandate, the Orchestrator reports progress periodically and escalates only reserved decisions while safe unaffected work continues.
+- The Orchestrator coordinates the task, approves technical plans, directly inspects source and tests, adjudicates review, and determines technical readiness. Within a valid standing assurance mandate, the Orchestrator establishes assurance contracts and records the standing-mandate reference without duplicate Owner approval. The Orchestrator approves delegated technical plans; direct Orchestrator implementation under the task record needs no second plan approval. Under a standing mandate, the Orchestrator reports progress hourly and escalates only reserved decisions while safe unaffected work continues. Use the existing hourly schedule across hosts (§§2 and 4). Interrupt the Owner promptly only for a genuine reserved decision or a time-sensitive material risk. Separate risk alerts from requests for authorization. Keep open decisions visible. Do not interrupt again without a material change.
 - The Planner performs read-only requirements investigation and technical planning within accepted scope. The Planner has no implementation, readiness, integration, publication, or adoption authority.
 - The Implementor plans, executes only authorized operations, validates the change, and coordinates independent review. When a Planner is assigned, the Planner prepares the technical plan and the Implementor executes the approved plan; otherwise the Implementor plans when a technical plan is required.
 - The Independent Reviewer is a separate, non-authoring execution that inspects the candidate and every correction. The same harness or model may participate in authoring and review in separate executions; a reviewer who authors a correction is not an Independent Reviewer of that correction.
@@ -76,6 +76,59 @@ The default threat model covers first-party correctness; invalid boundary inputs
 - A standing mandate is prospective and revocable. Record its exact identity, approval, scope, and effective interval in the existing task or issue evidence. Revocation blocks new admissions and stops affected unstarted work immediately. It does not retroactively invalidate historical evidence, but in-flight integration must reconcile the revocation before readiness.
 - Every project override has a stable identity and exact revision. Reassess an inherited external guarantee when concrete evidence contradicts it, when the provider or supported configuration changes materially, or when the override changes. Record the reassessment and preserve unaffected evidence only while its original conditions remain true.
 
+### Hourly portfolio report
+
+Under a standing mandate, lead with the observation cutoff and time zone, the number of managed projects and tasks, each of the seven state counts including zeros, the Unverified count, distinct open Owner decision IDs and their count, and any coverage limits. Mark incomplete inventories and counts provisional. Zero verified Running does not establish inactivity.
+
+Cover every managed project every hour, even when unchanged or empty. Link stable project and task identities and supporting evidence. Use one row per independently managed task.
+
+| Project / task | State | Phase | In state | Since progress | Change and constraints | Next action |
+|---|---|---|---|---|---|---|
+| PikaDex PR 80 | Waiting | CI | Unknown | Unknown | Catalog evidence uploaded. App suite still executing. | Check the result and artifact at the next authorized observation. |
+
+Keep State and Phase separate. Show technical readiness, restrictions and integration holds independently in the constraints column where applicable. An implementation can be Running while integration is `BLOCKED`. Include concurrent dependencies, affected operations, decision IDs, routine decisions and the next action or unblock condition. Label observation-gap age separately.
+
+After the table, explain empty projects, identity changes, missed intervals, monitoring gaps, unattended work, scheduling failures, actions actually taken and remaining obstacles. List each open Owner decision once under a stable ID with evidence, authority boundary, options and trade-offs, recommendation, affected operations and safe work continuing. Link each affected row to the ID.
+
+#### Reconcile identities before counting
+
+Derive scope from the mandate, assignments, configured tracker and existing task evidence. Reconcile previous identities with current observations and intervening changes, including work admitted and finished between reports. Identify missing baseline evidence. Require admission evidence before counting a candidate. Link aliases such as an issue and its PR.
+
+Account for each prior project and task through continuation, verified completion reported under §4, authorized removal with reason and evidence, or traceable replacement, split or consolidation. Map obligations, history and decisions to successors. Count a parent with residual obligations. Exclude summary-only parents, candidate notes and transition explanations. Restore omitted identities from independent evidence. Keep unexplained omissions visible as Unverified, including prior tasks of a missing project.
+
+Count distinct projects separately. Empty project coverage adds no tasks. The seven state counts plus Unverified must equal the number of task rows. Three Running tasks affected by one open decision yield three references and one decision.
+
+#### Classify at the observation cutoff
+
+Reconcile scope, authority, instructions and outstanding obligations first. Apply the following order and retain secondary constraints regardless of the primary state.
+
+1. Establish **Complete** only with evidence of every applicable result, including integration and cleanup where required (§§5–11). Passing checks, issue closure or merge alone cannot establish completion. For **Paused**, cite the explicit instruction or authorized decision imposing a whole-task pause and any known resumption condition. Reconcile contradictory activity immediately.
+2. Prefer **Running** when credible, still-applicable observations show assigned development actively advancing an obligation. Cite the action. Intent, assignment, an open session or worktree, polling and external CI alone are insufficient. Active source review during CI qualifies despite concurrent events or partial restrictions.
+3. With no active execution and independent authorized work available, use **Queued** for admitted work awaiting its first start or resumption. Give the scheduling reason and next opportunity. Apply §4 immediately. A later test or decision cannot hide eligible work.
+4. Otherwise use established work order to identify what controls progress. Show all equally controlling conditions in display order **Owner Decision Required, Blocked, then Waiting**.
+   - **Owner Decision Required** needs a specific reserved decision controlling the next step. Link its ID, affected operation and authority boundary.
+   - **Blocked** needs a verified obstacle preventing further authorized progress. Name the reasonable authorized alternatives exhausted and the unblock condition. An outstanding requirement alone is insufficient.
+   - **Waiting** needs an identified external event in motion that controls progress, such as CI alone. Give the resumption condition and authorized follow-up. A rejected request without an accepted retry or another established event does not qualify.
+
+**Unverified** is a reporting exception outside the seven states. Use it when no state has adequate support, material conflicts prevent classification or the controlling condition remains unknown. Give the evidence gap, last reliable observation if available and next reconciliation action. Preserve verified dependencies even when parallel activity is unknown. Missing observations cannot establish inactivity. An unknown duration alone does not invalidate a supported state.
+
+#### Elapsed time and reassessment
+
+Measure state age from state entry and progress age from the last verified material advance. Use reliable timestamps, justified lower bounds or Unknown. Preserve history across sessions, handoffs and missed intervals. A deliverable, required upload, resolved obstacle or reproducible diagnosis that narrows the next action can qualify. Polling, paraphrasing, reassignment, changing phase or state and generating reports alone do not advance progress.
+
+Distinguish verified non-progress from missing evidence. Investigate an observation gap immediately. Measure from its earliest supported onset or first detection if onset is unknown. Recover earlier reliable history when available. Intermittent access, fresh polls and delivery failures cannot reset an unresolved gap.
+
+Apply these thresholds independently to verified non-progress and unresolved gaps. Reconcile every elapsed threshold at the next opportunity. Disclose missed checks without inventing observations.
+
+| Elapsed | Required action |
+|---|---|
+| One hour | Verify execution, dependency or missing evidence and identify the reason. |
+| Two hours | Reassess health, approach, assignment, monitoring and authorized alternatives. |
+| Three hours | Explicitly report the concern, actual corrective action or justified continuation, and remaining obstacle. |
+| Each subsequent hour | Keep the concern visible and reassess until material progress, verified resolution or authorized disposition. |
+
+Healthy long jobs may continue. Verify the continuing basis for pauses and Owner waits while pursuing unaffected work. A timer cannot compel a retry, override a pause, expand authority, bypass a gate or create an Owner decision.
+
 ## 3. Engineering choices
 
 - Before implementing a substantial custom subsystem, investigate native capabilities and maintained libraries or frameworks. Assess functionality, license, maintenance, security, integration, and complexity.
@@ -136,6 +189,22 @@ The default threat model covers first-party correctness; invalid boundary inputs
 - **Concurrent execution and group conflicts.** Reconcile assignments, sessions, branches, worktrees, pull requests, and ongoing work within and across repositories. Verify declared relationships and directly inspect interfaces, file overlap, migrations, mutable resources, shared tests, infrastructure, hardware, and integration order for the entire conflict group. Pairwise independence is insufficient when a third operation changes the combined result. Reassess relevant drift and serialize only affected work when conflicts or unverified compatibility require it. Continue eligible independent work around blockers.
 - **Current assignment and supersession.** Maintain one current assignment for each conflicting operation in existing task evidence. Explicitly supersede prior implementation, merge, or cleanup authority before transferring it. Before a resumed mutation, reconcile current authority, restrictions, and outstanding feedback. Establish that the former execution has stopped writing, or isolate every successor resource it could still modify. Reconcile interrupted operations before replay and preserve legitimate work and provenance. Routine transfers within an approved scope need no duplicate approval.
 - **Persistent management.** Under a persistent standing mandate, select and start eligible work automatically after completion. Preserve interactive next-task selection and standalone terminal, read-only discovery. Consume post-closeout reports in a separately authorized management workflow. Recheck eligibility; an old standalone active-work rule does not block genuinely independent concurrent work.
+
+### Corrective scheduling and host recovery
+
+Under a standing mandate, recheck independent work on admission, available capacity, execution stop, dependency resolution or changed scheduling constraints. Promptly start or resume compatible authorized work. Correct unattended work immediately, even while another task runs. Disclose and correct a missing scheduling reason, absent opportunity or missed start. For constrained capacity, give the actual constraint and next opportunity. Zero verified Running with eligible independent work requires immediate portfolio investigation and correction. Explain legitimate constraints when nothing can proceed. There is no execution quota.
+
+Apply the whole-group and supersession checks above before conflicting action. Loss of visibility cannot establish that a writer stopped. Dependency resolution cannot revive expired authority. Only separately authorized persistent management may act on standalone discovery results.
+
+When assuming management and after material changes, establish actual wake-up, cross-session visibility, dependency observation and delivery capabilities. Use authorized equivalents where available. Continuous PR monitoring requires configuration under §10 even if the host supports it. Preserve the hourly obligation when a host cannot wake. Act on immediate triggers as soon as observable and actionable. Disclose delays and missed intervals. On recovery reconcile authority, assignments, writers, restrictions, feedback, interrupted operations, dependencies, elapsed reassessments and delivery. Report current evidence and continue safe independent work.
+
+### Delivery, retirement and reopening
+
+Compare material changes and identity transitions with the last successfully reported observation. Generation, failed delivery and materially uncertain confirmation cannot advance the baseline. Preserve potentially unseen diagnoses, reassignments, splits, removals, completions and other material changes. Identify possible duplication and disclose gaps that cannot be reconstructed. State when no material change was verified. Keep this comparison independent of state age, progress age, observation gaps and reassessment clocks.
+
+Record verified completion under the existing identity with evidence and the original timestamp. Include it in the next report. Retire the task from routine reporting only when the supported delivery mechanism establishes successful reporting. No human acknowledgment is required. On failure or material uncertainty carry the same event and time forward. Distinguish carried results from new ones, flag possible duplicate delivery and count each historical event once.
+
+On verified reopening, restore the same identity and show the reason for reopening, current state and remaining obligations. Keep prior completions, including any undelivered result, within that one row. A later verified completion is a distinct completion event. Recover reporting only. Never replay reassignment, integration, cleanup or another completed operation because delivery was uncertain.
 
 ## 5. Validation and coverage
 

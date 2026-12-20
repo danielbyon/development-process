@@ -77,3 +77,7 @@ The five-Skill package transition does not change the meaning of historical thre
 ## Production discovery amendment
 
 The earlier live gate could not establish discovery from the selected production catalog. The Orchestrator now distinguishes release readiness from production host support. Reviewers check the pending disposition and historical obligations. Only the authenticated Owner records actual host results after selection. No role gains installation, distribution or adoption authority from a passing observation.
+
+## Hourly reporting under standing mandates — Issue #89
+
+The Orchestrator owns hourly reporting and immediate scheduling corrections across hosts. Host limitations affect what can be observed and delivered. They cannot change the mandate, role assignments or review requirements. See the [reporting amendment to ADR-0003](0003-autonomous-multi-project-orchestration.md#hourly-portfolio-reporting-amendment--issue-89).
