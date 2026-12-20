@@ -4289,6 +4289,8 @@ class ReleaseController:
     def _production_history(self):
         """Return authenticated observations and edits whose original scope is unknown."""
         edits = []
+        decisions = []
+        decision_prefix = "Production edit reconciliation: "
         prefix = "Production discovery: "
         page = 1
         observations = []
@@ -4305,10 +4307,19 @@ class ReleaseController:
                 order = _comment_order(comment, "Production discovery")
                 updated = _api_timestamp(comment.get("updated_at"), "Production discovery")
                 if updated != order[0]:
-                    edits.append((max(updated, order[0]), comment["id"]))
+                    edits.append((max(updated, order[0]), comment))
                     continue
                 markers = _record_marker_count(body, prefix)
                 if not markers:
+                    if (body.startswith(decision_prefix) and len(body.splitlines()) == 1
+                            and _record_marker_count(body, decision_prefix) == 1):
+                        try:
+                            data = _decode_json(body[len(decision_prefix):].encode(),
+                                                "Production edit reconciliation", unique_keys=True)
+                        except ReleaseError:
+                            # Invalid grants have no authority. A new decision can replace them.
+                            continue
+                        decisions.append((order[0], data))
                     continue
                 if markers != 1 or not body.startswith(prefix) or len(body.splitlines()) != 1:
                     raise ReleaseError("Ambiguous production discovery marker")
@@ -4329,7 +4340,34 @@ class ReleaseController:
             if len(batch) < 100:
                 break
             page += 1
-        return observations, edits
+        return observations, edits, decisions
+
+    def _edit_reconciled(self, edit, decisions, outgoing, prior_main, record, source):
+        """Only a newer, independently accepted correction may address an unknown edit."""
+        if (record["compatibility"] != PRODUCTION_PENDING
+                or set(source["affected_hosts"]) != set(PRODUCTION_HOSTS)
+                or Version.from_tag(record["version"]) <= Version.from_tag(outgoing["tag_name"])):
+            return False
+        when, comment = edit
+        accepted = _api_timestamp(source["acceptance_created_at"], "Corrective readiness")
+        if not when < accepted or not decisions:
+            return False
+        target = self.github.resolve_tag(outgoing["tag_name"])
+        selection, _, selected_at = self._production_selection(
+            prior_main, dict(outgoing, resolved_target_sha=target))
+        if not self.git.first_parent_contains(selection, source["substantive_base"]):
+            return False
+        expected = {
+            "decision": "RECONCILE_FORWARD", "edit": _record_identity(comment),
+            "updated_at": comment["updated_at"], "release_id": outgoing["id"],
+            "tag": outgoing["tag_name"], "target": target, "catalog_merge": selection,
+            "version": record["version"], "base": source["substantive_base"],
+            "head": source["substantive_head"], "tree": source["substantive_tree"],
+            "affected_hosts": list(PRODUCTION_HOSTS),
+        }
+        return any(max(when, selected_at) < issued < accepted
+                   and type(data.get("release_id")) is int and data == expected
+                   for issued, data in decisions)
 
     def _selection_change(self, main):
         """Find the pin change, skipping edits that preserve the complete plugin source."""
@@ -4377,7 +4415,7 @@ class ReleaseController:
 
     def _production_results(self, record, source, main_sha, release=None):
         """Keep failure checks live across publication, selection and reconciliation."""
-        observations, edits = self._production_history()
+        observations, edits, decisions = self._production_history()
         tag = record["version"]
         current = _catalog_tag(_load_catalog(self.git, main_sha))
         selected = current == tag
@@ -4394,7 +4432,7 @@ class ReleaseController:
                 if not item or not item.get("published_at"):
                     continue
                 published = _api_timestamp(item["published_at"], "Production publication")
-                relevant = [number for when, number in edits if when >= published]
+                relevant = [edit for edit in edits if edit[0] >= published]
                 if not relevant:
                     continue
                 if item is release:
@@ -4409,7 +4447,10 @@ class ReleaseController:
                         prior_record = verified["preparation_record"]
                     applicable = prior_record["compatibility"] == PRODUCTION_PENDING
                 if applicable:
-                    raise ReleaseError(f"Reconcile edited production evidence {relevant[0]}")
+                    for edit in relevant:
+                        if item is release or not self._edit_reconciled(
+                                edit, decisions, item, prior_main, record, source):
+                            raise ReleaseError(f"Reconcile edited production evidence {edit[1]['id']}")
 
         for (when, _), data in observations:
             if (data["tag"] == tag or data["target"] == record["candidate_sha"]

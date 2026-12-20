@@ -1850,7 +1850,103 @@ class CompatibilityReferenceTests(unittest.TestCase):
         self.hub.issue_comments[59] = [
             dict(row, user={"id": 1}), dict(row, issue_url="another issue"), dict(row, body="Note"),
         ]
-        self.assertEqual(self.controller._production_history(), ([], []))
+        self.assertEqual(self.controller._production_history(), ([], [], []))
+
+    def test_edited_production_evidence_needs_exact_forward_reconciliation(self):
+        hub = self.hub
+        initial, _ = self.pending_source(transition=True)
+        hub.start(44, "publish")
+        first = self.controller.prepare("1.1.0", initial, "publish")
+        hub.prs[5]["merged_at"] = "2026-01-06T00:00:00Z"
+        self.main = self.git.resolve("main")
+        corrective_head = self.child(self.main, "Forward host correction")
+        corrected, approval = self.protocol_two_source(number=6, head=corrective_head)
+        hub.prs[6]["merged_at"] = "2026-01-09T00:00:00Z"
+        evidence = json.loads(approval["body"].split(": ", 1)[1])
+        evidence.update(compatibility="production-pending",
+                        compatibility_reference=corrective_head, compatibility_baseline=self.main,
+                        compatibility_reference_evidence="production-pending",
+                        compatibility_baseline_evidence="production-pending",
+                        affected_hosts=sorted(SUPPORTED_HOSTS))
+        accepted = "2026-01-08T00:00:00Z"
+        approval.update(id=8006, created_at=accepted, updated_at=accepted,
+                        body="Accepted integration: " + json.dumps(evidence))
+        hub.start(45, "publish")
+        source, _ = release._verify_source_eligibility(
+            self.git, hub, corrected, corrected, [release.CI_CONTEXT])
+        record = dict(version="v1.2.0", candidate_sha="c" * 40, compatibility="production-pending")
+        note = dict(self.production_observation(first, "Codex", "PASS", 8888),
+                    body="Ordinary operator note.", updated_at="2026-01-07T00:10:00Z")
+        erased = self.production_observation(first, "Codex", "FAIL", 8889)
+        observed = self.production_observation(first, "Codex", "FAIL", 8890, "2026-01-07T00:16:00Z")
+        later = self.production_observation(first, "Codex", "PASS", 8891, "2026-01-07T00:17:00Z")
+        hub.issue_comments[59] = [erased, observed, later]
+        with self.assertRaisesRegex(release.ReleaseError, "Stop distribution"):
+            self.controller._check_promotion(first, [release.CI_CONTEXT])
+        erased.update(body="Replaced", updated_at="2026-01-07T00:20:00Z")
+        issued = "2026-01-07T01:00:00Z"
+        expected = {
+            "decision": "RECONCILE_FORWARD", "edit": release._record_identity(note),
+            "updated_at": note["updated_at"], "release_id": first["id"], "tag": "v1.1.0",
+            "target": first["resolved_target_sha"], "catalog_merge": self.main,
+            "version": "v1.2.0", "base": self.main, "head": corrective_head,
+            "tree": self.git.tree(corrective_head), "affected_hosts": ["ChatGPT Workspace", "Codex"],
+        }
+
+        def decision(number=9000, **changes):
+            return dict(note, id=number, created_at=issued, updated_at=issued,
+                        body="Production edit reconciliation: " + json.dumps(dict(expected, **changes)))
+
+        def blocked(rows, identity=source, number=8888):
+            hub.issue_comments[59] = rows
+            with self.assertRaisesRegex(release.ReleaseError, f"edited production evidence {number}"):
+                self.controller._production_results(record, identity, corrected)
+
+        grant = decision()
+        blocked([note, observed, later])
+        for field in expected:
+            with self.subTest(field=field):
+                blocked([note, decision(**{field: "wrong"})])
+        for invalid in (dict(grant, user={"id": 1}), dict(grant, issue_url="other"),
+                        dict(grant, updated_at=accepted),
+                        dict(grant, created_at=accepted, updated_at=accepted),
+                        dict(grant, created_at=note["updated_at"], updated_at=note["updated_at"]),
+                        dict(grant, body=grant["body"][:-1] + ', "version": "v1.2.0"}')):
+            with self.subTest(invalid=invalid):
+                blocked([note, invalid])
+        blocked([note, grant], dict(source, affected_hosts=["Codex"]))
+        blocked([dict(note, body="Changed again"), grant])
+        blocked([dict(note, updated_at="2026-01-07T00:30:00Z"), grant])
+        blocked([note, grant, erased], number=8889)
+        hub.issue_comments[59] = [note, grant, erased, observed, later, decision(
+            9001, edit=release._record_identity(erased), updated_at=erased["updated_at"])]
+        publish, merge = hub.publish, hub.merge_pull_request
+
+        def publish_later(number):
+            publish(number)
+            hub.releases[number]["published_at"] = "2026-01-10T00:00:00Z"
+            return hub.releases[number].copy()
+
+        def merge_later(number, *args):
+            reply = merge(number, *args)
+            hub.prs[number]["merged_at"] = "2026-01-11T00:00:00Z"
+            return reply
+
+        with patch.object(hub, "publish", side_effect=publish_later) as publications, patch.object(
+                hub, "merge_pull_request", side_effect=merge_later):
+            with patch.dict(os.environ, RELEASE_COMPATIBILITY_HOLD="independent"):
+                with self.assertRaisesRegex(release.ReleaseError, "Outstanding host"):
+                    self.controller.prepare("1.2.0", corrected, "publish")
+            publications.assert_not_called()
+            for run in (46, 47):
+                hub.start(run, "publish")
+                item = self.controller.prepare("1.2.0", corrected, "publish")
+                self.assertEqual(item["production_discovery"], dict.fromkeys(SUPPORTED_HOSTS, "UNVERIFIED"))
+                self.assertEqual(self.canonical_catalog_tag(), "v1.2.0")
+            publications.assert_called_once_with(3)
+            note["updated_at"] = "2026-01-12T00:00:00Z"
+            with self.assertRaisesRegex(release.ReleaseError, "edited production evidence 8888"):
+                self.controller._check_promotion(item, [release.CI_CONTEXT])
 
     def test_production_transition_without_live_discovery(self):
         merged, ready = self.pending_source(transition=True)
