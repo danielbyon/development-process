@@ -66,3 +66,12 @@
 61. **Merge-bound evidence:** Exact acceptance or lifecycle identity carried in the merge commit message. It resolves an otherwise ambiguous equal-timestamp ordering at integration. Comment IDs order comments relative to other comments but cannot independently order a comment against a merge.
 62. **Assignment supersession:** Explicit replacement of prior implementation, merge, or cleanup authority in existing task evidence. The successor must establish that the former execution stopped writing or isolate any resource it could still modify before resuming mutations.
 63. **Explicit autonomous adoption:** Owner action after qualified immutable release that adopts the autonomous amendment for identified active tasks. It preserves original pins, provenance, independent restrictions, accepted obligations, failed or unverified results, substantive exceptions, and prior amendments unless expressly superseded. It grants no retroactive authority and does not reopen completed work.
+
+66. **Managed task:** Independently admitted work within the current management scope. Its issue and PR may be aliases. A parent remains a task while it has residual obligations.
+67. **Reporting state:** The primary activity classification at the observation cutoff. Running, Waiting, Queued, Blocked, Owner Decision Required, Paused and Complete follow the evidence rules in PROCESS §2. Phase describes the work stage. Readiness and holds govern integration separately.
+68. **Unverified:** An exception used when evidence cannot support a reporting state. It carries an evidence gap and a reconciliation action.
+69. **Material progress:** A verified advance toward an obligation that sets the progress clock. A reportable change such as reassignment alone need not advance the work.
+70. **Observation gap:** An unresolved loss of evidence measured from supported onset or first detection. Its age is independent of time in state and time since progress.
+71. **Reporting baseline:** The last successfully reported observation used to compare changes. Uncertain delivery preserves potentially unseen changes.
+72. **Completion event:** A verified result with its original time and task identity. Reopening preserves the event. A subsequent verified completion adds another.
+73. **Open Owner decision:** A reserved choice with a stable ID counted once across all affected tasks, even when it controls none of their current operations.

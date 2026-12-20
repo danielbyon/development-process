@@ -5238,7 +5238,7 @@
           "If a required guarded branch-deletion authorization is pending, preserve known external targets and keep artifact cleanup pending until branch absence is verified",
           "must identify the same release package",
           "Never hardcode a fixed policy release version as a general rule",
-          "The Orchestrator reports progress periodically",
+          "The Orchestrator reports progress hourly",
           "escalates only reserved decisions while safe unaffected work continues",
           "Every task, role, and exception preserves these eight obligations",
           "Fix or factually disprove every confirmed P0/P1 defect in the accepted scope or introduced or materially worsened by the candidate, and correct material in-scope P2 findings",
@@ -5273,7 +5273,7 @@
           "Under a valid standing mandate, Orchestrator may establish a conforming contract without individual Owner approval",
           "Work outside a mandate, and material expansion or relaxation of the approved boundary, still requires Owner approval",
           "Adoption preserves existing restrictions, obligations, prior results including failures and unverified evidence",
-          "reports progress periodically and escalates only reserved decisions"
+          "reports progress hourly and escalates only reserved decisions"
         ],
         "forbidden": [
           "but it does not implicitly migrate tasks or reopen completed work"
@@ -5284,7 +5284,7 @@
           "When a Planner is assigned, the Planner prepares the technical plan; otherwise the Implementor prepares the technical plan when policy requires one",
           "The Orchestrator approves every delegated technical plan",
           "direct Orchestrator implementation under the task record needs no second plan approval",
-          "reports progress periodically",
+          "reports progress hourly",
           "escalates only reserved decisions",
           "each escalation identifies the evidence, the authority limit or missing Owner decision, options and trade-offs, a recommendation, affected work, and the safe work that can continue",
           "READY WITH EXPLICIT EXCEPTION integration remains outside standing merge authority and requires a separate explicit Owner exception and integration authorization",

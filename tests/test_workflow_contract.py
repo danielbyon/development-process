@@ -2258,6 +2258,29 @@ class WorkflowContractTests(unittest.TestCase):
             self.assertNotIn(".tokensave", status)
 
 
+    def test_hourly_guidance_agrees_with_the_policy(self) -> None:
+        required = {
+            "README.md": ("every managed project", "last successfully reported observation"),
+            "GLOSSARY.md": ("Observation gap", "Material progress", "Reporting baseline", "Unverified"),
+            "docs/DECISIONS.md": ("Hourly portfolio reporting", "unseen changes"),
+            "docs/adr/0003-autonomous-multi-project-orchestration.md": (
+                "Hourly portfolio reporting", "successful delivery", "unattended work",
+            ),
+            "docs/adr/0002-harness-agnostic-task-scoped-roles.md": ("hourly reporting",),
+            "plugins/development-process/skills/development-orchestrator/SKILL.md": (
+                "every managed project", "last successfully reported observation",
+                "correct unattended work immediately", "elapsed thresholds", "possible duplication",
+            ),
+            "plugins/development-process/skills/development-review/SKILL.md": (
+                "reporting state", "successful delivery", "pending cleanup", "reopening",
+            ),
+        }
+        for path, phrases in required.items():
+            content = (ROOT / path).read_text().casefold()
+            for phrase in phrases:
+                with self.subTest(path=path, phrase=phrase):
+                    self.assertTrue(phrase.casefold() in content, phrase)
+
     def test_f05_authority_transition_documentation_contract(self) -> None:
         fixture = json.loads(
             (ROOT / "tests" / "fixtures" / "workflow_contract.json").read_text()

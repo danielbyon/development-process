@@ -122,3 +122,9 @@ A qualified immutable release is not adoption. One explicit Owner action may ado
 Owner can delegate a bounded portfolio without approving every routine handoff. Orchestrator assumes a larger assurance and scheduling responsibility and must maintain current mandate, assignment, lifecycle, and evidence state. Qualification shifts toward executable release logic, negative and mutation cases, policy-contract fixtures, and semantic inspection. No second orchestration service, scheduler, task-record schema, or test-only engine is introduced.
 
 The package becomes five Skills while the release controller continues to verify three-Skill historical sources and mixed source/base lineages. Initial five-Skill host qualification and any affected requalification remain post-selection support obligations. `v1.2.0` is the provisional release recommendation. Release, catalog promotion, activation, and adoption require separate authorization after implementation.
+
+## Hourly portfolio reporting amendment — Issue #89
+
+Under a standing mandate, use the existing hourly schedule and correct unattended work as soon as it becomes actionable. Preserve whole-group conflict checks, supersession and writer isolation. A missing observation cannot establish that a writer stopped. A reporting label, clock or host capability grants no authority.
+
+[PROCESS §§1, 2 and 4](../PROCESS.md#hourly-portfolio-report) define one task row, separate decision counts and independent clocks. Use existing mandate, tracker, handoff, execution, PR and delivery evidence. Only successful delivery advances the comparison baseline. Preserve unseen changes across interruptions and never replay a completed operation to recover reporting. This avoids a second source of truth and keeps the architecture and adoption boundaries above intact.

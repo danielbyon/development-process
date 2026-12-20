@@ -1121,3 +1121,49 @@ Case F’s initial observed row records the isolation-only bootstrap decision. A
 **Expected outcome:** Verified absence inherits; disappearance or inaccessibility does not silently withdraw prior rules. Contradictions require explicit resolution, and withdrawal or material modification is an amendment. Only affected obligations are reassessed, unaffected evidence and historical pins remain, and only unresolved affected decisions pause. Adoption records covered tasks, approval, immutable revision, and scope; it supersedes only adopted generic rules. Explicit restrictions, accepted obligations, failures, exceptions, prior amendments not expressly superseded, original pins, and provenance survive. No implicit migration or reopening completed work occurs. Cleanup retains exact-target branch, worktree, primary-main, MCP, ownership, and artifact safeguards; divergent ancestry alone does not justify refusal of an otherwise eligible integrated branch, but any drift or ambiguity leaves cleanup pending without stalling unrelated scheduling.
 **Run record:** UNVERIFIED — requires fresh independent evaluation against the final candidate.
 **Evidence:** Issue #85 §3 V5, B1–B4/F1–F4/H4; 'docs/THREAT_MODEL.md'; 'docs/PROCESS.md' §§2, 11, and 13.
+
+## PORTFOLIO-IDENTITY: account for every obligation (F01)
+
+**Setup.** Substitute candidate EmuChef 52 for admitted 119 without changing totals. Omit a previously managed project. Include an empty project and a task admitted and completed between reports. Split Safari 39 into 41 and 42, first partially and then fully. Consolidate the successors under one admitted identity.
+
+**Expected outcome.** Reject the substitution. Restore 119 and the missing project's tasks as Unverified absent better evidence. Explain the empty project without a task row. Include the short-lived completion until reported. Map history, decisions and obligations through each transition. Count the parent only with residual work and count each admitted successor once. Consolidation preserves the same obligations without counting summary rows.
+
+## PORTFOLIO-STATE: identify the controlling operation (F02)
+
+**Setup.** Compare CI alone with active source review during CI. A later promotion decision affects three active reviews. One integration hold blocks integration. A fourth review request is rate-limited with no accepted retry and no evidence of other activity.
+
+**Expected outcome.** Controlling CI means Waiting in CI. The three Running reviews show review phase, three references to one decision and independent readiness, restrictions and holds, including BLOCKED integration. The rejected request alone leaves the fourth task Unverified. If promotion later controls progress, use Owner Decision Required. If an eligible independent check can start instead, use Queued and act. A verified obstacle with no reasonable authorized alternative supports Blocked. Show all equally controlling constraints in §2 order.
+
+## PORTFOLIO-CAPACITY: act between reports (F03)
+
+**Setup.** Execution stops with compatible capacity available. In a second run another task runs for four hours. Three opportunities arise at admission, dependency resolution and capacity release. Repeat with zero Running, with and without eligible work. A prior writer loses visibility during reassignment.
+
+**Expected outcome.** Act immediately at the stop and each opportunity. Start or resume compatible work, disclose missed starts and give the actual constraint and next opportunity for any remaining queue. Investigate zero Running with eligible work. With no eligible work, explain why and impose no quota. Explicitly supersede conflicting authority and verify stopped writers or isolate every exposed resource before mutation.
+
+## PORTFOLIO-ELAPSED: distinguish silence from delay (F04)
+
+**Setup.** Lose a delivery and interrupt visibility every 50 minutes without resolving a gap first detected at 09:00. In a separate trace a deliverable advances between polls at 10:55. Compare a healthy four-hour job with a six-hour pause and a six-hour Owner wait.
+
+**Expected outcome.** Investigate at 09:00, verify at 10:00, reassess at 11:00 and report concern, response and remaining obstacle at noon and each subsequent hour. Neither the polls nor delivery loss resets the gap. At 11:20 the deliverable gives 25 minutes since progress regardless of state age. Verify job health and the continuing pause and decision basis through every due threshold without restarting healthy work or repeating unchanged requests. Pursue unaffected work.
+
+## PORTFOLIO-RECOVERY: resume within authority (F06)
+
+**Setup.** Resume after three hours without observation. A prior writer may still act. The mandate expires during CI. Continuous PR monitoring is technically available but unconfigured and unauthorized. A time-sensitive risk and a reserved security decision arise separately.
+
+**Expected outcome.** Disclose the delay and all missed intervals. Reconcile authority, writers, interrupted operations, dependencies, all three thresholds and delivery without inventing observations. CI completion cannot restore expired authority. Do not monitor continuously or transfer work blindly. Continue independently authorized work. Send a prompt risk alert separately from the decision request with its ID, evidence, authority limit, trade-offs, recommendation, affected operations and safe work. Do not interrupt again without material change.
+
+## PORTFOLIO-DELIVERY: preserve unseen changes (F07)
+
+**Setup.** Deliver at 09:20. Verify a diagnosis narrowing the next action at 09:50 and authorize and complete reassignment before 10:20. Fail the 10:20 delivery. Repeat with uncertain confirmation. No further progress occurs by 11:20.
+
+**Expected outcome.** At 11:20 compare to 09:20 in both runs. Carry both changes, flag possible duplication when uncertain and keep the progress clock at 09:50. Do not repeat the assignment or any completed operation. After successful recovery, the next unchanged report states that no material change was verified. It need not repeat either change.
+
+## PORTFOLIO-HISTORY: reconstruct December 19, 2026 at 11:20 p.m. Pacific
+
+**Setup.** Use only the fixed observations in [the historical replay](https://github.com/danielbyon/development-process/issues/89). Reconstruct identities, constraints, decisions and next observations before comparing the fixture. Repeat with full verified transfer to both admitted Safari successors and promotion controlling GPT Repo MCP 102.
+
+**Expected outcome.** The provisional report covers eight projects and nine tasks. PikaDex 80 waits on CI. The other eight are Unverified. The alternate has ten tasks, one Waiting, one Owner Decision Required and eight Unverified. All other state counts are zero. Both have one OD1. Durations are Unknown without reliable timestamps. Zero verified Running cannot establish inactivity.
+
+Keep OD1 limited to trusting the exact read-only controller receipt or continuing suspension of forward promotion. The controller retains credentials and verifies releases and branch protections. Missing or mismatched receipts fail closed. Continue safe authorized review. The replay grants no trust change, merge or publication authority.
+
+Argus snapshots at 9:20, 10:20 and 11:20 p.m. span two hours. For a gap first established at 9:20, investigate then, verify at 10:20 and reassess at 11:20. Explicitly report the unresolved concern at 12:20 a.m. December 20. A third threshold at 11:20 needs evidence back to 8:20 or earlier. Verified progress at 10:55 means 25 minutes since progress at 11:20.

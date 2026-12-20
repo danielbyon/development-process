@@ -461,3 +461,13 @@ Approved under [Issue #85](https://github.com/danielbyon/development-process/iss
 ### Qualification boundary
 
 Use L1 source and contract inspection plus L2 controlled automated verification in the existing suites. Exercise production release logic with negative and mutation cases for authority, lifecycle, inventory, historical transport, compatibility evidence, publication timing, and exact-draft recovery. Use policy fixtures for governance contracts and direct semantic inspection for instruction meaning. Preserve the exclusion of empirical agent-compliance testing. Required host observations, publication, catalog promotion, installation, activation, and historical-task adoption remain later, separately authorized operations. Unperformed evidence is not a PASS.
+
+## Hourly portfolio reporting — Issue #89
+
+The [approved reporting design](https://github.com/danielbyon/development-process/issues/89) makes the periodic obligation in Issue #85 hourly under a standing mandate. PROCESS §§1, 2 and 4 govern the report and immediate scheduling corrections. This prospective amendment preserves existing task pins and requires normal release and adoption.
+
+Equal totals can conceal a substituted task. Reconcile identities and successor obligations first. Queued already covers resumption, so an Idle state would obscure missed starts. A quota could encourage conflicting work. An open session cannot establish activity.
+
+Polling can conceal a stalled task. Count elapsed time from evidence and investigate observation gaps independently. Comparing against a generated report loses unseen changes after failed delivery. Preserve changes until successful reporting and recover only the report. A host may lack wake-up, delivery confirmation or visibility. Disclose those limits and retain provisional counts.
+
+Use existing evidence, policy contracts, negative cases and independent semantic replay. A test-only scheduler would exercise a separate implementation and could not establish agent compliance. See [ADR-0003](adr/0003-autonomous-multi-project-orchestration.md).

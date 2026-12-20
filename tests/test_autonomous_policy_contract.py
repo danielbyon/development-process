@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import ast
+from collections import Counter
 import importlib
 import json
 import os
@@ -106,6 +107,100 @@ def scenario_section(markdown: str, scenario_id: str) -> str:
             )
             return "\n".join(lines[index + 1:end]).casefold()
     raise AssertionError(f"Scenario {scenario_id} is missing")
+
+
+class HourlyReportingTests(unittest.TestCase):
+    """Check published instructions and replay data without simulating an Orchestrator."""
+
+    def setUp(self):
+        self.contract = fixture("hourly_reporting_contract.json")
+
+    def check_safeguards(self, section, required, forbidden):
+        contract = {"required": required, "forbidden": forbidden}
+        self.assertEqual(contract_violations(section, contract), [])
+        for phrase in required:
+            weakened = section.replace(phrase.casefold(), "")
+            self.assertTrue(contract_violations(weakened, contract), phrase)
+        for contradiction in forbidden:
+            self.assertTrue(contract_violations(section + "\n" + contradiction, contract))
+
+    def test_reporting_rules_are_scoped_and_detect_weakened_instructions(self):
+        policy = (ROOT / "docs/PROCESS.md").read_text()
+        contradictions = {
+            "1. Roles and authority": ["reports progress periodically", "interrupt on every report"],
+            "2. Scope, planning, risk": [
+                "CI alone is Running", "count aliases separately", "polling resets progress",
+                "Unverified is an eighth state", "count decision references as decisions",
+            ],
+            "4. Worktrees and Delegation v3": [
+                "wait until the hourly report to schedule", "silence proves the writer stopped",
+                "advance the baseline on generation", "retire on attempted delivery",
+                "automatically enable continuous monitoring",
+            ],
+        }
+        self.assertEqual(set(self.contract["policy"]), set(contradictions))
+        for heading, required in self.contract["policy"].items():
+            with self.subTest(heading=heading):
+                section = markdown_section(policy, heading, SECTION_BOUNDARIES[heading])
+                self.check_safeguards(section, required, contradictions[heading])
+
+    def test_reporting_scenarios_have_distinct_coverage_and_reject_omissions(self):
+        cases = self.contract["cases"]
+        self.assertEqual(set(cases), {f"F{i:02}" for i in range(1, 8)})
+        self.assertEqual({d for c in cases.values() for d in c["decisions"]},
+                         {f"D{i}" for i in range(1, 11)})
+        self.assertEqual(len({c["scenario"] for c in cases.values()}), len(cases))
+        for key, case in cases.items():
+            with self.subTest(case=key):
+                role = "development-review" if key == "F05" else "development-orchestrator"
+                scenarios = (ROOT / "skills" / role / "tests/scenarios.md").read_text()
+                self.assertEqual(scenarios.count("## " + case["scenario"] + ": "), 1)
+                section = scenario_section(scenarios, case["scenario"])
+                self.assertTrue(case["required"])
+                self.assertTrue(case["decisions"])
+                self.check_safeguards(section, case["required"], [])
+
+    def test_historical_replay_preserves_conditions_and_timing(self):
+        path = ROOT / "skills/development-orchestrator/tests/scenarios.md"
+        section = scenario_section(path.read_text(), "PORTFOLIO-HISTORY")
+        self.check_safeguards(section, [
+            "full verified transfer to both admitted Safari successors",
+            "promotion controlling GPT Repo MCP 102", "both have one OD1",
+            "missing or mismatched receipts fail closed", "zero verified Running cannot establish inactivity",
+            "9:20, 10:20 and 11:20 p.m. span two hours", "12:20 a.m. December 20",
+            "8:20 or earlier", "10:55 means 25 minutes",
+        ], ["three observations establish three hours"])
+
+    def test_historical_inventory_rejects_equal_counts_with_wrong_identities(self):
+        replay = self.contract["historical"]
+        self.assertEqual(replay["cutoff"], "2026-12-19T23:20:00-08:00")
+        rows = replay["rows"]
+        shared = {("GPT Repo MCP", 102), ("Media Generation", 28), ("Media Vault", 155),
+                  ("PikaDex", 80), ("Argus", 57), ("Screen Latency", 4),
+                  ("Screen Latency", 55), ("EmuChef", 119)}
+        alternate = [row for row in rows if row[0] not in {"Safari", "GPT Repo MCP"}]
+        alternate.extend(replay["alternate_replacements"])
+        for inventory, safari, promotion in [(rows, {39}, False), (alternate, {41, 42}, True)]:
+            with self.subTest(promotion=promotion):
+                expected = shared | {("Safari", task) for task in safari}
+                identities = [(project, task) for project, task, *_ in inventory]
+                def check_inventory(actual):
+                    self.assertCountEqual(actual, expected)
+
+                check_inventory(identities)
+                self.assertEqual(len({project for project, _ in identities}), 8)
+                counts = Counter(state for _, _, state, _ in inventory)
+                self.assertEqual(counts, Counter({"Waiting": 1, "Unverified": 8,
+                                                  "Owner Decision Required": int(promotion)}))
+                for project, _, state, decisions in inventory:
+                    self.assertEqual(state == "Waiting", project == "PikaDex")
+                    self.assertEqual(state == "Owner Decision Required",
+                                     promotion and project == "GPT Repo MCP")
+                    self.assertEqual(decisions, ["OD1"] if project == "GPT Repo MCP" else [])
+                substituted = [(p, 52 if p == "EmuChef" else n) for p, n in identities]
+                self.assertEqual(len(substituted), len(inventory))
+                with self.assertRaises(AssertionError):
+                    check_inventory(substituted)
 
 
 class AutonomousContractFixtureTests(unittest.TestCase):
