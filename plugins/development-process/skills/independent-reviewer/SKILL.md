@@ -7,10 +7,10 @@ description: Perform independent non-authoring review of a complete candidate an
 Use this Skill for independent review in a separate non-authoring execution. Inspect the complete baseline-to-candidate diff and relevant source and tests. Report actionable findings and review corrections without assuming Orchestrator readiness, merge, release, activation, cleanup, or adoption authority.
 
 <!-- activated-policy-identity -->
-Release SemVer: 1.1.2
-Canonical policy: [docs/PROCESS.md](https://github.com/danielbyon/development-process/blob/v1.1.2/docs/PROCESS.md)
-Release guide: [docs/skill-releases.md](https://github.com/danielbyon/development-process/blob/v1.1.2/docs/skill-releases.md)
-Threat model: [docs/THREAT_MODEL.md](https://github.com/danielbyon/development-process/blob/v1.1.2/docs/THREAT_MODEL.md)
+Release SemVer: 2.0.0
+Canonical policy: [docs/PROCESS.md](https://github.com/danielbyon/development-process/blob/v2.0.0/docs/PROCESS.md)
+Release guide: [docs/skill-releases.md](https://github.com/danielbyon/development-process/blob/v2.0.0/docs/skill-releases.md)
+Threat model: [docs/THREAT_MODEL.md](https://github.com/danielbyon/development-process/blob/v2.0.0/docs/THREAT_MODEL.md)
 <!-- /activated-policy-identity -->
 
 ## Independence and inputs
@@ -49,4 +49,4 @@ Trust the Skill the active harness makes available as installed and active. Inst
 
 For new releases, `production-pending` records an unverified host obligation. Live discovery follows catalog selection and does not gate merge, publication or promotion. Preserve historical checks, known failures, holds and revocations. Require separate Owner authority for host work. Record only actual per-host results on Issue #59. Stop distribution on failure and require an authorized newer release.
 
-Successful release qualification does not install or activate Skills. Users manage released Skills through documented host controls for ChatGPT Workspace, Codex, Claude Code, and Grok Build. Publication does not change installations or qualify those hosts. Follow [native release operations](https://github.com/danielbyon/development-process/blob/v1.1.2/docs/skill-releases.md).
+Successful release qualification does not install or activate Skills. Users manage released Skills through documented host controls for ChatGPT Workspace, Codex, Claude Code, and Grok Build. Publication does not change installations or qualify those hosts. Follow [native release operations](https://github.com/danielbyon/development-process/blob/v2.0.0/docs/skill-releases.md).
