@@ -27,12 +27,19 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      - name: Verify revision and check committed diff
+      - id: diff_guard
+        name: Verify revision and check committed diff
         shell: bash
         env:
           EXPECTED_BASE_SHA: ${{ github.event.pull_request.base.sha }}
           EXPECTED_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           EXPECTED_TEST_SHA: ${{ github.sha }}
+          PR_AUTHOR: ${{ github.event.pull_request.user.login }}
+          BASE_REPO: ${{ github.event.pull_request.base.repo.full_name }}
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+          HEAD_BRANCH: ${{ github.head_ref }}
+          EXPECTED_APP_SLUG: ${{ vars.RELEASE_APP_SLUG }}
         run: |
           set -euo pipefail
 
@@ -61,15 +68,32 @@ jobs:
             exit 1
           fi
 
+          # The App labels the PR after opening. Authenticate the opening payload
+          # here and require the controller to verify the label before merge.
+          preparation_provenance=false
+          expected_branch_re='^skill-release/prepare-v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)-[1-9][0-9]*(-refresh-1)?$'
+          if [[ -n "${EXPECTED_APP_SLUG:-}" \
+                && "${PR_AUTHOR:-}" == "${EXPECTED_APP_SLUG}[bot]" \
+                && -n "${BASE_REPO:-}" \
+                && "${BASE_REF:-}" == "main" \
+                && "${HEAD_REPO:-}" == "${BASE_REPO:-}" \
+                && "${HEAD_BRANCH:-}" =~ $expected_branch_re ]]; then
+            preparation_provenance=true
+          fi
+
           set +e
           git diff --quiet HEAD^1 HEAD
           diff_status=$?
           set -e
 
+          tree_identical_preparation=false
           case "$diff_status" in
             0)
-              echo "::error::The committed PR integration diff is empty."
-              exit 1
+              if [[ "$preparation_provenance" != "true" ]]; then
+                echo "::error::The committed PR integration diff is empty."
+                exit 1
+              fi
+              tree_identical_preparation=true
               ;;
             1)
               ;;
@@ -79,6 +103,10 @@ jobs:
               ;;
           esac
 
+          if [[ -n "${GITHUB_OUTPUT:-}" ]]; then
+            printf 'tree_identical_preparation=%s\n' "$tree_identical_preparation" >> "$GITHUB_OUTPUT"
+          fi
+          printf 'Tree-identical preparation: %s\n' "$tree_identical_preparation"
           printf 'PR HEAD: %s\n' "$EXPECTED_HEAD_SHA"
           printf 'Tested integration revision: %s\n' "$EXPECTED_TEST_SHA"
           printf 'Tested base revision: %s\n' "$EXPECTED_BASE_SHA"
@@ -112,9 +140,14 @@ jobs:
           HEAD_BRANCH: ${{ github.head_ref }}
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          TREE_IDENTICAL_PREPARATION: ${{ steps.diff_guard.outputs.tree_identical_preparation }}
         run: |
           if [[ "$HEAD_BRANCH" == skill-release/prepare-* ]]; then
-            python3 -I scripts/native_skill_release.py validate-candidate --base-sha "$BASE_SHA" --bridge "$HEAD_SHA"
+            args=(--base-sha "$BASE_SHA" --bridge "$HEAD_SHA" --head-ref "$HEAD_BRANCH")
+            if [[ "$TREE_IDENTICAL_PREPARATION" == "true" ]]; then
+              args+=(--tree-identical-preparation)
+            fi
+            python3 -I scripts/native_skill_release.py validate-candidate "${args[@]}"
           fi
 
       - name: Run shipped Skill workflow contract checks
@@ -136,3 +169,13 @@ jobs:
         env:
           PYTHONSAFEPATH: "1"
         run: python3 -m unittest discover -s tests -p test_primary_main_fast_forward.py -v
+
+      - name: Run autonomous orchestration lifecycle contracts
+        env:
+          PYTHONSAFEPATH: "1"
+        run: python3 -m unittest discover -s tests -p test_autonomous_orchestration.py -v
+
+      - name: Run autonomous policy contract checks
+        env:
+          PYTHONSAFEPATH: "1"
+        run: python3 -m unittest discover -s tests -p test_autonomous_policy_contract.py -v

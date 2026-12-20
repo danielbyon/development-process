@@ -1972,21 +1972,34 @@ class WorkflowContractTests(unittest.TestCase):
                     self.assertIn(scenario_id.casefold(), content)
             for required in scenario_contract.get("required", []):
                 with self.subTest(path=path, required=required):
-                    self.assertIn(required.casefold(), content)
+                    self.assertIn(
+                        required.casefold(), content
+                    )
 
         executor_scenarios = scenario_text[
             "skills/delegation-executor/tests/scenarios.md"
         ]
+        current = contract["standing_cleanup_scenario"]
+        heading = "## " + current["id"].casefold() + ": "
+        self.assertEqual(executor_scenarios.count(heading), 1)
+        section = executor_scenarios.split(heading, 1)[1].split("\n## ", 1)[0]
+        outcome = section.split("**expected outcome:**", 1)[1].split("\n\n", 1)[0]
+        for requirement in current["required"]:
+            self.assertIn(requirement.casefold(), outcome)
         for failure_case in contract["failure_cases"]:
             with self.subTest(failure_case=failure_case):
-                self.assertIn(failure_case.casefold(), executor_scenarios)
+                self.assertIn(
+                    failure_case.casefold(), executor_scenarios,
+                )
 
         reviewer_scenarios = scenario_text[
             "skills/development-review/tests/scenarios.md"
         ]
         for failure_case in contract["reviewer_failure_cases"]:
             with self.subTest(surface="reviewer", failure_case=failure_case):
-                self.assertIn(failure_case.casefold(), reviewer_scenarios)
+                self.assertIn(
+                    failure_case.casefold(), reviewer_scenarios,
+                )
 
     def test_native_git_branch_delete_behavior_for_ancestor_equal_tree_and_checked_out_refs(self) -> None:
         with tempfile.TemporaryDirectory() as temporary_directory:
@@ -2110,7 +2123,10 @@ class WorkflowContractTests(unittest.TestCase):
                     (ROOT / scenario["path"]).read_text(), scenario_id
                 )
                 for required in scenario["required"]:
-                    self.assertIn(required.casefold(), section.casefold())
+                    self.assertIn(
+                        required.casefold(),
+                        section.casefold(),
+                    )
                 self.assertNotIn("**issue #47 evaluation:**", section.casefold())
                 self.assertNotRegex(
                     section,
@@ -2240,6 +2256,83 @@ class WorkflowContractTests(unittest.TestCase):
             ).stdout
             self.assertIn("?? src/new_source.py", status)
             self.assertNotIn(".tokensave", status)
+
+
+    def test_f05_authority_transition_documentation_contract(self) -> None:
+        fixture = json.loads(
+            (ROOT / "tests" / "fixtures" / "workflow_contract.json").read_text()
+        )
+        surfaces = fixture["f05_contract"]["surfaces"]
+        self.assertEqual(
+            set(surfaces),
+            {
+                "docs/PROCESS.md",
+                "README.md",
+                "plugins/development-process/skills/development-orchestrator/SKILL.md",
+                "plugins/development-process/skills/delegation-executor/SKILL.md",
+                "plugins/development-process/skills/development-review/SKILL.md",
+                "plugins/development-process/skills/development-planner/SKILL.md",
+                "plugins/development-process/skills/independent-reviewer/SKILL.md",
+            },
+        )
+        for relative_path, contract in surfaces.items():
+            content = (ROOT / relative_path).read_text().casefold()
+            self.assertTrue(contract["required"], relative_path)
+            for required in contract["required"]:
+                with self.subTest(surface=relative_path, required=required):
+                    self.assertIn(required.casefold(), content)
+            for forbidden in contract["forbidden"]:
+                with self.subTest(surface=relative_path, forbidden=forbidden):
+                    self.assertNotIn(forbidden.casefold(), content)
+
+        cleanup = fixture["cleanup_amendment_contract"]
+        guarded = cleanup["guarded_branch_cleanup"]
+        guarded_policy = " ".join(guarded["policy_required"]).casefold()
+        self.assertIn("if a required guarded branch-deletion authorization is pending", guarded_policy)
+        self.assertIn("without one-off owner approval", guarded_policy)
+        self.assertIn("under a valid standing cleanup mandate", guarded_policy)
+        self.assertIn("outside a valid standing cleanup mandate", guarded_policy)
+
+        guarded_skills = {}
+        for entry in guarded["skill_contracts"]:
+            joined = " ".join(entry["required"]).casefold()
+            guarded_skills[entry["path"]] = joined
+            with self.subTest(cleanup_skill=entry["path"]):
+                self.assertIn("outside a valid standing cleanup mandate", joined)
+                self.assertIn("under a valid standing cleanup mandate", joined)
+                self.assertIn("without one-off owner approval", joined)
+                self.assertIn("imposed restriction", joined)
+                self.assertIn("historical pin", joined)
+        self.assertEqual(
+            set(guarded_skills),
+            {
+                "skills/delegation-executor/SKILL.md",
+                "skills/development-review/SKILL.md",
+                "skills/development-orchestrator/SKILL.md",
+            },
+        )
+
+        cleanup_named = []
+        for entry in cleanup["skill_contracts"]:
+            joined = " ".join(entry["required"]).casefold()
+            if "outside a valid standing cleanup mandate" in joined:
+                cleanup_named.append((entry["skill"], entry["heading"]))
+                with self.subTest(cleanup_section=entry["skill"] + ":" + entry["heading"]):
+                    self.assertIn("under a valid standing cleanup mandate", joined)
+                    self.assertIn("without one-off owner approval", joined)
+        self.assertEqual(
+            set(cleanup_named),
+            {
+                ("delegation-executor", "Safe closeout"),
+                ("development-review", "Close out an authorized change"),
+                ("development-orchestrator", "Post-closeout issue discovery"),
+            },
+        )
+
+        decisions = (ROOT / "docs" / "DECISIONS.md").read_text().casefold()
+        for required in guarded["decision_required"]:
+            with self.subTest(historical_decision=required):
+                self.assertIn(required.casefold(), decisions)
 
 
 if __name__ == "__main__":

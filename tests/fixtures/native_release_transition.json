@@ -1,0 +1,605 @@
+{
+  "schema_version": 1,
+  "synthetic": true,
+  "repository": "danielbyon/development-process",
+  "owner_id": 327737,
+  "release_app_id": "123456",
+  "provisional_release": "v1.2.0",
+  "inventory_declaration": "Skill inventory contract: five-v2",
+  "inventory_contracts": {
+    "three-v1": {
+      "skills": [
+        "development-orchestrator",
+        "development-review",
+        "delegation-executor"
+      ],
+      "package_paths": [
+        "plugins/development-process/plugin.json",
+        "plugins/development-process/skills/development-orchestrator/SKILL.md",
+        "plugins/development-process/skills/development-orchestrator/agents/openai.yaml",
+        "plugins/development-process/skills/development-review/SKILL.md",
+        "plugins/development-process/skills/development-review/agents/openai.yaml",
+        "plugins/development-process/skills/delegation-executor/SKILL.md",
+        "plugins/development-process/skills/delegation-executor/agents/openai.yaml"
+      ]
+    },
+    "five-v2": {
+      "skills": [
+        "development-orchestrator",
+        "development-review",
+        "delegation-executor",
+        "development-planner",
+        "independent-reviewer"
+      ],
+      "package_paths": [
+        "plugins/development-process/plugin.json",
+        "plugins/development-process/skills/development-orchestrator/SKILL.md",
+        "plugins/development-process/skills/development-orchestrator/agents/openai.yaml",
+        "plugins/development-process/skills/development-review/SKILL.md",
+        "plugins/development-process/skills/development-review/agents/openai.yaml",
+        "plugins/development-process/skills/delegation-executor/SKILL.md",
+        "plugins/development-process/skills/delegation-executor/agents/openai.yaml",
+        "plugins/development-process/skills/development-planner/SKILL.md",
+        "plugins/development-process/skills/development-planner/agents/openai.yaml",
+        "plugins/development-process/skills/independent-reviewer/SKILL.md",
+        "plugins/development-process/skills/independent-reviewer/agents/openai.yaml"
+      ]
+    }
+  },
+  "markers": {
+    "v1": {
+      "start": "<!-- native-skill-release-record-v1",
+      "end": "native-skill-release-record-v1 -->"
+    },
+    "v2": {
+      "start": "<!-- native-skill-release-record-v2",
+      "end": "native-skill-release-record-v2 -->"
+    }
+  },
+  "valid_records": [
+    {
+      "id": "v1-legacy",
+      "expected_version": "v1",
+      "body": "<!-- native-skill-release-record-v1\n\nversion=v1.2.0\n\nsource_sha=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n\nsource_tree=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\n\ncandidate_sha=cccccccccccccccccccccccccccccccccccccccc\n\ncandidate_tree=dddddddddddddddddddddddddddddddddddddddd\n\nbridge_sha=eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee\n\nbridge_tree=ffffffffffffffffffffffffffffffffffffffff\n\nbase_sha=0000000000000000000000000000000000000000\n\nbase_tree=1111111111111111111111111111111111111111\n\noperation_workflow_sha=2222222222222222222222222222222222222222\n\nprevious_tag=v1.1.2\n\npreparation_pr=83\n\npreparation_check_run=123\n\nqualification_evidence={\"app_check\":{\"app_id\":\"123456\",\"conclusion\":\"success\",\"id\":\"123\",\"sha\":\"cccccccccccccccccccccccccccccccccccccccc\",\"status\":\"completed\",\"tree\":\"dddddddddddddddddddddddddddddddddddddddd\"},\"prepared\":[{\"bucket\":\"pass\",\"link\":\"https://github.com/danielbyon/development-process/actions/runs/1/job/2\",\"name\":\"CI\",\"state\":\"SUCCESS\",\"workflow\":\"CI\"}],\"required\":[\"CI\"],\"source\":[{\"bucket\":\"pass\",\"link\":\"https://github.com/danielbyon/development-process/actions/runs/1/job/2\",\"name\":\"CI\",\"state\":\"SUCCESS\",\"workflow\":\"CI\"}]}\n\nsource_pr=82\n\nsource_acceptance=issuecomment-7849028684:000874e7e4099d03fdb2b13b32737c699ee700a15626d64285270b4e7afa544d\n\nsource_check_links=https://github.com/danielbyon/development-process/actions/runs/1/job/2\n\noperation=publish\n\noperation_run_id=100\n\noperation_run_attempt=1\n\noperation_actor_id=327737\n\noperation_triggering_actor_id=327737\n\noperation_event=workflow_dispatch\n\noperation_head_branch=main\n\noperation_workflow_path=.github/workflows/native-skill-release-controller.yml\n\ncompatibility=reused Issue #56 and #59; no affected host contract changed\n\nnative-skill-release-record-v1 -->",
+      "expected_inventory": "three-v1",
+      "expected_base_inventory": "three-v1"
+    },
+    {
+      "id": "v2-mixed-source-current-base",
+      "expected_version": "v2",
+      "body": "<!-- native-skill-release-record-v2\n\nversion=v1.2.0\n\nsource_sha=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n\nsource_tree=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\n\ncandidate_sha=cccccccccccccccccccccccccccccccccccccccc\n\ncandidate_tree=dddddddddddddddddddddddddddddddddddddddd\n\nbridge_sha=eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee\n\nbridge_tree=ffffffffffffffffffffffffffffffffffffffff\n\nbase_sha=0000000000000000000000000000000000000000\n\nbase_tree=1111111111111111111111111111111111111111\n\noperation_workflow_sha=2222222222222222222222222222222222222222\n\nprevious_tag=v1.1.2\n\npreparation_pr=83\n\npreparation_check_run=123\n\nqualification_evidence={\"app_check\":{\"app_id\":\"123456\",\"conclusion\":\"success\",\"id\":\"123\",\"sha\":\"cccccccccccccccccccccccccccccccccccccccc\",\"status\":\"completed\",\"tree\":\"dddddddddddddddddddddddddddddddddddddddd\"},\"prepared\":[{\"bucket\":\"pass\",\"link\":\"https://github.com/danielbyon/development-process/actions/runs/1/job/2\",\"name\":\"CI\",\"state\":\"SUCCESS\",\"workflow\":\"CI\"}],\"required\":[\"CI\"],\"source\":[{\"bucket\":\"pass\",\"link\":\"https://github.com/danielbyon/development-process/actions/runs/1/job/2\",\"name\":\"CI\",\"state\":\"SUCCESS\",\"workflow\":\"CI\"}]}\n\nsource_pr=82\n\nsource_acceptance=issuecomment-7849028684:000874e7e4099d03fdb2b13b32737c699ee700a15626d64285270b4e7afa544d\n\nsource_check_links=https://github.com/danielbyon/development-process/actions/runs/1/job/2\n\noperation=publish\n\noperation_run_id=100\n\noperation_run_attempt=1\n\noperation_actor_id=327737\n\noperation_triggering_actor_id=327737\n\noperation_event=workflow_dispatch\n\noperation_head_branch=main\n\noperation_workflow_path=.github/workflows/native-skill-release-controller.yml\n\ncompatibility=reused Issue #56 and #59; no affected host contract changed\n\nsource_inventory=three-v1\n\ncandidate_inventory=three-v1\n\nbase_inventory=five-v2\n\nbridge_inventory=five-v2\n\nthreat_model_blob=none\n\ncompatibility_reference=3333333333333333333333333333333333333333\n\ncompatibility_reference_evidence=issuecomment-9201\n\ncompatibility_baseline=4444444444444444444444444444444444444444\n\ncompatibility_baseline_evidence=issuecomment-9201\n\nnative-skill-release-record-v2 -->",
+      "expected_inventory": "three-v1",
+      "expected_base_inventory": "five-v2"
+    },
+    {
+      "id": "v2-current",
+      "expected_version": "v2",
+      "body": "<!-- native-skill-release-record-v2\n\nversion=v1.2.0\n\nsource_sha=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n\nsource_tree=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\n\ncandidate_sha=cccccccccccccccccccccccccccccccccccccccc\n\ncandidate_tree=dddddddddddddddddddddddddddddddddddddddd\n\nbridge_sha=eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee\n\nbridge_tree=ffffffffffffffffffffffffffffffffffffffff\n\nbase_sha=0000000000000000000000000000000000000000\n\nbase_tree=1111111111111111111111111111111111111111\n\noperation_workflow_sha=2222222222222222222222222222222222222222\n\nprevious_tag=v1.1.2\n\npreparation_pr=83\n\npreparation_check_run=123\n\nqualification_evidence={\"app_check\":{\"app_id\":\"123456\",\"conclusion\":\"success\",\"id\":\"123\",\"sha\":\"cccccccccccccccccccccccccccccccccccccccc\",\"status\":\"completed\",\"tree\":\"dddddddddddddddddddddddddddddddddddddddd\"},\"prepared\":[{\"bucket\":\"pass\",\"link\":\"https://github.com/danielbyon/development-process/actions/runs/1/job/2\",\"name\":\"CI\",\"state\":\"SUCCESS\",\"workflow\":\"CI\"}],\"required\":[\"CI\"],\"source\":[{\"bucket\":\"pass\",\"link\":\"https://github.com/danielbyon/development-process/actions/runs/1/job/2\",\"name\":\"CI\",\"state\":\"SUCCESS\",\"workflow\":\"CI\"}]}\n\nsource_pr=82\n\nsource_acceptance=issuecomment-7849028684:000874e7e4099d03fdb2b13b32737c699ee700a15626d64285270b4e7afa544d\n\nsource_check_links=https://github.com/danielbyon/development-process/actions/runs/1/job/2\n\noperation=publish\n\noperation_run_id=100\n\noperation_run_attempt=1\n\noperation_actor_id=327737\n\noperation_triggering_actor_id=327737\n\noperation_event=workflow_dispatch\n\noperation_head_branch=main\n\noperation_workflow_path=.github/workflows/native-skill-release-controller.yml\n\ncompatibility=reused Issue #56 and #59; no affected host contract changed\n\nsource_inventory=five-v2\n\ncandidate_inventory=five-v2\n\nbase_inventory=five-v2\n\nbridge_inventory=five-v2\n\nthreat_model_blob=5555555555555555555555555555555555555555\n\ncompatibility_reference=3333333333333333333333333333333333333333\n\ncompatibility_reference_evidence=issuecomment-9201\n\ncompatibility_baseline=4444444444444444444444444444444444444444\n\ncompatibility_baseline_evidence=issuecomment-9201\n\nnative-skill-release-record-v2 -->",
+      "expected_inventory": "five-v2",
+      "expected_base_inventory": "five-v2"
+    },
+    {
+      "id": "v2-legacy",
+      "expected_version": "v2",
+      "body": "<!-- native-skill-release-record-v2\n\nversion=v1.2.0\n\nsource_sha=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n\nsource_tree=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\n\ncandidate_sha=cccccccccccccccccccccccccccccccccccccccc\n\ncandidate_tree=dddddddddddddddddddddddddddddddddddddddd\n\nbridge_sha=eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee\n\nbridge_tree=ffffffffffffffffffffffffffffffffffffffff\n\nbase_sha=0000000000000000000000000000000000000000\n\nbase_tree=1111111111111111111111111111111111111111\n\noperation_workflow_sha=2222222222222222222222222222222222222222\n\nprevious_tag=v1.1.2\n\npreparation_pr=83\n\npreparation_check_run=123\n\nqualification_evidence={\"app_check\":{\"app_id\":\"123456\",\"conclusion\":\"success\",\"id\":\"123\",\"sha\":\"cccccccccccccccccccccccccccccccccccccccc\",\"status\":\"completed\",\"tree\":\"dddddddddddddddddddddddddddddddddddddddd\"},\"prepared\":[{\"bucket\":\"pass\",\"link\":\"https://github.com/danielbyon/development-process/actions/runs/1/job/2\",\"name\":\"CI\",\"state\":\"SUCCESS\",\"workflow\":\"CI\"}],\"required\":[\"CI\"],\"source\":[{\"bucket\":\"pass\",\"link\":\"https://github.com/danielbyon/development-process/actions/runs/1/job/2\",\"name\":\"CI\",\"state\":\"SUCCESS\",\"workflow\":\"CI\"}]}\n\nsource_pr=82\n\nsource_acceptance=issuecomment-7849028684:000874e7e4099d03fdb2b13b32737c699ee700a15626d64285270b4e7afa544d\n\nsource_check_links=https://github.com/danielbyon/development-process/actions/runs/1/job/2\n\noperation=publish\n\noperation_run_id=100\n\noperation_run_attempt=1\n\noperation_actor_id=327737\n\noperation_triggering_actor_id=327737\n\noperation_event=workflow_dispatch\n\noperation_head_branch=main\n\noperation_workflow_path=.github/workflows/native-skill-release-controller.yml\n\ncompatibility=reused Issue #56 and #59; no affected host contract changed\n\nsource_inventory=three-v1\n\ncandidate_inventory=three-v1\n\nbase_inventory=three-v1\n\nbridge_inventory=three-v1\n\nthreat_model_blob=none\n\ncompatibility_reference=3333333333333333333333333333333333333333\n\ncompatibility_reference_evidence=issuecomment-9201\n\ncompatibility_baseline=4444444444444444444444444444444444444444\n\ncompatibility_baseline_evidence=issuecomment-9201\n\nnative-skill-release-record-v2 -->",
+      "expected_inventory": "three-v1",
+      "expected_base_inventory": "three-v1"
+    }
+  ],
+  "invalid_records": [
+    {
+      "id": "mixed-v1-v2-markers",
+      "body": "<!-- native-skill-release-record-v1\n\nversion=v1.2.0\n\nsource_sha=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n\nsource_tree=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\n\ncandidate_sha=cccccccccccccccccccccccccccccccccccccccc\n\ncandidate_tree=dddddddddddddddddddddddddddddddddddddddd\n\nbridge_sha=eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee\n\nbridge_tree=ffffffffffffffffffffffffffffffffffffffff\n\nbase_sha=0000000000000000000000000000000000000000\n\nbase_tree=1111111111111111111111111111111111111111\n\noperation_workflow_sha=2222222222222222222222222222222222222222\n\nprevious_tag=v1.1.2\n\npreparation_pr=83\n\npreparation_check_run=123\n\nqualification_evidence={\"app_check\":{\"app_id\":\"123456\",\"conclusion\":\"success\",\"id\":\"123\",\"sha\":\"cccccccccccccccccccccccccccccccccccccccc\",\"status\":\"completed\",\"tree\":\"dddddddddddddddddddddddddddddddddddddddd\"},\"prepared\":[{\"bucket\":\"pass\",\"link\":\"https://github.com/danielbyon/development-process/actions/runs/1/job/2\",\"name\":\"CI\",\"state\":\"SUCCESS\",\"workflow\":\"CI\"}],\"required\":[\"CI\"],\"source\":[{\"bucket\":\"pass\",\"link\":\"https://github.com/danielbyon/development-process/actions/runs/1/job/2\",\"name\":\"CI\",\"state\":\"SUCCESS\",\"workflow\":\"CI\"}]}\n\nsource_pr=82\n\nsource_acceptance=issuecomment-7849028684:000874e7e4099d03fdb2b13b32737c699ee700a15626d64285270b4e7afa544d\n\nsource_check_links=https://github.com/danielbyon/development-process/actions/runs/1/job/2\n\noperation=publish\n\noperation_run_id=100\n\noperation_run_attempt=1\n\noperation_actor_id=327737\n\noperation_triggering_actor_id=327737\n\noperation_event=workflow_dispatch\n\noperation_head_branch=main\n\noperation_workflow_path=.github/workflows/native-skill-release-controller.yml\n\ncompatibility=reused Issue #56 and #59; no affected host contract changed\n\nnative-skill-release-record-v2 -->",
+      "error": "ambiguous preparation record markers"
+    },
+    {
+      "id": "duplicate-v1-start",
+      "body": "<!-- native-skill-release-record-v1\n<!-- native-skill-release-record-v1\n\nversion=v1.2.0\n\nsource_sha=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n\nsource_tree=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\n\ncandidate_sha=cccccccccccccccccccccccccccccccccccccccc\n\ncandidate_tree=dddddddddddddddddddddddddddddddddddddddd\n\nbridge_sha=eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee\n\nbridge_tree=ffffffffffffffffffffffffffffffffffffffff\n\nbase_sha=0000000000000000000000000000000000000000\n\nbase_tree=1111111111111111111111111111111111111111\n\noperation_workflow_sha=2222222222222222222222222222222222222222\n\nprevious_tag=v1.1.2\n\npreparation_pr=83\n\npreparation_check_run=123\n\nqualification_evidence={\"app_check\":{\"app_id\":\"123456\",\"conclusion\":\"success\",\"id\":\"123\",\"sha\":\"cccccccccccccccccccccccccccccccccccccccc\",\"status\":\"completed\",\"tree\":\"dddddddddddddddddddddddddddddddddddddddd\"},\"prepared\":[{\"bucket\":\"pass\",\"link\":\"https://github.com/danielbyon/development-process/actions/runs/1/job/2\",\"name\":\"CI\",\"state\":\"SUCCESS\",\"workflow\":\"CI\"}],\"required\":[\"CI\"],\"source\":[{\"bucket\":\"pass\",\"link\":\"https://github.com/danielbyon/development-process/actions/runs/1/job/2\",\"name\":\"CI\",\"state\":\"SUCCESS\",\"workflow\":\"CI\"}]}\n\nsource_pr=82\n\nsource_acceptance=issuecomment-7849028684:000874e7e4099d03fdb2b13b32737c699ee700a15626d64285270b4e7afa544d\n\nsource_check_links=https://github.com/danielbyon/development-process/actions/runs/1/job/2\n\noperation=publish\n\noperation_run_id=100\n\noperation_run_attempt=1\n\noperation_actor_id=327737\n\noperation_triggering_actor_id=327737\n\noperation_event=workflow_dispatch\n\noperation_head_branch=main\n\noperation_workflow_path=.github/workflows/native-skill-release-controller.yml\n\ncompatibility=reused Issue #56 and #59; no affected host contract changed\n\nnative-skill-release-record-v1 -->",
+      "error": "ambiguous preparation record markers"
+    },
+    {
+      "id": "duplicate-v2-end",
+      "body": "<!-- native-skill-release-record-v2\n\nversion=v1.2.0\n\nsource_sha=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n\nsource_tree=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\n\ncandidate_sha=cccccccccccccccccccccccccccccccccccccccc\n\ncandidate_tree=dddddddddddddddddddddddddddddddddddddddd\n\nbridge_sha=eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee\n\nbridge_tree=ffffffffffffffffffffffffffffffffffffffff\n\nbase_sha=0000000000000000000000000000000000000000\n\nbase_tree=1111111111111111111111111111111111111111\n\noperation_workflow_sha=2222222222222222222222222222222222222222\n\nprevious_tag=v1.1.2\n\npreparation_pr=83\n\npreparation_check_run=123\n\nqualification_evidence={\"app_check\":{\"app_id\":\"123456\",\"conclusion\":\"success\",\"id\":\"123\",\"sha\":\"cccccccccccccccccccccccccccccccccccccccc\",\"status\":\"completed\",\"tree\":\"dddddddddddddddddddddddddddddddddddddddd\"},\"prepared\":[{\"bucket\":\"pass\",\"link\":\"https://github.com/danielbyon/development-process/actions/runs/1/job/2\",\"name\":\"CI\",\"state\":\"SUCCESS\",\"workflow\":\"CI\"}],\"required\":[\"CI\"],\"source\":[{\"bucket\":\"pass\",\"link\":\"https://github.com/danielbyon/development-process/actions/runs/1/job/2\",\"name\":\"CI\",\"state\":\"SUCCESS\",\"workflow\":\"CI\"}]}\n\nsource_pr=82\n\nsource_acceptance=issuecomment-7849028684:000874e7e4099d03fdb2b13b32737c699ee700a15626d64285270b4e7afa544d\n\nsource_check_links=https://github.com/danielbyon/development-process/actions/runs/1/job/2\n\noperation=publish\n\noperation_run_id=100\n\noperation_run_attempt=1\n\noperation_actor_id=327737\n\noperation_triggering_actor_id=327737\n\noperation_event=workflow_dispatch\n\noperation_head_branch=main\n\noperation_workflow_path=.github/workflows/native-skill-release-controller.yml\n\ncompatibility=reused Issue #56 and #59; no affected host contract changed\n\nsource_inventory=five-v2\n\ncandidate_inventory=five-v2\n\nbase_inventory=five-v2\n\nbridge_inventory=five-v2\n\nthreat_model_blob=5555555555555555555555555555555555555555\n\ncompatibility_reference=3333333333333333333333333333333333333333\n\ncompatibility_reference_evidence=issuecomment-9201\n\ncompatibility_baseline=4444444444444444444444444444444444444444\n\ncompatibility_baseline_evidence=issuecomment-9201\n\nnative-skill-release-record-v2 -->\nnative-skill-release-record-v2 -->",
+      "error": "ambiguous preparation record markers"
+    },
+    {
+      "id": "unsupported-v3-marker",
+      "body": "<!-- native-skill-release-record-v3\n\nversion=v1.2.0\n\nsource_sha=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n\nsource_tree=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\n\ncandidate_sha=cccccccccccccccccccccccccccccccccccccccc\n\ncandidate_tree=dddddddddddddddddddddddddddddddddddddddd\n\nbridge_sha=eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee\n\nbridge_tree=ffffffffffffffffffffffffffffffffffffffff\n\nbase_sha=0000000000000000000000000000000000000000\n\nbase_tree=1111111111111111111111111111111111111111\n\noperation_workflow_sha=2222222222222222222222222222222222222222\n\nprevious_tag=v1.1.2\n\npreparation_pr=83\n\npreparation_check_run=123\n\nqualification_evidence={\"app_check\":{\"app_id\":\"123456\",\"conclusion\":\"success\",\"id\":\"123\",\"sha\":\"cccccccccccccccccccccccccccccccccccccccc\",\"status\":\"completed\",\"tree\":\"dddddddddddddddddddddddddddddddddddddddd\"},\"prepared\":[{\"bucket\":\"pass\",\"link\":\"https://github.com/danielbyon/development-process/actions/runs/1/job/2\",\"name\":\"CI\",\"state\":\"SUCCESS\",\"workflow\":\"CI\"}],\"required\":[\"CI\"],\"source\":[{\"bucket\":\"pass\",\"link\":\"https://github.com/danielbyon/development-process/actions/runs/1/job/2\",\"name\":\"CI\",\"state\":\"SUCCESS\",\"workflow\":\"CI\"}]}\n\nsource_pr=82\n\nsource_acceptance=issuecomment-7849028684:000874e7e4099d03fdb2b13b32737c699ee700a15626d64285270b4e7afa544d\n\nsource_check_links=https://github.com/danielbyon/development-process/actions/runs/1/job/2\n\noperation=publish\n\noperation_run_id=100\n\noperation_run_attempt=1\n\noperation_actor_id=327737\n\noperation_triggering_actor_id=327737\n\noperation_event=workflow_dispatch\n\noperation_head_branch=main\n\noperation_workflow_path=.github/workflows/native-skill-release-controller.yml\n\ncompatibility=reused Issue #56 and #59; no affected host contract changed\n\nsource_inventory=five-v2\n\ncandidate_inventory=five-v2\n\nbase_inventory=five-v2\n\nbridge_inventory=five-v2\n\nthreat_model_blob=5555555555555555555555555555555555555555\n\ncompatibility_reference=3333333333333333333333333333333333333333\n\ncompatibility_reference_evidence=issuecomment-9201\n\ncompatibility_baseline=4444444444444444444444444444444444444444\n\ncompatibility_baseline_evidence=issuecomment-9201\n\nnative-skill-release-record-v3 -->",
+      "error": "unsupported preparation record marker"
+    },
+    {
+      "id": "incomplete-marker",
+      "body": "<!-- native-skill-release-record-v1",
+      "error": "ambiguous preparation record markers"
+    },
+    {
+      "id": "malformed-line",
+      "body": "<!-- native-skill-release-record-v1\n\nversion=v1.2.0\n\nsource_sha=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n\nsource_tree=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\n\ncandidate_sha=cccccccccccccccccccccccccccccccccccccccc\n\ncandidate_tree=dddddddddddddddddddddddddddddddddddddddd\n\nbridge_sha=eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee\n\nbridge_tree=ffffffffffffffffffffffffffffffffffffffff\n\nbase_sha=0000000000000000000000000000000000000000\n\nbase_tree=1111111111111111111111111111111111111111\n\noperation_workflow_sha=2222222222222222222222222222222222222222\n\nprevious_tag=v1.1.2\n\npreparation_pr=83\n\npreparation_check_run=123\n\nqualification_evidence={\"app_check\":{\"app_id\":\"123456\",\"conclusion\":\"success\",\"id\":\"123\",\"sha\":\"cccccccccccccccccccccccccccccccccccccccc\",\"status\":\"completed\",\"tree\":\"dddddddddddddddddddddddddddddddddddddddd\"},\"prepared\":[{\"bucket\":\"pass\",\"link\":\"https://github.com/danielbyon/development-process/actions/runs/1/job/2\",\"name\":\"CI\",\"state\":\"SUCCESS\",\"workflow\":\"CI\"}],\"required\":[\"CI\"],\"source\":[{\"bucket\":\"pass\",\"link\":\"https://github.com/danielbyon/development-process/actions/runs/1/job/2\",\"name\":\"CI\",\"state\":\"SUCCESS\",\"workflow\":\"CI\"}]}\n\nsource_pr=82\n\nsource_acceptance=issuecomment-7849028684:000874e7e4099d03fdb2b13b32737c699ee700a15626d64285270b4e7afa544d\n\nsource_check_links=https://github.com/danielbyon/development-process/actions/runs/1/job/2\n\noperation=publish\n\noperation_run_id=100\n\noperation_run_attempt=1\n\noperation_actor_id=327737\n\noperation_triggering_actor_id=327737\n\noperation_event=workflow_dispatch\n\noperation_head_branch=main\n\noperation_workflow_path=.github/workflows/native-skill-release-controller.yml\n\ncompatibility=reused Issue #56 and #59; no affected host contract changed\n\nnot a field\nnative-skill-release-record-v1 -->",
+      "error": "invalid line"
+    },
+    {
+      "id": "duplicate-field",
+      "body": "<!-- native-skill-release-record-v1\n\nversion=v1.2.0\n\nsource_sha=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n\nsource_tree=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\n\ncandidate_sha=cccccccccccccccccccccccccccccccccccccccc\n\ncandidate_tree=dddddddddddddddddddddddddddddddddddddddd\n\nbridge_sha=eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee\n\nbridge_tree=ffffffffffffffffffffffffffffffffffffffff\n\nbase_sha=0000000000000000000000000000000000000000\n\nbase_tree=1111111111111111111111111111111111111111\n\noperation_workflow_sha=2222222222222222222222222222222222222222\n\nprevious_tag=v1.1.2\n\npreparation_pr=83\n\npreparation_check_run=123\n\nqualification_evidence={\"app_check\":{\"app_id\":\"123456\",\"conclusion\":\"success\",\"id\":\"123\",\"sha\":\"cccccccccccccccccccccccccccccccccccccccc\",\"status\":\"completed\",\"tree\":\"dddddddddddddddddddddddddddddddddddddddd\"},\"prepared\":[{\"bucket\":\"pass\",\"link\":\"https://github.com/danielbyon/development-process/actions/runs/1/job/2\",\"name\":\"CI\",\"state\":\"SUCCESS\",\"workflow\":\"CI\"}],\"required\":[\"CI\"],\"source\":[{\"bucket\":\"pass\",\"link\":\"https://github.com/danielbyon/development-process/actions/runs/1/job/2\",\"name\":\"CI\",\"state\":\"SUCCESS\",\"workflow\":\"CI\"}]}\n\nsource_pr=82\n\nsource_acceptance=issuecomment-7849028684:000874e7e4099d03fdb2b13b32737c699ee700a15626d64285270b4e7afa544d\n\nsource_check_links=https://github.com/danielbyon/development-process/actions/runs/1/job/2\n\noperation=publish\n\noperation_run_id=100\n\noperation_run_attempt=1\n\noperation_actor_id=327737\n\noperation_triggering_actor_id=327737\n\noperation_event=workflow_dispatch\n\noperation_head_branch=main\n\noperation_workflow_path=.github/workflows/native-skill-release-controller.yml\n\ncompatibility=reused Issue #56 and #59; no affected host contract changed\n\nversion=v9.9.9\nnative-skill-release-record-v1 -->",
+      "error": "duplicate or empty field"
+    },
+    {
+      "id": "empty-field",
+      "body": "<!-- native-skill-release-record-v1\n\nversion=v1.2.0\n\nsource_sha=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n\nsource_tree=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\n\ncandidate_sha=cccccccccccccccccccccccccccccccccccccccc\n\ncandidate_tree=dddddddddddddddddddddddddddddddddddddddd\n\nbridge_sha=eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee\n\nbridge_tree=ffffffffffffffffffffffffffffffffffffffff\n\nbase_sha=0000000000000000000000000000000000000000\n\nbase_tree=1111111111111111111111111111111111111111\n\noperation_workflow_sha=2222222222222222222222222222222222222222\n\nprevious_tag=v1.1.2\n\npreparation_pr=83\n\npreparation_check_run=123\n\nqualification_evidence={\"app_check\":{\"app_id\":\"123456\",\"conclusion\":\"success\",\"id\":\"123\",\"sha\":\"cccccccccccccccccccccccccccccccccccccccc\",\"status\":\"completed\",\"tree\":\"dddddddddddddddddddddddddddddddddddddddd\"},\"prepared\":[{\"bucket\":\"pass\",\"link\":\"https://github.com/danielbyon/development-process/actions/runs/1/job/2\",\"name\":\"CI\",\"state\":\"SUCCESS\",\"workflow\":\"CI\"}],\"required\":[\"CI\"],\"source\":[{\"bucket\":\"pass\",\"link\":\"https://github.com/danielbyon/development-process/actions/runs/1/job/2\",\"name\":\"CI\",\"state\":\"SUCCESS\",\"workflow\":\"CI\"}]}\n\nsource_pr=82\n\nsource_acceptance=issuecomment-7849028684:000874e7e4099d03fdb2b13b32737c699ee700a15626d64285270b4e7afa544d\n\nsource_check_links=https://github.com/danielbyon/development-process/actions/runs/1/job/2\n\noperation=publish\n\noperation_run_id=100\n\noperation_run_attempt=1\n\noperation_actor_id=327737\n\noperation_triggering_actor_id=327737\n\noperation_event=workflow_dispatch\n\noperation_head_branch=main\n\noperation_workflow_path=.github/workflows/native-skill-release-controller.yml\n\ncompatibility=reused Issue #56 and #59; no affected host contract changed\n\nextra=\nnative-skill-release-record-v1 -->",
+      "error": "duplicate or empty field"
+    },
+    {
+      "id": "v2-missing-inventory",
+      "body": "<!-- native-skill-release-record-v2\n\nversion=v1.2.0\n\nsource_sha=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n\nsource_tree=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\n\ncandidate_sha=cccccccccccccccccccccccccccccccccccccccc\n\ncandidate_tree=dddddddddddddddddddddddddddddddddddddddd\n\nbridge_sha=eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee\n\nbridge_tree=ffffffffffffffffffffffffffffffffffffffff\n\nbase_sha=0000000000000000000000000000000000000000\n\nbase_tree=1111111111111111111111111111111111111111\n\noperation_workflow_sha=2222222222222222222222222222222222222222\n\nprevious_tag=v1.1.2\n\npreparation_pr=83\n\npreparation_check_run=123\n\nqualification_evidence={\"app_check\":{\"app_id\":\"123456\",\"conclusion\":\"success\",\"id\":\"123\",\"sha\":\"cccccccccccccccccccccccccccccccccccccccc\",\"status\":\"completed\",\"tree\":\"dddddddddddddddddddddddddddddddddddddddd\"},\"prepared\":[{\"bucket\":\"pass\",\"link\":\"https://github.com/danielbyon/development-process/actions/runs/1/job/2\",\"name\":\"CI\",\"state\":\"SUCCESS\",\"workflow\":\"CI\"}],\"required\":[\"CI\"],\"source\":[{\"bucket\":\"pass\",\"link\":\"https://github.com/danielbyon/development-process/actions/runs/1/job/2\",\"name\":\"CI\",\"state\":\"SUCCESS\",\"workflow\":\"CI\"}]}\n\nsource_pr=82\n\nsource_acceptance=issuecomment-7849028684:000874e7e4099d03fdb2b13b32737c699ee700a15626d64285270b4e7afa544d\n\nsource_check_links=https://github.com/danielbyon/development-process/actions/runs/1/job/2\n\noperation=publish\n\noperation_run_id=100\n\noperation_run_attempt=1\n\noperation_actor_id=327737\n\noperation_triggering_actor_id=327737\n\noperation_event=workflow_dispatch\n\noperation_head_branch=main\n\noperation_workflow_path=.github/workflows/native-skill-release-controller.yml\n\ncompatibility=reused Issue #56 and #59; no affected host contract changed\n\n\ncandidate_inventory=three-v1\n\nbase_inventory=five-v2\n\nbridge_inventory=five-v2\n\nthreat_model_blob=none\n\ncompatibility_reference=3333333333333333333333333333333333333333\n\ncompatibility_reference_evidence=issuecomment-9201\n\ncompatibility_baseline=4444444444444444444444444444444444444444\n\ncompatibility_baseline_evidence=issuecomment-9201\n\nnative-skill-release-record-v2 -->",
+      "error": "fields are incomplete or unexpected"
+    },
+    {
+      "id": "v2-source-candidate-mismatch",
+      "body": "<!-- native-skill-release-record-v2\n\nversion=v1.2.0\n\nsource_sha=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n\nsource_tree=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\n\ncandidate_sha=cccccccccccccccccccccccccccccccccccccccc\n\ncandidate_tree=dddddddddddddddddddddddddddddddddddddddd\n\nbridge_sha=eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee\n\nbridge_tree=ffffffffffffffffffffffffffffffffffffffff\n\nbase_sha=0000000000000000000000000000000000000000\n\nbase_tree=1111111111111111111111111111111111111111\n\noperation_workflow_sha=2222222222222222222222222222222222222222\n\nprevious_tag=v1.1.2\n\npreparation_pr=83\n\npreparation_check_run=123\n\nqualification_evidence={\"app_check\":{\"app_id\":\"123456\",\"conclusion\":\"success\",\"id\":\"123\",\"sha\":\"cccccccccccccccccccccccccccccccccccccccc\",\"status\":\"completed\",\"tree\":\"dddddddddddddddddddddddddddddddddddddddd\"},\"prepared\":[{\"bucket\":\"pass\",\"link\":\"https://github.com/danielbyon/development-process/actions/runs/1/job/2\",\"name\":\"CI\",\"state\":\"SUCCESS\",\"workflow\":\"CI\"}],\"required\":[\"CI\"],\"source\":[{\"bucket\":\"pass\",\"link\":\"https://github.com/danielbyon/development-process/actions/runs/1/job/2\",\"name\":\"CI\",\"state\":\"SUCCESS\",\"workflow\":\"CI\"}]}\n\nsource_pr=82\n\nsource_acceptance=issuecomment-7849028684:000874e7e4099d03fdb2b13b32737c699ee700a15626d64285270b4e7afa544d\n\nsource_check_links=https://github.com/danielbyon/development-process/actions/runs/1/job/2\n\noperation=publish\n\noperation_run_id=100\n\noperation_run_attempt=1\n\noperation_actor_id=327737\n\noperation_triggering_actor_id=327737\n\noperation_event=workflow_dispatch\n\noperation_head_branch=main\n\noperation_workflow_path=.github/workflows/native-skill-release-controller.yml\n\ncompatibility=reused Issue #56 and #59; no affected host contract changed\n\nsource_inventory=three-v1\n\ncandidate_inventory=five-v2\n\nbase_inventory=five-v2\n\nbridge_inventory=five-v2\n\nthreat_model_blob=none\n\ncompatibility_reference=3333333333333333333333333333333333333333\n\ncompatibility_reference_evidence=issuecomment-9201\n\ncompatibility_baseline=4444444444444444444444444444444444444444\n\ncompatibility_baseline_evidence=issuecomment-9201\n\nnative-skill-release-record-v2 -->",
+      "error": "mixes source and candidate inventory"
+    },
+    {
+      "id": "v2-invalid-inventory",
+      "body": "<!-- native-skill-release-record-v2\n\nversion=v1.2.0\n\nsource_sha=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n\nsource_tree=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\n\ncandidate_sha=cccccccccccccccccccccccccccccccccccccccc\n\ncandidate_tree=dddddddddddddddddddddddddddddddddddddddd\n\nbridge_sha=eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee\n\nbridge_tree=ffffffffffffffffffffffffffffffffffffffff\n\nbase_sha=0000000000000000000000000000000000000000\n\nbase_tree=1111111111111111111111111111111111111111\n\noperation_workflow_sha=2222222222222222222222222222222222222222\n\nprevious_tag=v1.1.2\n\npreparation_pr=83\n\npreparation_check_run=123\n\nqualification_evidence={\"app_check\":{\"app_id\":\"123456\",\"conclusion\":\"success\",\"id\":\"123\",\"sha\":\"cccccccccccccccccccccccccccccccccccccccc\",\"status\":\"completed\",\"tree\":\"dddddddddddddddddddddddddddddddddddddddd\"},\"prepared\":[{\"bucket\":\"pass\",\"link\":\"https://github.com/danielbyon/development-process/actions/runs/1/job/2\",\"name\":\"CI\",\"state\":\"SUCCESS\",\"workflow\":\"CI\"}],\"required\":[\"CI\"],\"source\":[{\"bucket\":\"pass\",\"link\":\"https://github.com/danielbyon/development-process/actions/runs/1/job/2\",\"name\":\"CI\",\"state\":\"SUCCESS\",\"workflow\":\"CI\"}]}\n\nsource_pr=82\n\nsource_acceptance=issuecomment-7849028684:000874e7e4099d03fdb2b13b32737c699ee700a15626d64285270b4e7afa544d\n\nsource_check_links=https://github.com/danielbyon/development-process/actions/runs/1/job/2\n\noperation=publish\n\noperation_run_id=100\n\noperation_run_attempt=1\n\noperation_actor_id=327737\n\noperation_triggering_actor_id=327737\n\noperation_event=workflow_dispatch\n\noperation_head_branch=main\n\noperation_workflow_path=.github/workflows/native-skill-release-controller.yml\n\ncompatibility=reused Issue #56 and #59; no affected host contract changed\n\nsource_inventory=four-v1\n\ncandidate_inventory=three-v1\n\nbase_inventory=five-v2\n\nbridge_inventory=five-v2\n\nthreat_model_blob=none\n\ncompatibility_reference=3333333333333333333333333333333333333333\n\ncompatibility_reference_evidence=issuecomment-9201\n\ncompatibility_baseline=4444444444444444444444444444444444444444\n\ncompatibility_baseline_evidence=issuecomment-9201\n\nnative-skill-release-record-v2 -->",
+      "error": "invalid inventory contract"
+    },
+    {
+      "id": "v2-invalid-reference",
+      "body": "<!-- native-skill-release-record-v2\n\nversion=v1.2.0\n\nsource_sha=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n\nsource_tree=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\n\ncandidate_sha=cccccccccccccccccccccccccccccccccccccccc\n\ncandidate_tree=dddddddddddddddddddddddddddddddddddddddd\n\nbridge_sha=eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee\n\nbridge_tree=ffffffffffffffffffffffffffffffffffffffff\n\nbase_sha=0000000000000000000000000000000000000000\n\nbase_tree=1111111111111111111111111111111111111111\n\noperation_workflow_sha=2222222222222222222222222222222222222222\n\nprevious_tag=v1.1.2\n\npreparation_pr=83\n\npreparation_check_run=123\n\nqualification_evidence={\"app_check\":{\"app_id\":\"123456\",\"conclusion\":\"success\",\"id\":\"123\",\"sha\":\"cccccccccccccccccccccccccccccccccccccccc\",\"status\":\"completed\",\"tree\":\"dddddddddddddddddddddddddddddddddddddddd\"},\"prepared\":[{\"bucket\":\"pass\",\"link\":\"https://github.com/danielbyon/development-process/actions/runs/1/job/2\",\"name\":\"CI\",\"state\":\"SUCCESS\",\"workflow\":\"CI\"}],\"required\":[\"CI\"],\"source\":[{\"bucket\":\"pass\",\"link\":\"https://github.com/danielbyon/development-process/actions/runs/1/job/2\",\"name\":\"CI\",\"state\":\"SUCCESS\",\"workflow\":\"CI\"}]}\n\nsource_pr=82\n\nsource_acceptance=issuecomment-7849028684:000874e7e4099d03fdb2b13b32737c699ee700a15626d64285270b4e7afa544d\n\nsource_check_links=https://github.com/danielbyon/development-process/actions/runs/1/job/2\n\noperation=publish\n\noperation_run_id=100\n\noperation_run_attempt=1\n\noperation_actor_id=327737\n\noperation_triggering_actor_id=327737\n\noperation_event=workflow_dispatch\n\noperation_head_branch=main\n\noperation_workflow_path=.github/workflows/native-skill-release-controller.yml\n\ncompatibility=reused Issue #56 and #59; no affected host contract changed\n\nsource_inventory=three-v1\n\ncandidate_inventory=three-v1\n\nbase_inventory=five-v2\n\nbridge_inventory=five-v2\n\nthreat_model_blob=none\n\ncompatibility_reference=xyz\n\ncompatibility_reference_evidence=issuecomment-9201\n\ncompatibility_baseline=4444444444444444444444444444444444444444\n\ncompatibility_baseline_evidence=issuecomment-9201\n\nnative-skill-release-record-v2 -->",
+      "error": "invalid compatibility_reference"
+    },
+    {
+      "id": "v1-with-v2-fields",
+      "body": "<!-- native-skill-release-record-v1\n\nversion=v1.2.0\n\nsource_sha=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n\nsource_tree=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\n\ncandidate_sha=cccccccccccccccccccccccccccccccccccccccc\n\ncandidate_tree=dddddddddddddddddddddddddddddddddddddddd\n\nbridge_sha=eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee\n\nbridge_tree=ffffffffffffffffffffffffffffffffffffffff\n\nbase_sha=0000000000000000000000000000000000000000\n\nbase_tree=1111111111111111111111111111111111111111\n\noperation_workflow_sha=2222222222222222222222222222222222222222\n\nprevious_tag=v1.1.2\n\npreparation_pr=83\n\npreparation_check_run=123\n\nqualification_evidence={\"app_check\":{\"app_id\":\"123456\",\"conclusion\":\"success\",\"id\":\"123\",\"sha\":\"cccccccccccccccccccccccccccccccccccccccc\",\"status\":\"completed\",\"tree\":\"dddddddddddddddddddddddddddddddddddddddd\"},\"prepared\":[{\"bucket\":\"pass\",\"link\":\"https://github.com/danielbyon/development-process/actions/runs/1/job/2\",\"name\":\"CI\",\"state\":\"SUCCESS\",\"workflow\":\"CI\"}],\"required\":[\"CI\"],\"source\":[{\"bucket\":\"pass\",\"link\":\"https://github.com/danielbyon/development-process/actions/runs/1/job/2\",\"name\":\"CI\",\"state\":\"SUCCESS\",\"workflow\":\"CI\"}]}\n\nsource_pr=82\n\nsource_acceptance=issuecomment-7849028684:000874e7e4099d03fdb2b13b32737c699ee700a15626d64285270b4e7afa544d\n\nsource_check_links=https://github.com/danielbyon/development-process/actions/runs/1/job/2\n\noperation=publish\n\noperation_run_id=100\n\noperation_run_attempt=1\n\noperation_actor_id=327737\n\noperation_triggering_actor_id=327737\n\noperation_event=workflow_dispatch\n\noperation_head_branch=main\n\noperation_workflow_path=.github/workflows/native-skill-release-controller.yml\n\ncompatibility=reused Issue #56 and #59; no affected host contract changed\n\nsource_inventory=three-v1\nnative-skill-release-record-v1 -->",
+      "error": "fields are incomplete or unexpected"
+    },
+    {
+      "id": "malformed-marker-decoration",
+      "body": "<!-- native-skill-release-record-v1 unexpected -->\n\nversion=v1.2.0\n\nsource_sha=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n\nsource_tree=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\n\ncandidate_sha=cccccccccccccccccccccccccccccccccccccccc\n\ncandidate_tree=dddddddddddddddddddddddddddddddddddddddd\n\nbridge_sha=eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee\n\nbridge_tree=ffffffffffffffffffffffffffffffffffffffff\n\nbase_sha=0000000000000000000000000000000000000000\n\nbase_tree=1111111111111111111111111111111111111111\n\noperation_workflow_sha=2222222222222222222222222222222222222222\n\nprevious_tag=v1.1.2\n\npreparation_pr=83\n\npreparation_check_run=123\n\nqualification_evidence={\"app_check\":{\"app_id\":\"123456\",\"conclusion\":\"success\",\"id\":\"123\",\"sha\":\"cccccccccccccccccccccccccccccccccccccccc\",\"status\":\"completed\",\"tree\":\"dddddddddddddddddddddddddddddddddddddddd\"},\"prepared\":[{\"bucket\":\"pass\",\"link\":\"https://github.com/danielbyon/development-process/actions/runs/1/job/2\",\"name\":\"CI\",\"state\":\"SUCCESS\",\"workflow\":\"CI\"}],\"required\":[\"CI\"],\"source\":[{\"bucket\":\"pass\",\"link\":\"https://github.com/danielbyon/development-process/actions/runs/1/job/2\",\"name\":\"CI\",\"state\":\"SUCCESS\",\"workflow\":\"CI\"}]}\n\nsource_pr=82\n\nsource_acceptance=issuecomment-7849028684:000874e7e4099d03fdb2b13b32737c699ee700a15626d64285270b4e7afa544d\n\nsource_check_links=https://github.com/danielbyon/development-process/actions/runs/1/job/2\n\noperation=publish\n\noperation_run_id=100\n\noperation_run_attempt=1\n\noperation_actor_id=327737\n\noperation_triggering_actor_id=327737\n\noperation_event=workflow_dispatch\n\noperation_head_branch=main\n\noperation_workflow_path=.github/workflows/native-skill-release-controller.yml\n\ncompatibility=reused Issue #56 and #59; no affected host contract changed\n\nnative-skill-release-record-v1 -->",
+      "error": "malformed or unsupported preparation record markers"
+    }
+  ],
+  "release_notes": {
+    "clean": "Generated release notes\n\n* Ordinary change",
+    "with_record": "Generated release notes\n\n* Ordinary change\n\n<!-- native-skill-release-record-v1\n\nversion=v1.2.0\n\nsource_sha=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n\nsource_tree=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\n\ncandidate_sha=cccccccccccccccccccccccccccccccccccccccc\n\ncandidate_tree=dddddddddddddddddddddddddddddddddddddddd\n\nbridge_sha=eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee\n\nbridge_tree=ffffffffffffffffffffffffffffffffffffffff\n\nbase_sha=0000000000000000000000000000000000000000\n\nbase_tree=1111111111111111111111111111111111111111\n\noperation_workflow_sha=2222222222222222222222222222222222222222\n\nprevious_tag=v1.1.2\n\npreparation_pr=83\n\npreparation_check_run=123\n\nqualification_evidence={\"app_check\":{\"app_id\":\"123456\",\"conclusion\":\"success\",\"id\":\"123\",\"sha\":\"cccccccccccccccccccccccccccccccccccccccc\",\"status\":\"completed\",\"tree\":\"dddddddddddddddddddddddddddddddddddddddd\"},\"prepared\":[{\"bucket\":\"pass\",\"link\":\"https://github.com/danielbyon/development-process/actions/runs/1/job/2\",\"name\":\"CI\",\"state\":\"SUCCESS\",\"workflow\":\"CI\"}],\"required\":[\"CI\"],\"source\":[{\"bucket\":\"pass\",\"link\":\"https://github.com/danielbyon/development-process/actions/runs/1/job/2\",\"name\":\"CI\",\"state\":\"SUCCESS\",\"workflow\":\"CI\"}]}\n\nsource_pr=82\n\nsource_acceptance=issuecomment-7849028684:000874e7e4099d03fdb2b13b32737c699ee700a15626d64285270b4e7afa544d\n\nsource_check_links=https://github.com/danielbyon/development-process/actions/runs/1/job/2\n\noperation=publish\n\noperation_run_id=100\n\noperation_run_attempt=1\n\noperation_actor_id=327737\n\noperation_triggering_actor_id=327737\n\noperation_event=workflow_dispatch\n\noperation_head_branch=main\n\noperation_workflow_path=.github/workflows/native-skill-release-controller.yml\n\ncompatibility=reused Issue #56 and #59; no affected host contract changed\n\nnative-skill-release-record-v1 -->",
+    "clean_expected": "accept",
+    "with_record_error": "Generated release notes contain a preparation record marker"
+  },
+  "marker_consumers": [
+    "release-record parsing and serialization",
+    "mechanical integration classification",
+    "candidate CI evidence",
+    "interrupted-operation recovery",
+    "draft validation",
+    "generated release-note protection"
+  ],
+  "marker_contract": [
+    "Recognize exactly one complete supported marker version across every consumer.",
+    "Reject ambiguous, mixed, duplicated, malformed, incomplete, and unsupported versions.",
+    "Preserve v1 parsing, integration classification, candidate validation, and recovery semantics.",
+    "Do not classify a v2 preparation PR as a catalog promotion or skip candidate validation."
+  ],
+  "classification_cases": [
+    {
+      "id": "v1-preparation",
+      "body": "<!-- native-skill-release-record-v1\n\nversion=v1.2.0\n\nsource_sha=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n\nsource_tree=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\n\ncandidate_sha=cccccccccccccccccccccccccccccccccccccccc\n\ncandidate_tree=dddddddddddddddddddddddddddddddddddddddd\n\nbridge_sha=eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee\n\nbridge_tree=ffffffffffffffffffffffffffffffffffffffff\n\nbase_sha=0000000000000000000000000000000000000000\n\nbase_tree=1111111111111111111111111111111111111111\n\noperation_workflow_sha=2222222222222222222222222222222222222222\n\nprevious_tag=v1.1.2\n\npreparation_pr=83\n\npreparation_check_run=123\n\nqualification_evidence={\"app_check\":{\"app_id\":\"123456\",\"conclusion\":\"success\",\"id\":\"123\",\"sha\":\"cccccccccccccccccccccccccccccccccccccccc\",\"status\":\"completed\",\"tree\":\"dddddddddddddddddddddddddddddddddddddddd\"},\"prepared\":[{\"bucket\":\"pass\",\"link\":\"https://github.com/danielbyon/development-process/actions/runs/1/job/2\",\"name\":\"CI\",\"state\":\"SUCCESS\",\"workflow\":\"CI\"}],\"required\":[\"CI\"],\"source\":[{\"bucket\":\"pass\",\"link\":\"https://github.com/danielbyon/development-process/actions/runs/1/job/2\",\"name\":\"CI\",\"state\":\"SUCCESS\",\"workflow\":\"CI\"}]}\n\nsource_pr=82\n\nsource_acceptance=issuecomment-7849028684:000874e7e4099d03fdb2b13b32737c699ee700a15626d64285270b4e7afa544d\n\nsource_check_links=https://github.com/danielbyon/development-process/actions/runs/1/job/2\n\noperation=publish\n\noperation_run_id=100\n\noperation_run_attempt=1\n\noperation_actor_id=327737\n\noperation_triggering_actor_id=327737\n\noperation_event=workflow_dispatch\n\noperation_head_branch=main\n\noperation_workflow_path=.github/workflows/native-skill-release-controller.yml\n\ncompatibility=reused Issue #56 and #59; no affected host contract changed\n\nnative-skill-release-record-v1 -->",
+      "expected": "preparation",
+      "candidate_validation_required": true
+    },
+    {
+      "id": "v2-preparation",
+      "body": "<!-- native-skill-release-record-v2\n\nversion=v1.2.0\n\nsource_sha=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n\nsource_tree=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\n\ncandidate_sha=cccccccccccccccccccccccccccccccccccccccc\n\ncandidate_tree=dddddddddddddddddddddddddddddddddddddddd\n\nbridge_sha=eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee\n\nbridge_tree=ffffffffffffffffffffffffffffffffffffffff\n\nbase_sha=0000000000000000000000000000000000000000\n\nbase_tree=1111111111111111111111111111111111111111\n\noperation_workflow_sha=2222222222222222222222222222222222222222\n\nprevious_tag=v1.1.2\n\npreparation_pr=83\n\npreparation_check_run=123\n\nqualification_evidence={\"app_check\":{\"app_id\":\"123456\",\"conclusion\":\"success\",\"id\":\"123\",\"sha\":\"cccccccccccccccccccccccccccccccccccccccc\",\"status\":\"completed\",\"tree\":\"dddddddddddddddddddddddddddddddddddddddd\"},\"prepared\":[{\"bucket\":\"pass\",\"link\":\"https://github.com/danielbyon/development-process/actions/runs/1/job/2\",\"name\":\"CI\",\"state\":\"SUCCESS\",\"workflow\":\"CI\"}],\"required\":[\"CI\"],\"source\":[{\"bucket\":\"pass\",\"link\":\"https://github.com/danielbyon/development-process/actions/runs/1/job/2\",\"name\":\"CI\",\"state\":\"SUCCESS\",\"workflow\":\"CI\"}]}\n\nsource_pr=82\n\nsource_acceptance=issuecomment-7849028684:000874e7e4099d03fdb2b13b32737c699ee700a15626d64285270b4e7afa544d\n\nsource_check_links=https://github.com/danielbyon/development-process/actions/runs/1/job/2\n\noperation=publish\n\noperation_run_id=100\n\noperation_run_attempt=1\n\noperation_actor_id=327737\n\noperation_triggering_actor_id=327737\n\noperation_event=workflow_dispatch\n\noperation_head_branch=main\n\noperation_workflow_path=.github/workflows/native-skill-release-controller.yml\n\ncompatibility=reused Issue #56 and #59; no affected host contract changed\n\nsource_inventory=five-v2\n\ncandidate_inventory=five-v2\n\nbase_inventory=five-v2\n\nbridge_inventory=five-v2\n\nthreat_model_blob=5555555555555555555555555555555555555555\n\ncompatibility_reference=3333333333333333333333333333333333333333\n\ncompatibility_reference_evidence=issuecomment-9201\n\ncompatibility_baseline=4444444444444444444444444444444444444444\n\ncompatibility_baseline_evidence=issuecomment-9201\n\nnative-skill-release-record-v2 -->",
+      "expected": "preparation",
+      "candidate_validation_required": true
+    },
+    {
+      "id": "v2-preparation-as-catalog-promotion",
+      "body": "<!-- native-skill-release-record-v2\n\nversion=v1.2.0\n\nsource_sha=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n\nsource_tree=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\n\ncandidate_sha=cccccccccccccccccccccccccccccccccccccccc\n\ncandidate_tree=dddddddddddddddddddddddddddddddddddddddd\n\nbridge_sha=eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee\n\nbridge_tree=ffffffffffffffffffffffffffffffffffffffff\n\nbase_sha=0000000000000000000000000000000000000000\n\nbase_tree=1111111111111111111111111111111111111111\n\noperation_workflow_sha=2222222222222222222222222222222222222222\n\nprevious_tag=v1.1.2\n\npreparation_pr=83\n\npreparation_check_run=123\n\nqualification_evidence={\"app_check\":{\"app_id\":\"123456\",\"conclusion\":\"success\",\"id\":\"123\",\"sha\":\"cccccccccccccccccccccccccccccccccccccccc\",\"status\":\"completed\",\"tree\":\"dddddddddddddddddddddddddddddddddddddddd\"},\"prepared\":[{\"bucket\":\"pass\",\"link\":\"https://github.com/danielbyon/development-process/actions/runs/1/job/2\",\"name\":\"CI\",\"state\":\"SUCCESS\",\"workflow\":\"CI\"}],\"required\":[\"CI\"],\"source\":[{\"bucket\":\"pass\",\"link\":\"https://github.com/danielbyon/development-process/actions/runs/1/job/2\",\"name\":\"CI\",\"state\":\"SUCCESS\",\"workflow\":\"CI\"}]}\n\nsource_pr=82\n\nsource_acceptance=issuecomment-7849028684:000874e7e4099d03fdb2b13b32737c699ee700a15626d64285270b4e7afa544d\n\nsource_check_links=https://github.com/danielbyon/development-process/actions/runs/1/job/2\n\noperation=publish\n\noperation_run_id=100\n\noperation_run_attempt=1\n\noperation_actor_id=327737\n\noperation_triggering_actor_id=327737\n\noperation_event=workflow_dispatch\n\noperation_head_branch=main\n\noperation_workflow_path=.github/workflows/native-skill-release-controller.yml\n\ncompatibility=reused Issue #56 and #59; no affected host contract changed\n\nsource_inventory=five-v2\n\ncandidate_inventory=five-v2\n\nbase_inventory=five-v2\n\nbridge_inventory=five-v2\n\nthreat_model_blob=5555555555555555555555555555555555555555\n\ncompatibility_reference=3333333333333333333333333333333333333333\n\ncompatibility_reference_evidence=issuecomment-9201\n\ncompatibility_baseline=4444444444444444444444444444444444444444\n\ncompatibility_baseline_evidence=issuecomment-9201\n\nnative-skill-release-record-v2 -->",
+      "forced_classification": "catalog_promotion",
+      "expected": "preparation"
+    },
+    {
+      "id": "mixed-marker-classification",
+      "body": "<!-- native-skill-release-record-v1\n\nversion=v1.2.0\n\nsource_sha=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n\nsource_tree=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\n\ncandidate_sha=cccccccccccccccccccccccccccccccccccccccc\n\ncandidate_tree=dddddddddddddddddddddddddddddddddddddddd\n\nbridge_sha=eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee\n\nbridge_tree=ffffffffffffffffffffffffffffffffffffffff\n\nbase_sha=0000000000000000000000000000000000000000\n\nbase_tree=1111111111111111111111111111111111111111\n\noperation_workflow_sha=2222222222222222222222222222222222222222\n\nprevious_tag=v1.1.2\n\npreparation_pr=83\n\npreparation_check_run=123\n\nqualification_evidence={\"app_check\":{\"app_id\":\"123456\",\"conclusion\":\"success\",\"id\":\"123\",\"sha\":\"cccccccccccccccccccccccccccccccccccccccc\",\"status\":\"completed\",\"tree\":\"dddddddddddddddddddddddddddddddddddddddd\"},\"prepared\":[{\"bucket\":\"pass\",\"link\":\"https://github.com/danielbyon/development-process/actions/runs/1/job/2\",\"name\":\"CI\",\"state\":\"SUCCESS\",\"workflow\":\"CI\"}],\"required\":[\"CI\"],\"source\":[{\"bucket\":\"pass\",\"link\":\"https://github.com/danielbyon/development-process/actions/runs/1/job/2\",\"name\":\"CI\",\"state\":\"SUCCESS\",\"workflow\":\"CI\"}]}\n\nsource_pr=82\n\nsource_acceptance=issuecomment-7849028684:000874e7e4099d03fdb2b13b32737c699ee700a15626d64285270b4e7afa544d\n\nsource_check_links=https://github.com/danielbyon/development-process/actions/runs/1/job/2\n\noperation=publish\n\noperation_run_id=100\n\noperation_run_attempt=1\n\noperation_actor_id=327737\n\noperation_triggering_actor_id=327737\n\noperation_event=workflow_dispatch\n\noperation_head_branch=main\n\noperation_workflow_path=.github/workflows/native-skill-release-controller.yml\n\ncompatibility=reused Issue #56 and #59; no affected host contract changed\n\nnative-skill-release-record-v2 -->",
+      "expected": "reject",
+      "error": "Release contains ambiguous preparation record markers"
+    },
+    {
+      "id": "catalog-promotion-without-record",
+      "body": "Catalog promotion v1.2.0",
+      "expected": "catalog_promotion",
+      "requires_catalog_diff_validation": true
+    }
+  ],
+  "lineage_cases": [
+    {
+      "id": "legacy-source-current-base",
+      "record": "v2-mixed-source-current-base",
+      "source_inventory": "three-v1",
+      "candidate_inventory": "three-v1",
+      "base_inventory": "five-v2",
+      "bridge_inventory": "five-v2",
+      "expected": "accept",
+      "validator": "parse_versioned_release_record"
+    },
+    {
+      "id": "current-source-current-base",
+      "record": "v2-current",
+      "source_inventory": "five-v2",
+      "candidate_inventory": "five-v2",
+      "base_inventory": "five-v2",
+      "bridge_inventory": "five-v2",
+      "expected": "accept",
+      "validator": "parse_versioned_release_record"
+    },
+    {
+      "id": "legacy-source-legacy-base",
+      "record": "v2-legacy",
+      "source_inventory": "three-v1",
+      "candidate_inventory": "three-v1",
+      "base_inventory": "three-v1",
+      "bridge_inventory": "three-v1",
+      "expected": "accept",
+      "validator": "parse_versioned_release_record"
+    },
+    {
+      "id": "source-candidate-mismatch",
+      "record": "v2-mixed-source-current-base",
+      "source_inventory": "three-v1",
+      "candidate_inventory": "five-v2",
+      "base_inventory": "five-v2",
+      "bridge_inventory": "five-v2",
+      "expected": "reject",
+      "validator": "parse_versioned_release_record",
+      "error": "Preparation record mixes source and candidate inventory"
+    },
+    {
+      "id": "base-bridge-mismatch",
+      "record": "v2-mixed-source-current-base",
+      "source_inventory": "three-v1",
+      "candidate_inventory": "three-v1",
+      "base_inventory": "five-v2",
+      "bridge_inventory": "three-v1",
+      "expected": "reject",
+      "validator": "parse_versioned_release_record",
+      "error": "Preparation record mixes protected base and bridge inventory"
+    },
+    {
+      "id": "missing-independent-reviewer",
+      "source_inventory": "five-v2",
+      "observed_paths_removed": [
+        "plugins/development-process/skills/independent-reviewer/SKILL.md"
+      ],
+      "expected": "reject",
+      "validator": "validate_inventory",
+      "error": "Candidate package contents do not match the approved inventory"
+    },
+    {
+      "id": "unexpected-package-file",
+      "source_inventory": "five-v2",
+      "observed_paths_added": [
+        "plugins/development-process/skills/independent-reviewer/tests/scenarios.md"
+      ],
+      "expected": "reject",
+      "validator": "validate_inventory",
+      "error": "Candidate package contents do not match the approved inventory"
+    },
+    {
+      "id": "mutable-policy-link",
+      "source_inventory": "five-v2",
+      "mutation": {
+        "kind": "replace",
+        "path": "plugins/development-process/skills/development-orchestrator/SKILL.md",
+        "old": "/blob/v1.0.0/docs/PROCESS.md",
+        "new": "/blob/main/docs/PROCESS.md"
+      },
+      "expected": "reject",
+      "validator": "validate_package_metadata",
+      "error": "Wrong active PROCESS.md reference"
+    },
+    {
+      "id": "missing-threat-model",
+      "source_inventory": "five-v2",
+      "observed_paths_removed": [
+        "docs/THREAT_MODEL.md"
+      ],
+      "expected": "reject",
+      "validator": "validate_inventory",
+      "error": "Missing candidate universal threat model"
+    },
+    {
+      "id": "catalog-backward",
+      "mutation": {
+        "kind": "disconnected-tag"
+      },
+      "expected": "reject",
+      "validator": "validate_catalog_promotion",
+      "error": "Catalog release target does not descend from the current production tag"
+    },
+    {
+      "id": "older-source-newer-bridge-history",
+      "source_inventory": "three-v1",
+      "candidate_inventory": "three-v1",
+      "base_inventory": "five-v2",
+      "bridge_inventory": "five-v2",
+      "historical_verification": "unchanged",
+      "expected": "accept",
+      "validator": "prepare_revisions"
+    }
+  ],
+  "historical_transport": {
+    "merge_sha": "c9d72640b46be1c57b1c3fea7804a78c8f5e1099",
+    "source_pr": 82,
+    "acceptance_comment": 7849028684,
+    "acceptance_digest": "000874e7e4099d03fdb2b13b32737c699ee700a15626d64285270b4e7afa544d",
+    "acceptance_identity": "issuecomment-7849028684:000874e7e4099d03fdb2b13b32737c699ee700a15626d64285270b4e7afa544d",
+    "preparation_pr": 83,
+    "release_tag": "v1.1.2",
+    "catalog_promotion_pr": 84,
+    "verification": [
+      "Preserve the original serialized acceptance identity including its digest.",
+      "Verify unchanged #83 preparation and v1.1.2 release under legacy v1 semantics.",
+      "Verify unchanged #84 catalog promotion.",
+      "Retain created_at <= updated_at <= merged_at for v1 only."
+    ]
+  },
+  "compatibility": {
+    "revisions": {
+      "R1": {
+        "sha": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "tree": "b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1",
+        "inventory": "five-v2",
+        "threat_model_blob": "5555555555555555555555555555555555555555"
+      },
+      "R2": {
+        "sha": "a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2",
+        "tree": "b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+        "inventory": "five-v2",
+        "threat_model_blob": "5555555555555555555555555555555555555555"
+      },
+      "R3": {
+        "sha": "a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3",
+        "tree": "b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3",
+        "inventory": "five-v2",
+        "threat_model_blob": "5555555555555555555555555555555555555555"
+      },
+      "BASELINE": {
+        "sha": "f11fd839354468b545db82606eb8a7d863916880",
+        "inventory": "three-v1"
+      }
+    },
+    "observations": {
+      "qualified_initial": {
+        "comment_id": 9201,
+        "reference": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "tree": "b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1",
+        "created_at": "2026-12-18T09:00:00Z",
+        "updated_at": "2026-12-18T09:00:00Z",
+        "body": "Compatibility PASS b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1 ChatGPT Workspace and Codex\nInventory: five-v2\nReference: a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\nBaseline: f11fd839354468b545db82606eb8a7d863916880\nBaseline evidence: historical:BASELINE\nSkills: development-orchestrator, development-review, delegation-executor, development-planner, independent-reviewer\nThreat model: 5555555555555555555555555555555555555555\nChatGPT Workspace: PASS\nCodex: PASS"
+      },
+      "qualified_current_r2": {
+        "comment_id": 9203,
+        "reference": "a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2",
+        "tree": "b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+        "created_at": "2026-12-18T09:10:00Z",
+        "updated_at": "2026-12-18T09:10:00Z",
+        "body": "Compatibility PASS b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2 ChatGPT Workspace and Codex\nInventory: five-v2\nReference: a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2\nBaseline: a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\nBaseline evidence: issuecomment-9201\nSkills: development-orchestrator, development-review, delegation-executor, development-planner, independent-reviewer\nThreat model: 5555555555555555555555555555555555555555\nChatGPT Workspace: PASS\nCodex: PASS"
+      },
+      "focused_codex": {
+        "comment_id": 9202,
+        "reference": "a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3",
+        "tree": "b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3",
+        "created_at": "2026-12-18T09:20:00Z",
+        "updated_at": "2026-12-18T09:20:00Z",
+        "body": "Compatibility PASS b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3 Codex\nInventory: five-v2\nReference: a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3\nBaseline: a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\nBaseline evidence: issuecomment-9201\nSkills: development-orchestrator, development-review, delegation-executor, development-planner, independent-reviewer\nThreat model: 5555555555555555555555555555555555555555\nChatGPT Workspace: INHERITED a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\nCodex: PASS"
+      },
+      "substituted_r3": {
+        "comment_id": 9204,
+        "reference": "a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3",
+        "tree": "b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3",
+        "created_at": "2026-12-18T09:20:00Z",
+        "updated_at": "2026-12-18T09:20:00Z",
+        "body": "Compatibility PASS b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3 Codex\nInventory: five-v2\nReference: a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3\nBaseline: a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\nBaseline evidence: issuecomment-9201\nSkills: development-orchestrator, development-review, delegation-executor, development-planner, independent-reviewer\nThreat model: 5555555555555555555555555555555555555555\nChatGPT Workspace: INHERITED a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\nCodex: PASS"
+      },
+      "incomplete": {
+        "comment_id": 9205,
+        "reference": "a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2",
+        "tree": "b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+        "created_at": "2026-12-18T09:10:00Z",
+        "updated_at": "2026-12-18T09:10:00Z",
+        "body": "Compatibility PASS b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2 Codex\nInventory: five-v2\nReference: a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2\nBaseline: a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\nBaseline evidence: issuecomment-9201\nSkills: development-orchestrator, development-review, delegation-executor, development-planner, independent-reviewer\nThreat model: 5555555555555555555555555555555555555555\nCodex: PASS"
+      },
+      "edited": {
+        "comment_id": 9206,
+        "reference": "a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2",
+        "tree": "b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+        "created_at": "2026-12-18T09:10:00Z",
+        "updated_at": "2026-12-18T10:10:00Z",
+        "body": "Compatibility PASS b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2 ChatGPT Workspace and Codex\nInventory: five-v2\nReference: a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2\nBaseline: a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\nBaseline evidence: issuecomment-9201\nSkills: development-orchestrator, development-review, delegation-executor, development-planner, independent-reviewer\nThreat model: 5555555555555555555555555555555555555555\nChatGPT Workspace: PASS\nCodex: PASS"
+      },
+      "post_acceptance": {
+        "comment_id": 9207,
+        "reference": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "tree": "b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1",
+        "created_at": "2026-12-18T12:00:00Z",
+        "updated_at": "2026-12-18T12:00:00Z",
+        "body": "Compatibility PASS b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1 ChatGPT Workspace and Codex\nInventory: five-v2\nReference: a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\nBaseline: f11fd839354468b545db82606eb8a7d863916880\nBaseline evidence: historical:BASELINE\nSkills: development-orchestrator, development-review, delegation-executor, development-planner, independent-reviewer\nThreat model: 5555555555555555555555555555555555555555\nChatGPT Workspace: PASS\nCodex: PASS"
+      }
+    },
+    "cases": [
+      {
+        "id": "initial-focused-five-skill-qualification",
+        "candidate": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "compatibility": "focused-pass:issuecomment-9201",
+        "compatibility_reference": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "compatibility_reference_evidence": "issuecomment-9201",
+        "compatibility_baseline": "f11fd839354468b545db82606eb8a7d863916880",
+        "compatibility_baseline_evidence": "historical:BASELINE",
+        "affected_hosts": [
+          "ChatGPT Workspace",
+          "Codex"
+        ],
+        "observation": "qualified_initial",
+        "acceptance_created_at": "2026-12-18T11:00:00Z",
+        "expected": {
+          "valid": true,
+          "error": ""
+        }
+      },
+      {
+        "id": "valid-subsequent-reuse",
+        "candidate": "a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2",
+        "compatibility": "reuse",
+        "compatibility_reference": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "compatibility_reference_evidence": "issuecomment-9201",
+        "compatibility_baseline": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "compatibility_baseline_evidence": "issuecomment-9201",
+        "affected_hosts": [],
+        "observation": "qualified_initial",
+        "acceptance_created_at": "2026-12-18T11:00:00Z",
+        "expected": {
+          "valid": true,
+          "error": ""
+        }
+      },
+      {
+        "id": "self-reference",
+        "candidate": "a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2",
+        "compatibility": "reuse",
+        "compatibility_reference": "a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2",
+        "compatibility_reference_evidence": "issuecomment-9203",
+        "compatibility_baseline": "a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2",
+        "compatibility_baseline_evidence": "issuecomment-9203",
+        "affected_hosts": [],
+        "observation": "qualified_current_r2",
+        "acceptance_created_at": "2026-12-18T11:00:00Z",
+        "expected": {
+          "valid": false,
+          "error": "Compatibility reference cannot be the current integration"
+        }
+      },
+      {
+        "id": "substituted-reference",
+        "candidate": "a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2",
+        "compatibility": "reuse",
+        "compatibility_reference": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "compatibility_reference_evidence": "issuecomment-9204",
+        "compatibility_baseline": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "compatibility_baseline_evidence": "issuecomment-9204",
+        "affected_hosts": [],
+        "observation": "substituted_r3",
+        "acceptance_created_at": "2026-12-18T11:00:00Z",
+        "expected": {
+          "valid": false,
+          "error": "Compatibility observation does not bind the reference"
+        }
+      },
+      {
+        "id": "identical-metadata-reported-codex-failure",
+        "candidate": "a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2",
+        "compatibility": "reuse",
+        "compatibility_reference": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "compatibility_reference_evidence": "issuecomment-9201",
+        "compatibility_baseline": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "compatibility_baseline_evidence": "issuecomment-9201",
+        "affected_hosts": [
+          "Codex"
+        ],
+        "observation": "qualified_initial",
+        "acceptance_created_at": "2026-12-18T11:00:00Z",
+        "expected": {
+          "valid": false,
+          "error": "Host integration lacks an applicable compatibility disposition"
+        }
+      },
+      {
+        "id": "codex-only-requalification-chatgpt-inheritance",
+        "candidate": "a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3",
+        "compatibility": "focused-pass:issuecomment-9202",
+        "compatibility_reference": "a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3",
+        "compatibility_reference_evidence": "issuecomment-9202",
+        "compatibility_baseline": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "compatibility_baseline_evidence": "issuecomment-9201",
+        "affected_hosts": [
+          "Codex"
+        ],
+        "observation": "focused_codex",
+        "acceptance_created_at": "2026-12-18T11:00:00Z",
+        "expected": {
+          "valid": true,
+          "error": ""
+        }
+      },
+      {
+        "id": "incomplete-host-observation",
+        "candidate": "a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2",
+        "compatibility": "reuse",
+        "compatibility_reference": "a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2",
+        "compatibility_reference_evidence": "issuecomment-9205",
+        "compatibility_baseline": "a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2",
+        "compatibility_baseline_evidence": "issuecomment-9205",
+        "affected_hosts": [],
+        "observation": "incomplete",
+        "acceptance_created_at": "2026-12-18T11:00:00Z",
+        "expected": {
+          "valid": false,
+          "error": "Compatibility observation lacks a host disposition"
+        }
+      },
+      {
+        "id": "edited-observation",
+        "candidate": "a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2",
+        "compatibility": "reuse",
+        "compatibility_reference": "a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2",
+        "compatibility_reference_evidence": "issuecomment-9206",
+        "compatibility_baseline": "a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2",
+        "compatibility_baseline_evidence": "issuecomment-9206",
+        "affected_hosts": [],
+        "observation": "edited",
+        "acceptance_created_at": "2026-12-18T11:00:00Z",
+        "expected": {
+          "valid": false,
+          "error": "Compatibility observation is not authenticated or was edited"
+        }
+      },
+      {
+        "id": "post-acceptance-observation",
+        "candidate": "a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2",
+        "compatibility": "reuse",
+        "compatibility_reference": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "compatibility_reference_evidence": "issuecomment-9207",
+        "compatibility_baseline": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "compatibility_baseline_evidence": "issuecomment-9207",
+        "affected_hosts": [],
+        "observation": "post_acceptance",
+        "acceptance_created_at": "2026-12-18T11:00:00Z",
+        "expected": {
+          "valid": false,
+          "error": "Compatibility observation postdates acceptance"
+        }
+      }
+    ],
+    "hold_case": {
+      "environment": {
+        "RELEASE_COMPATIBILITY_HOLD": "1"
+      },
+      "expected": "reject",
+      "error": "Outstanding host compatibility evidence blocks promotion",
+      "independent_of_passing_evidence": true
+    },
+    "rules": [
+      "The initial focused qualification path is distinct from subsequent reuse.",
+      "Reuse requires an authenticated, unedited, prior integrated exact reference and full applicable host coverage.",
+      "Explicit affected hosts are unioned with detected contract changes, including when metadata is identical.",
+      "Codex-only requalification may inherit unaffected ChatGPT Workspace evidence only when baseline and reference contracts match.",
+      "RELEASE_COMPATIBILITY_HOLD independently blocks promotion."
+    ]
+  },
+  "test_double_requirements": [
+    "Set RELEASE_APP_ID=123456 before parsing record cases; durable App Check evidence uses that ID.",
+    "Execute each lineage case through its declared production validator with materialized Git revisions.",
+    "Register observation comments on Issue #59 with owner_id, exact comment IDs, issue_url, and recorded timestamps.",
+    "For inherited host evidence, keep the ChatGPT Workspace discovery contract identical between R1 and R3.",
+    "Replace synthetic revision aliases with materialized commit SHAs in acceptance and observation templates before execution.",
+    "Exercise candidate validation through _ci_evidence with and without the exact release candidate step."
+  ]
+}

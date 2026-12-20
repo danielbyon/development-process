@@ -35,3 +35,11 @@ The `/wayfinder` skill uses one map issue and child issues as tickets.
 - Find the next ticket by listing the map's open children, then skip any with an open blocker or assignee. The first remaining child in map order is next.
 - Claim a ticket with `gh issue edit <n> --add-assignee @me`.
 - Resolve it by commenting with the answer, closing it, and adding a context pointer to the map's Decisions-so-far.
+
+## Autonomous orchestration records
+Keep accepted scope, assurance, execution, review, and integration evidence in the existing issue, task or delegation, review, and pull-request records. Do not create a parallel task-record schema for standing mandates, acceptance, holds, revocations, inventory, compatibility, or adoption.
+- A new implementation ticket needs an authoritative issue-bound Threat Model & Qualification Strategy. Under a valid standing mandate, Orchestrator may establish it and start routine eligible work. Outside the mandate, or for material expansion or relaxation, wait for Owner approval.
+- Link the applicable policy revision, universal threat-model identity, project amendment identities, and standing mandate in the existing records. Orchestrator may create routine reproducible bugs and follow-ups within a mandate, but tracking a material requirement grants no implementation authority.
+- Preserve lifecycle records as append-only comments from the authenticated authorized role. Acceptance authority comes from the authenticated account and existing task assignment. Use `Accepted integration: <JSON>`, `Integration hold: <JSON>`, `Acceptance revocation: <JSON>`, and `Integration hold release: <JSON>`. Do not edit an accepted record to change its identity; issue a superseding record that references the earlier same-integration evidence.
+- Before closing an issue, retain the accepted behavior, rationale, reviewed and tested revision, remaining obligations, and exceptions in durable records. A merged PR alone does not prove scope completion, qualified release, activation, or task adoption.
+- Existing tasks keep their approved handoff identity, restrictions, obligations, and prior amendments. Do not use issue updates to migrate them implicitly or reopen completed work.

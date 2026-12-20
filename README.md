@@ -1,77 +1,108 @@
 # Development Process
 
-This public repository holds the owner-approved development policy and its focused Skills. [docs/PROCESS.md](docs/PROCESS.md) is the canonical policy. This README explains the repository records, Skill distribution, and adoption.
+This public repository holds the owner-approved development policy and its focused Skills. [docs/PROCESS.md](docs/PROCESS.md) is the canonical policy. This README explains the repository records, Skill distribution, and adoption boundaries.
 
 ## Source of truth
 
-- [Unified Development Process v1.0](docs/PROCESS.md) is the normative policy.
-- [Issue #1](https://github.com/danielbyon/development-process/issues/1) records the approved foundation scope.
-- [Issue #51](https://github.com/danielbyon/development-process/issues/51) records the owner-approved assurance-contract amendment.
-- [docs/DECISIONS.md](docs/DECISIONS.md) records approved rationale, alternatives, and known limits.
+- [Unified Development Process](docs/PROCESS.md) is the normative policy.
+- [Universal Development Threat Model](docs/THREAT_MODEL.md) defines the default threat boundaries. Its release tag, resolved policy revision, and Git blob SHA establish its effective identity.
+- [Issue #85](https://github.com/danielbyon/development-process/issues/85) and its [approved assurance contract](https://github.com/danielbyon/development-process/issues/85#issuecomment-7861352466) define the autonomous-orchestration amendment.
+- [docs/DECISIONS.md](docs/DECISIONS.md) records approved rationale, alternatives, superseded decisions, and known limits.
+- [Issue #1](https://github.com/danielbyon/development-process/issues/1) records the approved foundation scope. [Issue #51](https://github.com/danielbyon/development-process/issues/51) records the earlier per-ticket assurance-contract amendment.
 - [PR #6](https://github.com/danielbyon/development-process/pull/6) records the initial bootstrap and review evidence.
-- [AGENTS.md](AGENTS.md) points repository work to the canonical policy.
-- [The CI workflow](.github/workflows/ci.yml) verifies the synthetic pull-request commit and runs the Skill checks on that integration revision.
-- [plugins/development-process/plugin.json](plugins/development-process/plugin.json) identifies the portable native package at SemVer `1.0.0`.
+- [AGENTS.md](AGENTS.md) points repository work to the canonical policy without replacing it.
+- [The CI workflow](.github/workflows/ci.yml) verifies the synthetic pull-request integration revision and runs the Skill checks.
+- [plugins/development-process/plugin.json](plugins/development-process/plugin.json) identifies the portable native package.
 
 Issues define accepted scope. Task or delegation records identify execution and results, review records capture findings, and pull requests record integration and readiness. Link these records instead of creating competing task state.
 
 ## Work ownership
 
-- The Owner keeps material decisions, assurance approval, substantive exceptions, and merge authorization.
-- The Orchestrator investigates requirements, coordinates technical planning, approves plans, inspects final source, adjudicates review, and decides technical readiness. It may implement directly when the task record authorizes it.
-- The Implementor plans and carries out authorized work in an isolated worktree, validates the change, coordinates independent review, and prepares draft pull requests.
-- The Independent Reviewer inspects the candidate and each correction in a separate, non-authoring execution. The same harness or model may be used in separate executions.
+**Applicability:** The five-role model, standing mandates, and autonomous path below apply only after this revision is released immutably and explicitly adopted for the task. Until then, the recorded v1.1.2 policy pin governs, and its Owner approval requirements apply to each new implementation ticket's assurance contract and merge authorization.
 
-Task records assign roles and authorized operations; terminal access, Skill activation, or tool availability does not confer authority. Every change receives independent review and direct Orchestrator inspection of the final source and tests. Confirmed in-scope or candidate-introduced P0/P1 defects cannot be waived.
+The policy defines five task-scoped roles:
 
-For each new implementation ticket, the Orchestrator prepares a human-facing Threat Model & Qualification Strategy and waits for Owner approval before assigning technical planning or issuing a no-plan handoff. The approved text defines the assurance boundary; work already underway keeps its recorded policy pin.
+1. **Owner** sets direction, priorities, governance, and standing threat boundaries. Owner decides material changes and permitted exceptions, authorizes unmandated or exceptional integration, and may narrow or revoke a standing mandate.
+2. **Orchestrator** owns assurance, scheduling, delegated-plan approval, review adjudication, direct source and test inspection, readiness, authorized integration, recovery, and closeout. Orchestrator may implement directly when the task record authorizes it.
+3. **Planner** performs read-only investigation and prepares or revises technical plans. Planner cannot expand scope or approve its own delegated plan.
+4. **Implementor** executes authorized work in isolation, validates it, coordinates independent review, corrects findings, prepares draft pull requests, and performs assigned cleanup. Implementor cannot determine Orchestrator readiness or merge under Implementor authority.
+5. **Independent Reviewer** uses a separate non-authoring execution to inspect the full diff and every correction, then reports findings and correction coverage. Reviewer cannot review its own corrections or assume readiness or merge authority.
+
+Roles come from the task handoff or record. A harness, model, provider, session, terminal, tool, or activated Skill grants no authority. The same harness or model may author and review only in separate executions, and no execution may independently review its own correction.
+
+A standing mandate must identify its projects, accepted work, permitted operations, conditions, exclusions, policy and threat-model identities, source approval, and revocation state in existing task-bound evidence. Orchestrator may act only within that record. Under a standing mandate, the Orchestrator reports progress periodically and escalates only reserved decisions, identifying the evidence, the authority limit or missing Owner decision, options and trade-offs, a recommendation, affected work, and the safe work that can continue. Owner can narrow or revoke the mandate prospectively. Revocation does not reopen completed work, but resumption requires reconciliation of current authority and restrictions.
+
+## Assurance, scheduling, and adoption
+
+After this revision is released immutably and explicitly adopted for the task, every new implementation ticket needs an authoritative issue-bound Threat Model & Qualification Strategy. Under a valid standing mandate, Orchestrator may establish a conforming contract without individual Owner approval. Work outside a mandate, and material expansion or relaxation of the approved boundary, still requires Owner approval. Until adoption, the recorded v1.1.2 policy pin remains governing and Owner approval is required for each new implementation ticket's assurance contract.
+
+The universal threat model supplies default boundaries. A project may maintain `docs/THREAT_MODEL_OVERRIDES.md` and link it from `AGENTS.md`. Approved override identities and the universal revision together form the effective model. Missing previously established overrides and unresolved contradictions block only the affected decisions.
+
+After immutable release and explicit adoption for the task, concurrent implementation is the default under a standing mandate. Before scheduling a group, Orchestrator must reconcile assignments and supersession, then inspect file overlap, interfaces, migrations, mutable resources, shared tests, integration order, and conflicts across the whole group. Serialize only the affected work when conflicts or unverified compatibility require it.
+
+Publication, installation, activation, and adoption are separate operations. The autonomy proposed by Issue #85 cannot authorize its own implementation, merge, publication, activation, or adoption. Existing tasks retain approved handoff identities and restrictions. After immutable publication, one explicit Owner action may adopt the qualified immutable autonomous amendment for named active tasks within the recorded effective scope, and it names each generic gate or repeated generic requirement that adoption supersedes. Publication, catalog promotion, installation, or availability of a newer version does not itself migrate a task; the recorded policy-pin update carries adoption into the task. Adoption preserves existing restrictions, obligations, prior results including failures and unverified evidence, exceptions, prior amendments, original pins, provenance, and unfinished work, and does not implicitly migrate other tasks or reopen completed work.
 
 ## Skill distribution
 
-The canonical package is [plugins/development-process/](plugins/development-process/), with one copy of each Skill and its existing presentation metadata. Each Skill commits `Release SemVer: 1.0.0` and a canonical policy link pinned to `v1.0.0`. Resolve that exact policy before applying it. Package content excludes tests and scenario evaluations.
+The canonical package is [plugins/development-process/](plugins/development-process/). The `five-v2` inventory contains one copy of each stable Skill ID and its `agents/openai.yaml` presentation metadata:
 
-Production marketplace sources track `main`. The OpenAI/Codex catalog at `.agents/plugins/marketplace.json` and Claude catalog at `.claude-plugin/marketplace.json` share the stable identity `danielbyon-development-process`. Final-tag qualification passed for ChatGPT Workspace and Codex, the initial support scope approved in Issue #56. The OpenAI/Codex catalog selects immutable tag `v1.0.0`; the Claude catalog remains empty. Claude Code and Grok Build are `NOT RUN — DEFERRED` under [Issue #61](https://github.com/danielbyon/development-process/issues/61). Issue #70 does not qualify their release paths or expand support claims. This limit does not add a source check for a Skill already active in a harness. The immutable Skill text includes general procedures for other hosts; those references do not qualify those hosts. Grok's documented local import does not qualify marketplace distribution or automatic updates. The [release procedure](docs/skill-releases.md) records the required selectors, access controls, qualification steps, and operator guidance.
+1. `development-orchestrator`
+2. `development-review`
+3. `delegation-executor`
+4. `development-planner`
+5. `independent-reviewer`
 
-Trust the Skill the active harness makes available as installed and active. Use its declared release SemVer and policy URL to resolve the canonical policy. Do not check its installation source, marketplace, host-qualification status, plugin metadata, or catalog selection for task admission. Do not replace that check with a warning acknowledgment, manual exception, or provenance field. Stop policy-dependent work when the governing reference is missing, malformed, or unresolved, or when instructions materially conflict. Existing tasks keep their approved handoff identity. Release qualification, immutable tag verification, catalog promotion, and Owner-controlled activation remain separate. Candidate loading does not qualify a release or host. See [operator procedures](docs/skill-releases.md#5-operator-installation-and-migration).
+The historical `three-v1` inventory contains the first three Skills. Inventory authority comes from source acceptance, the canonical declaration, and exact package contents, not from a directory listing. Source, candidate, protected base, bridge, and catalog-referenced release inventories must be verified independently. A candidate must match the source inventory; a bridge must match the protected base inventory.
 
-Reuse the accepted ChatGPT/Codex compatibility evidence across routine releases while the relevant installation and loading contract remains unchanged. Skill or policy text edits, version bumps, and catalog advances using the same source mechanism need reviewed source, applicable automated checks, and verification that the published tag and catalog select the intended tested revision. Repeat a focused live check only for an affected integration change, a new supported host/path, or concrete contradictory evidence. Routine releases require no temporary qualification marketplace or repeated installation/invocation. See [the approved reuse rule](https://github.com/danielbyon/development-process/issues/59).
+Each Skill records the manifest SemVer and same-tag links to the canonical policy, release guide, and universal threat model. Native releases do not generate source, policy, or builder identity fields. Tests and scenario evaluations stay outside the package.
 
-The first genuine native update is a nonblocking observation during normal authorized use under [Issue #59](https://github.com/danielbyon/development-process/issues/59). Until observed, record `NOT RUN — NONBLOCKING OBSERVATION`; it does not block ordinary releases using the documented supported installation or refresh operation. Distinguish automatic updates from explicit refresh and manual replacement. Investigate actual failures and do not claim an unobserved automatic-update result.
+Production marketplace sources track `main`. The stable catalog identity is `danielbyon-development-process` in `.agents/plugins/marketplace.json` and `.claude-plugin/marketplace.json`. Plugin entries select an immutable qualified tag. The current catalog can remain on an earlier release while `main` contains a newer development version.
 
-New tasks use the active Skill identity. Existing tasks retain their approved handoff and recorded SHA, CalVer, or SemVer, including any source, policy, and builder identities. Historical pins include `aa8dc7784641dd5416befdebc246ed081bfd7ade`, `93a86127a3721d6044f4a8e993a764731fbda4e5`, `142422527de28b8e20dea1158d2f54d020dcdcd5`, `9da7c0b9113da4c0aab172860bdc5d5c77cccf0d`, `6fea1f50e0745c189685849f560f10a946e04091`, and `e2afa055d1126763c69f0e0392d25b86bab98014`. None is an implicit new-task default. Publishing or installing another version does not migrate active tasks.
+Initial ChatGPT Workspace and Codex qualification passed for the historical three-Skill `v1.0.0` package under [Issue #56](https://github.com/danielbyon/development-process/issues/56). For new releases, `production-pending` records an unverified host obligation. Live discovery follows catalog selection and does not gate merge, publication or promotion. Preserve historical checks, known failures, holds and revocations. The Owner records actual discovery of all five Skills separately for ChatGPT Workspace and Codex on [Issue #59](https://github.com/danielbyon/development-process/issues/59). A failure stops distribution and requires an authorized newer release. See the [revised plan and assurance delta](docs/production-discovery.md).
 
-Issue #56 retires the generated release/ZIP pipeline. Historical evidence, fixtures, scenario evaluations, review records, and decision history remain preserved. Issue #55's roles and authority continue to govern all three Skills.
+Focused requalification covers only affected hosts. Unaffected hosts may inherit prior evidence when their qualified baseline and host-specific contract are unchanged. `RELEASE_COMPATIBILITY_HOLD` remains an independent promotion block and is not cleared automatically by requalification. Claude Code and Grok Build remain `NOT RUN — DEFERRED` under [Issue #61](https://github.com/danielbyon/development-process/issues/61). See [native release operations](docs/skill-releases.md) for selectors, evidence formats, access controls, qualification, and recovery.
 
-### Checks
+Task admission trusts the Skill that the active harness makes available as installed and active. Use its declared release SemVer and canonical policy URL to resolve the governing policy. Do not inspect installation provenance, marketplace identity, host qualification, plugin metadata, caches, package contents, or catalog selection for task admission. Stop policy-dependent work when the governing reference is missing, malformed, unresolved, or materially conflicts with the approved handoff. Existing tasks keep their approved handoff identity, including historical SHA and CalVer pins.
 
-Run from the repository root:
+Publishing a newer release does not migrate active tasks. The first genuine native update remains `NOT RUN — NONBLOCKING OBSERVATION` under [Issue #59](https://github.com/danielbyon/development-process/issues/59). Do not report installation, explicit refresh, or manual replacement as observed automatic updating.
+
+## Checks
+
+Install the test dependencies and run the suites from the repository root:
 
 ```bash
 python3 -m pip install -r requirements-ci.txt
-python3 -m unittest discover -s tests -v
+PYTHONSAFEPATH=1 python3 -m unittest discover -s tests -p 'test_native_skill_release.py' -v
+PYTHONSAFEPATH=1 python3 -m unittest discover -s tests -p 'test_native_plugin.py' -v
+PYTHONSAFEPATH=1 python3 -m unittest discover -s tests -p 'test_workflow_contract.py' -v
+PYTHONSAFEPATH=1 python3 -m unittest discover -s tests -p 'test_primary_main_fast_forward.py' -v
+PYTHONSAFEPATH=1 python3 -m unittest discover -s tests -p 'test_autonomous_orchestration.py' -v
+PYTHONSAFEPATH=1 python3 -m unittest discover -s tests -p 'test_autonomous_policy_contract.py' -v
 ```
 
-The retained suites validate the portable manifest against the versioned Agent Plugins schema, check native catalog metadata and referenced package identities, enforce Skill workflow contracts, and verify primary-main fast-forward safety. CI preserves `Validate committed PR integration diff` and verifies the GitHub synthetic merge commit's exact parents and nonempty committed diff. These checks and review are the normal source gate for routine releases; publication verifies the selected revision. Reuse applicable host evidence without reporting a new installation or native-update observation.
+The suites validate portable manifests and catalogs, native release lineage and historical compatibility, workflow contracts, primary-main fast-forward safety, autonomous lifecycle behavior, and policy-contract traceability. CI preserves `Validate committed PR integration diff` and verifies the GitHub synthetic merge commit's exact parents and nonempty committed diff. These checks establish first-party contracts. They do not fabricate host observations, release publication, activation, or adoption.
 
 ## Adoption
 
-Apply policy prospectively. Existing repositories adopt it on their next task and add CI for relevant local suites when needed. New tasks use the identity in the active Skill; existing tasks retain their recorded pins. Do not rewrite historical task records.
+Apply the policy prospectively. Existing repositories adopt it on their next task and add CI for relevant local suites when needed. New tasks use the identity in the active Skill. Existing tasks retain their recorded pins, source, policy, builder identities, independently imposed restrictions, accepted obligations, and prior amendments. Do not rewrite historical task records.
 
-The Owner controls migration from standalone Skills to the qualified unified plugin:
+After qualified immutable release, the Owner may explicitly adopt the autonomous amendment for named active tasks in one recorded action. Record the covered active tasks, approval, immutable amendment revision, effective scope, and each generic gate or repeated generic requirement that adoption supersedes in existing task-bound evidence. Preserve historical provenance, source and policy identities, prior approvals, independently imposed restrictions, accepted obligations, failed or unverified results, substantive exceptions, previous amendments, original pins, review and qualification evidence, and unfinished work. Preserve prior MCP and cleanup amendments unless expressly superseded. Only named superseded generic rules change. No repeat approval is required for covered tasks, and unresolved material authority conflicts pause only affected work.
+
+Owner also controls migration from standalone Skills to a qualified unified plugin:
 
 1. Install the qualified unified plugin through the selected host's documented source.
-2. Verify that `development-orchestrator`, `development-review`, and `delegation-executor` are discoverable.
+2. Verify discovery of all five Skill IDs for a `five-v2` release, or the three historical IDs when operating a `three-v1` release.
 3. Remove or disable the corresponding standalone Skills.
 
 The plugin does not edit global instructions, host settings, or Skill installations automatically.
 
 ## Follow-up slices
 
-Approved work is tracked in:
+The original foundation work was tracked in:
 
 - [#2 — Development Orchestrator Skill](https://github.com/danielbyon/development-process/issues/2)
 - [#3 — Development Review Skill](https://github.com/danielbyon/development-process/issues/3)
 - [#4 — Delegation Executor Skill](https://github.com/danielbyon/development-process/issues/4)
 - [#5 — Skill packaging and distribution](https://github.com/danielbyon/development-process/issues/5)
 
-Issue #1 established the repository policy foundation. It did not implement or install the Skills or their distribution tooling.
+Issue #1 established the repository policy foundation. It did not implement or install Skills or distribution tooling. Those historical slices remain part of the repository provenance.
