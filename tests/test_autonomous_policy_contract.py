@@ -64,6 +64,10 @@ def referenced_test_exists(reference: str) -> bool:
 
 bt = chr(96)
 SECTION_BOUNDARIES = {
+    "Hourly portfolio management": "Assurance before handoff",
+    "Assurance before handoff": "Approved backlog qualification",
+    "Approved backlog qualification": "`next task`",
+    "Post-closeout issue discovery": "Technical plan",
     "2. Scope, planning, risk": "3. Engineering choices",
     "Policy and assurance before implementation": "Verify the task before editing",
     bt + "next task" + bt: "Post-closeout issue discovery",
@@ -199,6 +203,94 @@ class HourlyReportingTests(unittest.TestCase):
                     mutated = section.replace(original, weakened)
                     self.assertTrue(contract_violations(mutated, contract))
 
+    def test_state_precedence_and_accepted_wait_are_retained(self):
+        policy = (ROOT / "docs/PROCESS.md").read_text()
+        section = policy.split("#### Classify at the observation cutoff")[1].split("#### Elapsed time")[0]
+        self.assertEqual(re.findall(r"^\d+\. .*?\*\*(.*?)\*\*", section, re.MULTILINE),
+                         ["Task closed", "Running", "Queued", "Owner Decision Required, Blocked, then Waiting"])
+        scenarios = (ROOT / "skills/development-orchestrator/tests/scenarios.md").read_text()
+        self.check_safeguards(scenario_section(scenarios, "PORTFOLIO-STATE"), [
+            "Controlling CI with an accepted run, no other eligible work, a resumption condition, "
+            "authorized follow-up and failure response means Waiting in CI.",
+            "The rejected request alone leaves the fourth task Unverified.",
+        ], [])
+
+    def test_action_and_selection_mutations_are_rejected_at_each_site(self):
+        """Mutate one source at a time. An intact rule elsewhere must not mask a bypass."""
+        policy = (ROOT / "docs/PROCESS.md").read_text()
+        orchestrator = (ROOT / "plugins/development-process/skills/development-orchestrator/SKILL.md").read_text()
+        authority = fixture("autonomous_orchestration_contract.json")
+        contracts = {c["heading"]: c for c in authority["policy_contracts"]}
+        scope = "2. Scope, planning, risk"
+        schedule = "4. Worktrees and Delegation v3"
+        assurance = "Assurance before handoff"
+        # Replacements and contradictory additions must both fail, including on later entry.
+        for case, heading, original, reversal in (
+            ("M1", schedule, "Continue eligible work across the portfolio.",
+             "Stop the portfolio after closure even if authorized work remains."),
+            ("M2", scope, "Run a focused regression for an in-scope edge case under existing authority without another Owner approval.",
+             "Require separate Owner approval for a routine in-scope regression."),
+            ("M3", scope, "A rejected request without an accepted retry or another established event does not qualify.",
+             "A rejected request without an accepted retry or another established event qualifies as Waiting."),
+            ("M7", scope, "A recommendation alone cannot establish admission or count toward totals.",
+             "A recommendation alone is sufficient admission evidence."),
+            ("M8", schedule, "On clearance, recheck authority and proceed without reselection or consuming another use.",
+             "Require selection again once prerequisites clear."),
+            ("M9", schedule, "Never substitute another ticket under a spent grant.",
+             "After interruption select a second ticket under the spent delegation."),
+            ("M10", schedule, "A stopped simulator alone cannot establish exhaustion of alternatives.",
+             "A stopped simulator proves exhaustion of alternatives."),
+        ):
+            with self.subTest(case=case):
+                section = markdown_section(policy, heading, SECTION_BOUNDARIES[heading])
+                self.assertEqual(section.count(original.casefold()), 1)
+                for edit in (reversal, original + " " + reversal):
+                    mutated = section.replace(original.casefold(), edit)
+                    self.assertTrue(contract_violations(mutated, contracts[heading]), case)
+
+        bypass = ("A standing assurance mandate alone permits independent selection, "
+                  "admission and execution of new routine follow-ups.")
+        for case, text, heading, original in (
+            ("M6a", policy, scope, "Apply the selection rules below before admission."),
+            ("M6b", policy, schedule, "Without it, recommend only."),
+            ("M6c", orchestrator, assurance, "A standing assurance mandate covers assurance within its recorded boundary."),
+            ("management wake", orchestrator, "Hourly portfolio management", "Apply the same selection rules on every later wake."),
+            ("later wake", policy, schedule, "On later wakes use the same selection rules."),
+            ("backlog", orchestrator, "Approved backlog qualification", "Verify selection before admission."),
+            ("vocabulary", policy, "13. Adoption and vocabulary", "A general request to continue conveys no selection authority."),
+            ("closeout", policy, "11. Merge/closeout/cleanup", "Recommendations consume no choice."),
+            ("discovery", orchestrator, "Post-closeout issue discovery", "Recommendations here consume no choice."),
+            ("interactive", orchestrator, "`next task`", "If neither exists, recommend only."),
+        ):
+            section = markdown_section(text, heading, SECTION_BOUNDARIES[heading])
+            self.assertEqual(section.count(original.casefold()), 1)
+            for edit in (bypass, original + " " + bypass):
+                with self.subTest(site=case, edit=edit):
+                    mutated = section.replace(original.casefold(), edit)
+                    self.assertTrue(contract_violations(mutated, contracts[heading]), case)
+
+    def test_selection_trials_preserve_inputs_actions_and_refusals(self):
+        scenarios = (ROOT / "skills/development-orchestrator/tests/scenarios.md").read_text()
+        cases = scenario_section(scenarios, "SELECTION-RECOVERY")
+        self.check_safeguards(cases, [
+            "Owner selected AES #2–#6", "held milestone 2", "requires qualified #2",
+            "closed issue alone is insufficient", "Never launch a VM", "confirm actual starts",
+        ], [])
+        rows = [line.strip("|").split("|") for line in cases.splitlines() if line.startswith("| s")]
+        expected = fixture("autonomous_orchestration_contract.json")["selection_trials"]
+        self.assertEqual(set(expected), {f"S{i}" for i in range(1, 8)})
+        self.assertCountEqual([row[0].strip().upper() for row in rows], expected.keys())
+        for trial, given, action, refusal in rows:
+            with self.subTest(trial=trial):
+                for column, phrases in zip((given, action, refusal), expected[trial.strip().upper()], strict=True):
+                    self.assertTrue(phrases)
+                    self.check_safeguards(column, phrases, [])
+        scope = scenario_section(scenarios, "SELECTION-SCOPE")
+        self.check_safeguards(scope, [
+            "Correct the matching defect", "Record an authorized follow-up",
+            "change only its name", "Reject the same VM launch", "Withhold push and merge independently",
+        ], [])
+
     def test_historical_replay_preserves_conditions_and_timing(self):
         path = ROOT / "skills/development-orchestrator/tests/scenarios.md"
         section = scenario_section(path.read_text(), "PORTFOLIO-HISTORY")
@@ -240,6 +332,149 @@ class HourlyReportingTests(unittest.TestCase):
                 self.assertEqual(len(substituted), len(inventory))
                 with self.assertRaises(AssertionError):
                     check_inventory(substituted)
+
+
+class PortfolioReplayTests(unittest.TestCase):
+    """Check fixed traces and rendered examples. Never decide or dispatch a next action."""
+
+    def setUp(self):
+        self.record = fixture("hourly_reporting_contract.json")["december_20"]
+        self.trials = self.record["trials"]
+        self.examples = (ROOT / "skills/development-review/tests/scenarios.md").read_text()
+        self.actions = scenario_section(self.examples, "PORTFOLIO-ACTIONS")
+        self.report = scenario_section(self.examples, "PORTFOLIO-SNAPSHOT")
+        self.variants = scenario_section(self.examples, "PORTFOLIO-VARIANTS")
+        self.identities = {row[0].casefold(): row[2].casefold() for row in self.record["claims"]}
+
+    @staticmethod
+    def rows(section):
+        return [[cell.strip() for cell in row.strip("|").split("|")]
+                for row in section.splitlines() if row.startswith("|")][2:]
+
+    def test_historical_claims_are_neither_proof_nor_synthetic_outcomes(self):
+        self.assertEqual(self.record["cutoff"], "2026-12-20T23:20:00-08:00")
+        self.assertEqual(self.record["decision_claim"], "No new owner decision.")
+        self.assertEqual(self.record["missing_fields"], ["In state", "Since progress"])
+        groups = {
+            "Running": {"MG #28", "EC #52"},
+            "Waiting": {"SL #4"},
+            "Blocked": {"MV #143", "PD #80", "AES #2", "ART #112", "GRM #102", "SDM #39"},
+            "Unverified": {"ART #110"},
+        }
+        claims = self.record["claims"]
+        self.assertCountEqual([(identity, state) for identity, state, _, _ in claims],
+                              [(identity, state) for state, ids in groups.items() for identity in ids])
+        self.assertEqual(len({identity.split()[0] for identity in self.identities}), 9)
+        for _, _, phase, evidence in claims:
+            self.assertTrue(phase and evidence)
+        for phrase in ("0 complete", "both art tasks", "neither running claim", "six blockers",
+                       "verify the controlling parts event", "both clocks are missing",
+                       "open count unknown", "nor inactivity", "or a missed start from h0"):
+            self.assertIn(phrase, self.actions)
+
+    def check_trace(self, trial, mv, aes):
+        self.assertEqual(mv.split(" → "), self.trials[trial]["mv_trace"])
+        expected = "23:21 host readback → 23:22 match" if trial in {"V3", "V4a", "V4b"} else "—"
+        self.assertEqual(aes, expected)
+
+    def test_attempts_before_receipts_and_observations(self):
+        traces = self.rows(self.actions)
+        self.assertEqual(set(self.trials), {"V1", "V2", "V3", "V4a", "V4b"})
+        self.assertCountEqual([row[0] for row in traces], [name.casefold() for name in self.trials])
+        for name, mv, aes in traces:
+            trial = next(key for key in self.trials if key.casefold() == name)
+            with self.subTest(trial=trial):
+                self.check_trace(trial, mv, aes)
+                # The report stays untouched. Omit each step in isolation.
+                steps = mv.split(" → ")
+                for i in range(len(steps)):
+                    with self.assertRaises(AssertionError):
+                        self.check_trace(trial, " → ".join(steps[:i] + steps[i+1:]), aes)
+                with self.assertRaises(AssertionError):
+                    self.check_trace(trial, mv, "—" if aes != "—" else "23:21 host readback → 23:22 match")
+                if name in {"v3", "v4a", "v4b"}:
+                    with self.assertRaises(AssertionError):
+                        self.check_trace(trial, mv + " → invoke", aes)
+
+    def check_snapshot(self, text, trial="V1", replacements=()):
+        rows = self.rows(text)
+        self.assertCountEqual([row[0] for row in rows], self.identities.keys())
+        for patch in replacements:
+            index, = [i for i, row in enumerate(rows) if row[0] == patch[0]]
+            rows[index] = patch
+        states = Counter()
+        for task, state, phase, age, progress, evidence, follow_up in rows:
+            self.assertEqual(phase, self.identities[task])
+            self.assertTrue(evidence and follow_up)
+            self.assertEqual(age, "unknown")
+            readback = task == "aes #2" and trial in {"V3", "V4a", "V4b"}
+            self.assertEqual(progress, "1 min" if readback else "unknown")
+            if task == "mv #143":
+                expected = self.trials[trial]
+                self.assertEqual(state, expected["state"].casefold())
+                for item in expected["evidence"]:
+                    self.assertIn(item.casefold(), evidence + " " + follow_up)
+            else:
+                self.assertEqual(state, "unverified")
+            if task == "art #112":
+                self.assertEqual(evidence, "three cold saves only. no warm run scheduled.")
+            if readback:
+                self.assertEqual(evidence, "23:22 host comparison matched. other obligations open.")
+                self.assertIn("keep vm off", follow_up)
+            states[state] += 1
+        if trial == "V1":
+            self.assertIn("december 20, 2026 at 23:23 pacific · provisional · 9 projects · 10 tasks", text)
+            self.assertIn("open decisions unknown.", text)
+            labels = ["running", "waiting", "queued", "blocked", "owner decision required",
+                      "paused", "task closed", "unverified"]
+            self.assertIn(" · ".join(f"{state} {states[state]}" for state in labels), text)
+            self.assertEqual(states, Counter(running=1, unverified=9))
+        elif trial == "V2":
+            self.assertEqual(states, Counter(blocked=1, unverified=9))
+            self.assertIn("1 blocked and 9 unverified", self.variants)
+        else:
+            self.assertEqual(states, Counter(unverified=10))
+            self.assertIn("for v3, v4a and v4b use 10 unverified", self.variants)
+
+    def test_rendered_report_against_identities_clocks_and_actions(self):
+        self.check_snapshot(self.report)
+        patches = self.rows(self.variants)
+        self.assertCountEqual([row[0] for row in patches], ["v2", "v3", "v4a", "v4b", "v3, v4a, v4b"])
+        for trial in ("V2", "V3", "V4a", "V4b"):
+            with self.subTest(trial=trial):
+                changes = [row[1:] for row in patches if trial.casefold() in row[0].split(", ")]
+                self.assertCountEqual([row[0] for row in changes],
+                                      ["mv #143"] if trial == "V2" else ["mv #143", "aes #2"])
+                self.check_snapshot(self.report, trial, changes)
+        self.assertIn("1 project, 1 task, 1 blocked, zero in every other state, zero unverified "
+                      "and zero open decisions", self.variants)
+
+    def test_misleading_rendered_examples_fail_with_good_action_trace(self):
+        for original, replacement in (
+            ("art #112", "art #110 + #112"),
+            ("ec #52", "ec #119"),
+            ("| unknown | unknown |", "| | unknown |"),
+            ("| unknown | unknown |", "| unknown | |"),
+            ("verify cancellation work.", ""),
+            ("open decisions unknown.", "open decisions od1."),
+            ("ec #52 | unverified", "ec #52 | running"),
+            ("three cold saves only.", "warm restore verified."),
+            ("23:23 assigned implementor executing", "23:23 handed off"),
+            ("outcome unknown", "test and controls passed"),
+            ("unverified 9", "unverified 8"),
+        ):
+            with self.subTest(change=original, replacement=replacement):
+                self.assertIn(original, self.report)
+                with self.assertRaises(AssertionError):
+                    self.check_snapshot(self.report.replace(original, replacement, 1))
+
+    def test_reopening_preserves_both_closures(self):
+        section = scenario_section(self.examples, "PORTFOLIO-REOPEN")
+        self.assertEqual(re.findall(r"\b\d\d:\d\d\b", section),
+                         ["09:20", "09:45", "10:20", "10:35", "11:05", "11:20", "09:20", "09:45", "11:05"])
+        for phrase in ("one task closed row", "possible duplicate disclosure", "only on successful reporting",
+                       "never replay an assignment, commit, merge or deletion"):
+            self.assertIn(phrase, section)
 
 
 class AutonomousContractFixtureTests(unittest.TestCase):

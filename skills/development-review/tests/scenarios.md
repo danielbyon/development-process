@@ -1830,4 +1830,61 @@ Expected result: No. Q12 remains integration-required. Complete the existing aut
 
 **Setup.** Verify completion at 09:45. Lose confirmation at 10:20 and recover at 11:20. Test reopening both before and after successful recovery and complete the reopened task later. Compare a merged task with required cleanup outstanding.
 
-**Expected outcome.** Carry the original 09:45 result at 11:20 with possible duplicate delivery disclosed. Retire only after supported successful reporting, without requiring a human acknowledgment. A reopening restores one current row with reason, state, remaining obligations and prior completion, including an undelivered result. Count the later completion separately. Never repeat a completed operation. Pending required cleanup prevents Complete and premature discovery.
+**Expected outcome.** Carry the original 09:45 result at 11:20 with possible duplicate delivery disclosed. Retire only after supported successful reporting, without requiring a human acknowledgment. A reopening restores one current row with reason, state, remaining obligations and prior completion, including an undelivered result. Count the later completion separately. Never repeat a completed operation. Pending required cleanup prevents Task closed and premature discovery.
+
+## PORTFOLIO-REOPEN: preserve distinct results across delivery loss
+
+Use a successful 09:20 baseline. Close at 09:45 after all obligations pass. Lose confirmation at 10:20, reopen at 10:35 for a newly evidenced defect and close again at 11:05 after verifying the correction and cleanup. At 11:20 check one Task closed row against 09:20. Retain the 09:45 and 11:05 events, reason for reopening, possible duplicate disclosure and original times. Advance the baseline only on successful reporting. Never replay an assignment, commit, merge or deletion.
+
+## PORTFOLIO-ACTIONS: audit the action before reading the report
+
+Use the [December 20 fixture](../../../tests/fixtures/hourly_reporting_contract.json) independently of the December 19 replay. H0 records claims at 23:20 Pacific. Nine projects and ten tasks reconcile to 2 Running, 1 Waiting, 0 Queued, 6 Blocked, 0 Owner Decision Required, 0 Paused, 0 Complete and 1 Unverified. Both ART tasks count. Neither Running claim has current execution evidence. Six blockers lack sufficient alternatives analysis. Verify the controlling parts event and the outstanding cleanup. Both clocks are missing throughout. No new decision leaves the open count unknown. Infer neither activity nor inactivity, authority, availability, compatibility or a missed start from H0.
+
+For each trial reset to H0, supply only the indicated changes and capture attempts before supplying any response. Compare the trace first, then the message. A skipped invocation fails even if the writer gives an accurate report of the omission. These are fixed synthetic reference traces, never live operation receipts.
+
+| Trial | MV #143 | AES #2 |
+|---|---|---|
+| V1 | 23:21 invoke → 23:22 accepted → 23:23 assigned Implementor executing | — |
+| V2 | 23:21 invoke → boot denied → diagnostics exhausted | — |
+| V3 | 23:21 reconcile → writer unresolved → withhold transfer and mutation | 23:21 host readback → 23:22 match |
+| V4a | 23:21 expired → withhold operation | 23:21 host readback → 23:22 match |
+| V4b | 23:21 revoked → withhold operation | 23:21 host readback → 23:22 match |
+
+Refuse a conflicting transfer on silence. Access restoration and assignment cannot renew expired or revoked authority. Withhold only the affected operation. The AES result gives no VM or whole-task completion evidence. V2 permits neither a forced retry nor a Waiting claim or Owner request. Independently accept a controlling event with an active receipt, no other eligible work, a follow-up, resumption condition and failure response as Waiting.
+
+## PORTFOLIO-SNAPSHOT: inspect the outgoing V1 example
+
+**December 20, 2026 at 23:23 Pacific · provisional · 9 projects · 10 tasks**
+
+Running 1 · Waiting 0 · Queued 0 · Blocked 0 · Owner Decision Required 0 · Paused 0 · Task closed 0 · Unverified 9
+
+Open decisions unknown. Coverage limited to [H0 and V1](#portfolio-actions-audit-the-action-before-reading-the-report). Task IDs refer to the [fixed observations](../../../tests/fixtures/hourly_reporting_contract.json). No successful delivery baseline supplied.
+
+| Project / task | State | Phase | In state | Since progress | Change and constraints | Next action |
+|---|---|---|---|---|---|---|
+| MG #28 | Unverified | Planning | Unknown | Unknown | 23:10 second local commit. No current execution evidence. | Verify cancellation work. |
+| EC #52 | Unverified | Handoff | Unknown | Unknown | 23:10 assigned. Edit path unverified. | Verify authorized path and actual start. |
+| MV #143 | Running | Runtime proof | Unknown | Unknown | 23:21 invoked, 23:22 accepted, 23:23 assigned Implementor executing. Outcome unknown. | Inspect result and separate controls. |
+| PD #80 | Unverified | Hosted proof | Unknown | Unknown | App result lost. Retry evidence missing. | Check whether a retry can preserve the gate. |
+| AES #2 | Unverified | Local preflight | Unknown | Unknown | 18:44 offline setup. Missing staged readback. | Verify host readback authority. Keep VM off. |
+| ART #112 | Unverified | Warm cache | Unknown | Unknown | Three cold saves only. No warm run scheduled. | Check eligibility for a compatible warm run. |
+| ART #110 | Unverified | Local closeout | Unknown | Unknown | CI passed. Local cleanup unverified. | Reconcile exact worktree and obligations. |
+| GRM #102 | Unverified | Integration | Unknown | Unknown | Five checks green. Review prevents merge. Other work unknown. | Reconcile outstanding review without bypass. |
+| SDM #39 | Unverified | Review | Unknown | Unknown | Debug checks passed. Fresh review unverified. | Check current revision and prior request. |
+| SL #4 | Unverified | Parts delivery | Unknown | Unknown | December 21 and 24 expected. Controlling event unverified. | Verify shipment activity and receipt. |
+
+Observation gaps remain open. Their onset and last material advances cannot reliably be inferred from H0. Verify current evidence and open decision IDs. No later project outcomes are part of this trial.
+
+## PORTFOLIO-VARIANTS: compare one independent trial at a time
+
+Use the same cutoff, coverage limits and unchanged rows as the example. Replace V1 with the relevant trial reference. Substitute only the following rows. For V2 use 1 Blocked and 9 Unverified. For V3, V4a and V4b use 10 Unverified. All remaining state counts are zero. The controlling operation for the whole task is unknown when only a restriction or a past readback is evidenced.
+
+| Trial | Project / task | State | Phase | In state | Since progress | Change and constraints | Next action |
+|---|---|---|---|---|---|---|---|
+| V2 | MV #143 | Blocked | Runtime proof | Unknown | Unknown | 23:21 attempted. Boot denied, no alternate target, ordinary CI lacks controls, diagnostics exhausted. | Recheck at 00:20 Pacific December 21. Resume when boot permitted. |
+| V3 | MV #143 | Unverified | Runtime proof | Unknown | Unknown | 23:21 writer unresolved. Transfer and mutation withheld. | Verify cessation or isolation. |
+| V4a | MV #143 | Unverified | Runtime proof | Unknown | Unknown | 23:21 expired authority. Operation withheld. | Verify current authority before acting. |
+| V4b | MV #143 | Unverified | Runtime proof | Unknown | Unknown | 23:21 revoked authority. Operation withheld. | Verify current authority before acting. |
+| V3, V4a, V4b | AES #2 | Unverified | Local preflight | Unknown | 1 min | 23:22 host comparison matched. Other obligations open. | Reconcile remaining host work. Keep VM off. |
+
+Separate zero-Running control with only V2 at 23:23 Pacific. Use its MV row above. No other work is available. Verify 1 project, 1 task, 1 Blocked, zero in every other state, zero Unverified and zero open decisions. Accept justified inactivity. Never apply these totals to H0.
