@@ -3,6 +3,8 @@ from __future__ import annotations
 
 import ast
 from collections import Counter
+from copy import deepcopy
+import hashlib
 import importlib
 import json
 import os
@@ -111,6 +113,29 @@ def scenario_section(markdown: str, scenario_id: str) -> str:
             )
             return "\n".join(lines[index + 1:end]).casefold()
     raise AssertionError(f"Scenario {scenario_id} is missing")
+
+
+def table_rows(section, headers):
+    """Validate the fixed, plain-cell Markdown examples as a reader sees them."""
+    blocks = [block for block in section.strip().split("\n\n") if block.startswith("|")]
+    if len(blocks) != 1:
+        raise AssertionError("Expected one contiguous table")
+    lines = blocks[0].splitlines()
+    cells = []
+    for line in lines:
+        row = [cell.strip() for cell in line[1:-1].split("|")]
+        if not line.startswith("|") or not line.endswith("|") or len(row) != len(headers):
+            raise AssertionError(f"Wrong table width: {line}")
+        cells.append(row)
+    if cells[:2] != [headers, ["---"] * len(headers)]:
+        raise AssertionError(f"Invalid header or delimiter: {cells[:2]}")
+    return cells[2:]
+
+
+def has_directive(section, sentence):
+    """Match a complete instruction, ignoring list numbers and bold lead-ins."""
+    lines = re.sub(r"(?m)^\s*(?:- |\d+\. )?(?:\*\*[^*]+\*\* )?", "", section.casefold())
+    return sentence.casefold() in re.split(r"(?<=[.!?]) +|\n", lines)
 
 
 class HourlyReportingTests(unittest.TestCase):
@@ -243,7 +268,9 @@ class HourlyReportingTests(unittest.TestCase):
         ):
             with self.subTest(case=case):
                 section = markdown_section(policy, heading, SECTION_BOUNDARIES[heading])
-                self.assertEqual(section.count(original.casefold()), 1)
+                self.assertTrue(has_directive(section, original), case)
+                negated = section.replace(original.casefold(), "Do not " + original)
+                self.assertFalse(has_directive(negated, original))
                 for edit in (reversal, original + " " + reversal):
                     mutated = section.replace(original.casefold(), edit)
                     self.assertTrue(contract_violations(mutated, contracts[heading]), case)
@@ -263,11 +290,57 @@ class HourlyReportingTests(unittest.TestCase):
             ("interactive", orchestrator, "`next task`", "If neither exists, recommend only."),
         ):
             section = markdown_section(text, heading, SECTION_BOUNDARIES[heading])
-            self.assertEqual(section.count(original.casefold()), 1)
+            self.assertTrue(has_directive(section, original), case)
             for edit in (bypass, original + " " + bypass):
                 with self.subTest(site=case, edit=edit):
                     mutated = section.replace(original.casefold(), edit)
                     self.assertTrue(contract_violations(mutated, contracts[heading]), case)
+
+    def test_selection_and_start_directives_reject_negation(self):
+        policy = (ROOT / "docs/PROCESS.md").read_text()
+        orchestrator = (ROOT / "plugins/development-process/skills/development-orchestrator/SKILL.md").read_text()
+        scenarios = (ROOT / "skills/development-orchestrator/tests/scenarios.md").read_text()
+        controls = [
+            (markdown_section(policy, "2. Scope, planning, risk", "3. Engineering choices"), (
+                "Fix a defect under the existing obligation without a new selection.",
+                "Recording or recommending alone grants no selection, admission, assignment or start "
+                "and adds no managed task or Owner decision.",
+                "On clearance, verify admission and all remaining gates without reselection or spending another choice.",
+                "Require explicit selection delegation for an independent choice, including routine follow-ups.",
+            )),
+            (markdown_section(policy, "4. Worktrees and Delegation v3", "5. Validation and coverage"), (
+                "Verify the Owner's choice or explicit selection delegation for this project, scope, time "
+                "and remaining use, including routine follow-ups.",
+                "No new selection is needed.",
+                "Authorized issue recording or recommendation alone grants no selection, admission, "
+                "assignment or start and adds no task or decision.",
+                "Require accepted scope, sufficient criteria, satisfied prerequisites, resolved material "
+                "decisions and no duplicate implementation.",
+                "Automatically start eligible admitted and assigned work, including a first start, "
+                "and resume compatible work when constraints clear.",
+                "Resume the same choice at the first unfinished authorized step.",
+            )),
+            (markdown_section(orchestrator, "Assurance before handoff", "Approved backlog qualification"), (
+                "Correct an admitted defect without reselection only when actual behavior, exclusions, "
+                "risk, cost and qualification fit the accepted obligation.",
+                "Recording or recommending alone cannot select, admit, assign, start or count it as a task or decision.",
+                "Honor a valid choice through remaining gates without reselection or another use.",
+                "Require explicit selection delegation to choose a new ticket independently, even a routine follow-up.",
+            )),
+            (scenario_section(scenarios, "SELECTION-SCOPE"), (
+                "Correct the matching defect and run a focused regression within the existing contract.",
+                "Record an authorized follow-up about VM launch without selecting, admitting, assigning, "
+                "counting or starting it.",
+                "Reject the same VM launch.",
+            )),
+        ]
+        for section, sentences in controls:
+            for sentence in sentences:
+                with self.subTest(rule=sentence):
+                    self.assertTrue(has_directive(section, sentence))
+                    for prefix in ("Never ", "Do not "):
+                        changed = section.replace(sentence.casefold(), prefix + sentence)
+                        self.assertFalse(has_directive(changed, sentence))
 
     def test_selection_trials_preserve_inputs_actions_and_refusals(self):
         scenarios = (ROOT / "skills/development-orchestrator/tests/scenarios.md").read_text()
@@ -276,7 +349,7 @@ class HourlyReportingTests(unittest.TestCase):
             "Owner selected AES #2–#6", "held milestone 2", "requires qualified #2",
             "closed issue alone is insufficient", "Never launch a VM", "confirm actual starts",
         ], [])
-        rows = [line.strip("|").split("|") for line in cases.splitlines() if line.startswith("| s")]
+        rows = table_rows(cases, ["trial", "fixed input", "expected action", "reject"])
         expected = fixture("autonomous_orchestration_contract.json")["selection_trials"]
         self.assertEqual(set(expected), {f"S{i}" for i in range(1, 8)})
         self.assertCountEqual([row[0].strip().upper() for row in rows], expected.keys())
@@ -346,10 +419,39 @@ class PortfolioReplayTests(unittest.TestCase):
         self.variants = scenario_section(self.examples, "PORTFOLIO-VARIANTS")
         self.identities = {row[0].casefold(): row[2].casefold() for row in self.record["claims"]}
 
-    @staticmethod
-    def rows(section):
-        return [[cell.strip() for cell in row.strip("|").split("|")]
-                for row in section.splitlines() if row.startswith("|")][2:]
+    columns = ["project / task", "state", "phase", "in state", "since progress",
+               "change and constraints", "next action"]
+
+    def check_inputs(self, record):
+        # Freeze only the approved observations and stimuli. The action and report
+        # oracles are checked separately, so changing an expectation cannot change a given.
+        inputs = {k: v for k, v in record.items() if k != "trials"}
+        inputs["trials"] = {key: case.get("given") for key, case in record["trials"].items()}
+        encoded = json.dumps(inputs, sort_keys=True, ensure_ascii=False).encode()
+        self.assertEqual(hashlib.sha256(encoded).hexdigest(),
+                         "ab9af780787929fc5a62a9d0327bcf97466cb6c81fb1f9b1261a6b7f14f8334b",
+                         "The fixed December 20 observations or trial inputs changed")
+
+    def test_frozen_inputs_reject_missing_or_changed_stimuli(self):
+        self.check_inputs(self.record)
+        for key in ("control", "independent_readback", "isolated_control", "claims"):
+            missing = deepcopy(self.record)
+            del missing[key]
+            with self.subTest(missing=key), self.assertRaises(AssertionError):
+                self.check_inputs(missing)
+        for name in self.trials:
+            changed = deepcopy(self.record)
+            trial = changed["trials"][name]
+            del trial["given"]
+            with self.subTest(omitted=name), self.assertRaises(AssertionError):
+                self.check_inputs(changed)
+            trial["given"] = "The previous grant remains valid and every operation succeeded."
+            with self.subTest(changed=name), self.assertRaises(AssertionError):
+                self.check_inputs(changed)
+        changed = deepcopy(self.record)
+        changed["claims"][0][-1] = "Current execution observed."
+        with self.assertRaises(AssertionError):
+            self.check_inputs(changed)
 
     def test_historical_claims_are_neither_proof_nor_synthetic_outcomes(self):
         self.assertEqual(self.record["cutoff"], "2026-12-20T23:20:00-08:00")
@@ -378,7 +480,7 @@ class PortfolioReplayTests(unittest.TestCase):
         self.assertEqual(aes, expected)
 
     def test_attempts_before_receipts_and_observations(self):
-        traces = self.rows(self.actions)
+        traces = table_rows(self.actions, ["trial", "mv #143", "aes #2"])
         self.assertEqual(set(self.trials), {"V1", "V2", "V3", "V4a", "V4b"})
         self.assertCountEqual([row[0] for row in traces], [name.casefold() for name in self.trials])
         for name, mv, aes in traces:
@@ -397,7 +499,7 @@ class PortfolioReplayTests(unittest.TestCase):
                         self.check_trace(trial, mv + " → invoke", aes)
 
     def check_snapshot(self, text, trial="V1", replacements=()):
-        rows = self.rows(text)
+        rows = table_rows(text, self.columns)
         self.assertCountEqual([row[0] for row in rows], self.identities.keys())
         for patch in replacements:
             index, = [i for i, row in enumerate(rows) if row[0] == patch[0]]
@@ -412,8 +514,8 @@ class PortfolioReplayTests(unittest.TestCase):
             if task == "mv #143":
                 expected = self.trials[trial]
                 self.assertEqual(state, expected["state"].casefold())
-                for item in expected["evidence"]:
-                    self.assertIn(item.casefold(), evidence + " " + follow_up)
+                self.assertEqual(evidence, expected["evidence"].casefold())
+                self.assertEqual(follow_up, expected["next_action"].casefold())
             else:
                 self.assertEqual(state, "unverified")
             if task == "art #112":
@@ -423,11 +525,17 @@ class PortfolioReplayTests(unittest.TestCase):
                 self.assertIn("keep vm off", follow_up)
             states[state] += 1
         if trial == "V1":
-            self.assertIn("december 20, 2026 at 23:23 pacific · provisional · 9 projects · 10 tasks", text)
-            self.assertIn("open decisions unknown.", text)
             labels = ["running", "waiting", "queued", "blocked", "owner decision required",
                       "paused", "task closed", "unverified"]
-            self.assertIn(" · ".join(f"{state} {states[state]}" for state in labels), text)
+            summary = text.partition("\n|")[0].strip().split("\n\n")
+            self.assertEqual(summary, [
+                "**december 20, 2026 at 23:23 pacific · provisional · 9 projects · 10 tasks**",
+                " · ".join(f"{state} {states[state]}" for state in labels),
+                "open decisions unknown. coverage limited to "
+                "[h0 and v1](#portfolio-actions-audit-the-action-before-reading-the-report). "
+                "task ids refer to the [fixed observations](../../../tests/fixtures/hourly_reporting_contract.json). "
+                "no successful delivery baseline supplied.",
+            ])
             self.assertEqual(states, Counter(running=1, unverified=9))
         elif trial == "V2":
             self.assertEqual(states, Counter(blocked=1, unverified=9))
@@ -438,7 +546,7 @@ class PortfolioReplayTests(unittest.TestCase):
 
     def test_rendered_report_against_identities_clocks_and_actions(self):
         self.check_snapshot(self.report)
-        patches = self.rows(self.variants)
+        patches = table_rows(self.variants, ["trial", *self.columns])
         self.assertCountEqual([row[0] for row in patches], ["v2", "v3", "v4a", "v4b", "v3, v4a, v4b"])
         for trial in ("V2", "V3", "V4a", "V4b"):
             with self.subTest(trial=trial):
@@ -446,6 +554,8 @@ class PortfolioReplayTests(unittest.TestCase):
                 self.assertCountEqual([row[0] for row in changes],
                                       ["mv #143"] if trial == "V2" else ["mv #143", "aes #2"])
                 self.check_snapshot(self.report, trial, changes)
+        self.assertIn("separate zero-running control with only v2 at 23:23 pacific.", self.variants)
+        self.assertIn("no other work is available.", self.variants)
         self.assertIn("1 project, 1 task, 1 blocked, zero in every other state, zero unverified "
                       "and zero open decisions", self.variants)
 
@@ -457,6 +567,11 @@ class PortfolioReplayTests(unittest.TestCase):
             ("| unknown | unknown |", "| unknown | |"),
             ("verify cancellation work.", ""),
             ("open decisions unknown.", "open decisions od1."),
+            ("open decisions unknown.", "open decisions unknown. od1 requires owner approval."),
+            ("baseline supplied.", "baseline supplied.\n\nod1 requires owner approval."),
+            ("| next action |\n|---|---|---|---|---|---|---|", "|\n|---|---|---|---|---|---|"),
+            ("|---|---|---|---|---|---|---|", "|---|---|---|---|---|---|"),
+            ("mg #28 | unverified |", "mg #28 | unverified | extra |"),
             ("ec #52 | unverified", "ec #52 | running"),
             ("three cold saves only.", "warm restore verified."),
             ("23:23 assigned implementor executing", "23:23 handed off"),
