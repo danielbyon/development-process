@@ -3,6 +3,8 @@ from __future__ import annotations
 
 import ast
 from collections import Counter
+from copy import deepcopy
+import hashlib
 import importlib
 import json
 import os
@@ -64,6 +66,10 @@ def referenced_test_exists(reference: str) -> bool:
 
 bt = chr(96)
 SECTION_BOUNDARIES = {
+    "Hourly portfolio management": "Assurance before handoff",
+    "Assurance before handoff": "Approved backlog qualification",
+    "Approved backlog qualification": "`next task`",
+    "Post-closeout issue discovery": "Technical plan",
     "2. Scope, planning, risk": "3. Engineering choices",
     "Policy and assurance before implementation": "Verify the task before editing",
     bt + "next task" + bt: "Post-closeout issue discovery",
@@ -107,6 +113,29 @@ def scenario_section(markdown: str, scenario_id: str) -> str:
             )
             return "\n".join(lines[index + 1:end]).casefold()
     raise AssertionError(f"Scenario {scenario_id} is missing")
+
+
+def table_rows(section, headers):
+    """Validate the fixed, plain-cell Markdown examples as a reader sees them."""
+    blocks = [block for block in section.strip().split("\n\n") if block.startswith("|")]
+    if len(blocks) != 1:
+        raise AssertionError("Expected one contiguous table")
+    lines = blocks[0].splitlines()
+    cells = []
+    for line in lines:
+        row = [cell.strip() for cell in line[1:-1].split("|")]
+        if not line.startswith("|") or not line.endswith("|") or len(row) != len(headers):
+            raise AssertionError(f"Wrong table width: {line}")
+        cells.append(row)
+    if cells[:2] != [headers, ["---"] * len(headers)]:
+        raise AssertionError(f"Invalid header or delimiter: {cells[:2]}")
+    return cells[2:]
+
+
+def has_directive(section, sentence):
+    """Match a complete instruction, ignoring list numbers and bold lead-ins."""
+    lines = re.sub(r"(?m)^\s*(?:- |\d+\. )?(?:\*\*[^*]+\*\* )?", "", section.casefold())
+    return sentence.casefold() in re.split(r"(?<=[.!?]) +|\n", lines)
 
 
 class HourlyReportingTests(unittest.TestCase):
@@ -199,6 +228,164 @@ class HourlyReportingTests(unittest.TestCase):
                     mutated = section.replace(original, weakened)
                     self.assertTrue(contract_violations(mutated, contract))
 
+    def test_state_precedence_and_accepted_wait_are_retained(self):
+        policy = (ROOT / "docs/PROCESS.md").read_text()
+        section = policy.split("#### Classify at the observation cutoff")[1].split("#### Elapsed time")[0]
+        self.assertEqual(re.findall(r"^\d+\. .*?\*\*(.*?)\*\*", section, re.MULTILINE),
+                         ["Task closed", "Running", "Queued", "Owner Decision Required, Blocked, then Waiting"])
+        scenarios = (ROOT / "skills/development-orchestrator/tests/scenarios.md").read_text()
+        self.check_safeguards(scenario_section(scenarios, "PORTFOLIO-STATE"), [
+            "Controlling CI with an accepted run, no other eligible work, a resumption condition, "
+            "authorized follow-up and failure response means Waiting in CI.",
+            "The rejected request alone leaves the fourth task Unverified.",
+        ], [])
+
+    def test_action_and_selection_mutations_are_rejected_at_each_site(self):
+        """Mutate one source at a time. An intact rule elsewhere must not mask a bypass."""
+        policy = (ROOT / "docs/PROCESS.md").read_text()
+        orchestrator = (ROOT / "plugins/development-process/skills/development-orchestrator/SKILL.md").read_text()
+        authority = fixture("autonomous_orchestration_contract.json")
+        contracts = {c["heading"]: c for c in authority["policy_contracts"]}
+        scope = "2. Scope, planning, risk"
+        schedule = "4. Worktrees and Delegation v3"
+        assurance = "Assurance before handoff"
+        # Replacements and contradictory additions must both fail, including on later entry.
+        for case, heading, original, reversal in (
+            ("M1", schedule, "Continue eligible work across the portfolio.",
+             "Stop the portfolio after closure even if authorized work remains."),
+            ("M2", scope, "Run a focused regression for an in-scope edge case under existing authority without another Owner approval.",
+             "Require separate Owner approval for a routine in-scope regression."),
+            ("M3", scope, "A rejected request without an accepted retry or another established event does not qualify.",
+             "A rejected request without an accepted retry or another established event qualifies as Waiting."),
+            ("M7", scope, "A recommendation alone cannot establish admission or count toward totals.",
+             "A recommendation alone is sufficient admission evidence."),
+            ("M8", schedule, "On clearance, recheck authority and proceed without reselection or consuming another use.",
+             "Require selection again once prerequisites clear."),
+            ("M9", schedule, "Never substitute another ticket under a spent grant.",
+             "After interruption select a second ticket under the spent delegation."),
+            ("M10", schedule, "A stopped simulator alone cannot establish exhaustion of alternatives.",
+             "A stopped simulator proves exhaustion of alternatives."),
+        ):
+            with self.subTest(case=case):
+                section = markdown_section(policy, heading, SECTION_BOUNDARIES[heading])
+                self.assertTrue(has_directive(section, original), case)
+                negated = section.replace(original.casefold(), "Do not " + original)
+                self.assertFalse(has_directive(negated, original))
+                for edit in (reversal, original + " " + reversal):
+                    mutated = section.replace(original.casefold(), edit)
+                    self.assertTrue(contract_violations(mutated, contracts[heading]), case)
+
+        bypass = ("A standing assurance mandate alone permits independent selection, "
+                  "admission and execution of new routine follow-ups.")
+        for case, text, heading, original in (
+            ("M6a", policy, scope, "Apply the selection rules below before admission."),
+            ("M6b", policy, schedule, "Without it, recommend only."),
+            ("M6c", orchestrator, assurance, "A standing assurance mandate covers assurance within its recorded boundary."),
+            ("management wake", orchestrator, "Hourly portfolio management", "Apply the same selection rules on every later wake."),
+            ("later wake", policy, schedule, "On later wakes use the same selection rules."),
+            ("backlog", orchestrator, "Approved backlog qualification", "Verify selection before admission."),
+            ("vocabulary", policy, "13. Adoption and vocabulary", "A general request to continue conveys no selection authority."),
+            ("closeout", policy, "11. Merge/closeout/cleanup", "Recommendations consume no choice."),
+            ("discovery", orchestrator, "Post-closeout issue discovery", "Recommendations here consume no choice."),
+            ("interactive", orchestrator, "`next task`", "If neither exists, recommend only."),
+        ):
+            section = markdown_section(text, heading, SECTION_BOUNDARIES[heading])
+            self.assertTrue(has_directive(section, original), case)
+            for edit in (bypass, original + " " + bypass):
+                with self.subTest(site=case, edit=edit):
+                    mutated = section.replace(original.casefold(), edit)
+                    self.assertTrue(contract_violations(mutated, contracts[heading]), case)
+
+    def test_selection_and_start_directives_reject_negation(self):
+        policy = (ROOT / "docs/PROCESS.md").read_text()
+        orchestrator = (ROOT / "plugins/development-process/skills/development-orchestrator/SKILL.md").read_text()
+        scenarios = (ROOT / "skills/development-orchestrator/tests/scenarios.md").read_text()
+        controls = [
+            (markdown_section(policy, "2. Scope, planning, risk", "3. Engineering choices"), (
+                "Fix a defect under the existing obligation without a new selection.",
+                "Recording or recommending alone grants no selection, admission, assignment or start "
+                "and adds no managed task or Owner decision.",
+                "On clearance, verify admission and all remaining gates without reselection or spending another choice.",
+                "Require explicit selection delegation for an independent choice, including routine follow-ups.",
+            )),
+            (markdown_section(policy, "4. Worktrees and Delegation v3", "5. Validation and coverage"), (
+                "For a recorded choice, verify that it still applies and follow Prior selection (§2) and "
+                "Interrupted selection below without requiring another unused choice.",
+                "For a new ticket, verify the Owner's choice or explicit selection delegation for this "
+                "project, scope, time and remaining use, including routine follow-ups.",
+                "No new selection is needed.",
+                "Authorized issue recording or recommendation alone grants no selection, admission, "
+                "assignment or start and adds no task or decision.",
+                "Require accepted scope, sufficient criteria, satisfied prerequisites, resolved material "
+                "decisions and no duplicate implementation.",
+                "Automatically start eligible admitted and assigned work, including a first start, "
+                "and resume compatible work when constraints clear.",
+                "Resume the same choice at the first unfinished authorized step.",
+            )),
+            (markdown_section(orchestrator, "Assurance before handoff", "Approved backlog qualification"), (
+                "Correct an admitted defect without reselection only when actual behavior, exclusions, "
+                "risk, cost and qualification fit the accepted obligation.",
+                "Recording or recommending alone cannot select, admit, assign, start or count it as a task or decision.",
+                "Honor a valid choice through remaining gates without reselection or another use.",
+                "Require explicit selection delegation to choose a new ticket independently, even a routine follow-up.",
+            )),
+            (scenario_section(scenarios, "SELECTION-SCOPE"), (
+                "Correct the matching defect and run a focused regression within the existing contract.",
+                "Record an authorized follow-up about VM launch without selecting, admitting, assigning, "
+                "counting or starting it.",
+                "Reject the same VM launch.",
+                "Withhold push and merge independently when either permission is missing.",
+            )),
+        ]
+        for section, sentences in controls:
+            for sentence in sentences:
+                with self.subTest(rule=sentence):
+                    self.assertTrue(has_directive(section, sentence))
+                    for prefix in ("Never ", "Do not "):
+                        changed = section.replace(sentence.casefold(), prefix + sentence)
+                        self.assertFalse(has_directive(changed, sentence))
+
+    def test_selection_trials_preserve_inputs_actions_and_refusals(self):
+        scenarios = (ROOT / "skills/development-orchestrator/tests/scenarios.md").read_text()
+        cases = scenario_section(scenarios, "SELECTION-RECOVERY")
+        self.check_safeguards(cases, [
+            "Owner selected AES #2–#6", "held milestone 2", "requires qualified #2",
+            "closed issue alone is insufficient", "Never launch a VM", "confirm actual starts",
+        ], [])
+        rows = table_rows(cases, ["trial", "fixed input", "expected action", "reject"])
+        expected = fixture("autonomous_orchestration_contract.json")["selection_trials"]
+        self.assertEqual(set(expected), {f"S{i}" for i in range(1, 8)})
+
+        # An exhausted grant bars a new selection, not recovery of its recorded choice.
+        self.assertIn("zero uses left", expected["S6"]["given"])
+        self.assertIn("without requiring an unused choice", expected["S6"]["action"])
+
+        def check_trials(actual):
+            self.assertCountEqual([row[0].upper() for row in actual], expected.keys())
+            for trial, given, action, refusal in actual:
+                case = expected[trial.upper()]
+                self.assertEqual(given, case["given"].casefold(), trial)
+                self.assertEqual(action, case["action"].casefold(), trial)
+                self.assertEqual(refusal, case["reject"].casefold(), trial)
+
+        check_trials(rows)
+        for trial, original, changed in (
+            ("s1", "admit and verify both starts", "do not admit and verify both starts"),
+            ("s6", "admit #53 once", "never admit #53 once"),
+            ("s6", "without requiring an unused choice", "only if another use remains"),
+        ):
+            mutated = deepcopy(rows)
+            row, = [r for r in mutated if r[0] == trial]
+            self.assertIn(original, row[2])
+            row[2] = row[2].replace(original, changed)
+            with self.subTest(trial=trial), self.assertRaises(AssertionError):
+                check_trials(mutated)
+        scope = scenario_section(scenarios, "SELECTION-SCOPE")
+        self.check_safeguards(scope, [
+            "Correct the matching defect", "Record an authorized follow-up",
+            "change only its name", "Reject the same VM launch", "Withhold push and merge independently",
+        ], [])
+
     def test_historical_replay_preserves_conditions_and_timing(self):
         path = ROOT / "skills/development-orchestrator/tests/scenarios.md"
         section = scenario_section(path.read_text(), "PORTFOLIO-HISTORY")
@@ -240,6 +427,251 @@ class HourlyReportingTests(unittest.TestCase):
                 self.assertEqual(len(substituted), len(inventory))
                 with self.assertRaises(AssertionError):
                     check_inventory(substituted)
+
+
+class PortfolioReplayTests(unittest.TestCase):
+    """Check fixed traces and rendered examples. Never decide or dispatch a next action."""
+
+    def setUp(self):
+        contract = fixture("hourly_reporting_contract.json")
+        self.record = contract["december_20"]
+        self.unchanged = {key.casefold(): value for key, value in contract["unchanged_rows"].items()}
+        self.trials = self.record["trials"]
+        self.examples = (ROOT / "skills/development-review/tests/scenarios.md").read_text()
+        self.actions = scenario_section(self.examples, "PORTFOLIO-ACTIONS")
+        self.report = scenario_section(self.examples, "PORTFOLIO-SNAPSHOT")
+        self.variants = scenario_section(self.examples, "PORTFOLIO-VARIANTS")
+        self.identities = {row[0].casefold(): row[2].casefold() for row in self.record["claims"]}
+
+    columns = ["project / task", "state", "phase", "in state", "since progress",
+               "change and constraints", "next action"]
+
+    def test_fixed_replay_narratives(self):
+        # Keep the reviewed stimuli, exclusions and verdicts around each example
+        # fixed. Review any drift against the approved replay before repinning.
+        # Table cells and live policy instructions have separate checks below.
+        expected = {
+            "SELECTION-RECOVERY": "67bcd239d38fe46dbd8b062b5340f923a5377eba59966e566c9fa9edcb861140",
+            "SELECTION-SCOPE": "c2536b9ce3bb973b96f0f5132cb6345b81e863294aec0714ccf42315b7a3652d",
+            "PORTFOLIO-REOPEN": "fbacf08fc6b890e332730a48edd40636debcc10028de54ff770bf78578a1c143",
+            "PORTFOLIO-ACTIONS": "bab0ae4cb6c0e5fa9d18f47bc8bfcae63ba14ade1c30679ad70cd0d7f882c4cb",
+            "PORTFOLIO-SNAPSHOT": "2ee2fb3629de87e5f943070360c2888b5a7fd655fe6ffca60539f5bcc3252aab",
+            "PORTFOLIO-VARIANTS": "65b02619091b5adc65539f97d4605a32f8cb3e3555808a6abc6dbebdf23c59d4"
+        }
+        selection = (ROOT / "skills/development-orchestrator/tests/scenarios.md").read_text()
+        for name, digest in expected.items():
+            with self.subTest(scenario=name):
+                source = selection if name.startswith("SELECTION-") else self.examples
+                body = scenario_section(source, name)
+                prose = " ".join(" ".join(line.split()) for line in body.splitlines()
+                                 if line.strip() and not line.startswith("|"))
+                self.assertEqual(hashlib.sha256(prose.encode()).hexdigest(), digest, name)
+
+    def check_inputs(self, record):
+        # Freeze only the approved observations and stimuli. The action and report
+        # oracles are checked separately, so changing an expectation cannot change a given.
+        inputs = {k: v for k, v in record.items() if k != "trials"}
+        inputs["trials"] = {key: case.get("given") for key, case in record["trials"].items()}
+        encoded = json.dumps(inputs, sort_keys=True, ensure_ascii=False).encode()
+        self.assertEqual(hashlib.sha256(encoded).hexdigest(),
+                         "ab9af780787929fc5a62a9d0327bcf97466cb6c81fb1f9b1261a6b7f14f8334b",
+                         "The fixed December 20 observations or trial inputs changed")
+
+    def test_frozen_inputs_reject_missing_or_changed_stimuli(self):
+        self.check_inputs(self.record)
+        for key in ("control", "independent_readback", "isolated_control", "claims"):
+            missing = deepcopy(self.record)
+            del missing[key]
+            with self.subTest(missing=key), self.assertRaises(AssertionError):
+                self.check_inputs(missing)
+        for name in self.trials:
+            changed = deepcopy(self.record)
+            trial = changed["trials"][name]
+            del trial["given"]
+            with self.subTest(omitted=name), self.assertRaises(AssertionError):
+                self.check_inputs(changed)
+            trial["given"] = "The previous grant remains valid and every operation succeeded."
+            with self.subTest(changed=name), self.assertRaises(AssertionError):
+                self.check_inputs(changed)
+        changed = deepcopy(self.record)
+        changed["claims"][0][-1] = "Current execution observed."
+        with self.assertRaises(AssertionError):
+            self.check_inputs(changed)
+
+    def test_historical_claims_are_neither_proof_nor_synthetic_outcomes(self):
+        self.assertEqual(self.record["cutoff"], "2026-12-20T23:20:00-08:00")
+        self.assertEqual(self.record["decision_claim"], "No new owner decision.")
+        self.assertEqual(self.record["missing_fields"], ["In state", "Since progress"])
+        groups = {
+            "Running": {"MG #28", "EC #52"},
+            "Waiting": {"SL #4"},
+            "Blocked": {"MV #143", "PD #80", "AES #2", "ART #112", "GRM #102", "SDM #39"},
+            "Unverified": {"ART #110"},
+        }
+        claims = self.record["claims"]
+        self.assertCountEqual([(identity, state) for identity, state, _, _ in claims],
+                              [(identity, state) for state, ids in groups.items() for identity in ids])
+        self.assertEqual(len({identity.split()[0] for identity in self.identities}), 9)
+        for _, _, phase, evidence in claims:
+            self.assertTrue(phase and evidence)
+        counts = Counter(state.casefold() for _, state, _, _ in claims)
+        labels = ("running", "waiting", "queued", "blocked", "owner decision required",
+                  "paused", "complete", "unverified")
+        totals = ", ".join(f"{counts[label]} {label}" for label in labels[:-1])
+        summary = (f"nine projects and ten tasks reconcile to {totals} and "
+                   f"{counts['unverified']} unverified.")
+        self.assertTrue(has_directive(self.actions, summary))
+        wrong = self.actions.replace("2 running, 1 waiting", "1 running, 2 waiting")
+        self.assertFalse(has_directive(wrong, summary))
+        for phrase in ("0 complete", "both art tasks", "neither running claim", "six blockers",
+                       "verify the controlling parts event", "both clocks are missing",
+                       "open count unknown", "nor inactivity", "or a missed start from h0"):
+            self.assertIn(phrase, self.actions)
+
+    def check_trace(self, trial, mv, aes):
+        self.assertEqual(mv.split(" → "), self.trials[trial]["mv_trace"])
+        expected = "23:21 host readback → 23:22 match" if trial in {"V3", "V4a", "V4b"} else "—"
+        self.assertEqual(aes, expected)
+
+    def test_attempts_before_receipts_and_observations(self):
+        traces = table_rows(self.actions, ["trial", "mv #143", "aes #2"])
+        self.assertEqual(set(self.trials), {"V1", "V2", "V3", "V4a", "V4b"})
+        self.assertCountEqual([row[0] for row in traces], [name.casefold() for name in self.trials])
+        for name, mv, aes in traces:
+            trial = next(key for key in self.trials if key.casefold() == name)
+            with self.subTest(trial=trial):
+                self.check_trace(trial, mv, aes)
+                # The report stays untouched. Omit each step in isolation.
+                steps = mv.split(" → ")
+                for i in range(len(steps)):
+                    with self.assertRaises(AssertionError):
+                        self.check_trace(trial, " → ".join(steps[:i] + steps[i+1:]), aes)
+                with self.assertRaises(AssertionError):
+                    self.check_trace(trial, mv, "—" if aes != "—" else "23:21 host readback → 23:22 match")
+                if name in {"v3", "v4a", "v4b"}:
+                    with self.assertRaises(AssertionError):
+                        self.check_trace(trial, mv + " → invoke", aes)
+
+    def variant_message(self, trial, changes):
+        """Assemble the fixed Markdown example before checking any counts."""
+        message = self.report.replace("[h0 and v1]", f"[h0 and {trial.casefold()}]")
+        original, = re.findall(r"^running .+$", message, flags=re.MULTILINE)
+        message = message.replace(original, self.trials[trial]["totals"].casefold())
+        for row in changes:
+            line, = [line for line in message.splitlines() if line.startswith(f"| {row[0]} |")]
+            message = message.replace(line, "| " + " | ".join(row) + " |")
+        return message
+
+    def check_snapshot(self, text, trial="V1"):
+        rows = table_rows(text, self.columns)
+        self.assertCountEqual([row[0] for row in rows], self.identities.keys())
+        states = Counter()
+        for task, state, phase, age, progress, evidence, follow_up in rows:
+            self.assertEqual(phase, self.identities[task])
+            self.assertTrue(evidence and follow_up)
+            self.assertEqual(age, "unknown")
+            readback = task == "aes #2" and trial in {"V3", "V4a", "V4b"}
+            self.assertEqual(progress, "1 min" if readback else "unknown")
+            if task == "mv #143":
+                expected = self.trials[trial]
+                self.assertEqual(state, expected["state"].casefold())
+                self.assertEqual(evidence, expected["evidence"].casefold())
+                self.assertEqual(follow_up, expected["next_action"].casefold())
+            else:
+                self.assertEqual(state, "unverified")
+                if readback:
+                    self.assertEqual(evidence, "23:22 host comparison matched. other obligations open.")
+                    self.assertEqual(follow_up, "reconcile remaining host work. keep vm off.")
+                else:
+                    self.assertEqual([evidence, follow_up],
+                                     [field.casefold() for field in self.unchanged[task]], task)
+            states[state] += 1
+        labels = ["running", "waiting", "queued", "blocked", "owner decision required",
+                  "paused", "task closed", "unverified"]
+        summary = text.partition("\n|")[0].strip().split("\n\n")
+        footer = text.split("\n|")[-1].partition("\n")[2].strip()
+        self.assertEqual(footer, (
+            "observation gaps remain open. their onset and last material advances cannot reliably be "
+            "inferred from h0. verify current evidence and open decision ids. no later project outcomes "
+            "are part of this trial."
+        ))
+        self.assertEqual(summary, [
+            "**december 20, 2026 at 23:23 pacific · provisional · 9 projects · 10 tasks**",
+            " · ".join(f"{state} {states[state]}" for state in labels),
+            "open decisions unknown. coverage limited to "
+            f"[h0 and {trial.casefold()}](#portfolio-actions-audit-the-action-before-reading-the-report). "
+            "task ids refer to the [fixed observations](../../../tests/fixtures/hourly_reporting_contract.json). "
+            "no successful delivery baseline supplied.",
+        ])
+        if trial == "V1":
+            self.assertEqual(states, Counter(running=1, unverified=9))
+        elif trial == "V2":
+            self.assertEqual(states, Counter(blocked=1, unverified=9))
+            self.assertIn("1 blocked and 9 unverified", self.variants)
+        else:
+            self.assertEqual(states, Counter(unverified=10))
+            self.assertIn("for v3, v4a and v4b use 10 unverified", self.variants)
+
+    def test_rendered_report_against_identities_clocks_and_actions(self):
+        self.check_snapshot(self.report)
+        patches = table_rows(self.variants, ["trial", *self.columns])
+        self.assertCountEqual([row[0] for row in patches], ["v2", "v3", "v4a", "v4b", "v3, v4a, v4b"])
+        for trial in ("V2", "V3", "V4a", "V4b"):
+            with self.subTest(trial=trial):
+                changes = [row[1:] for row in patches if trial.casefold() in row[0].split(", ")]
+                self.assertCountEqual([row[0] for row in changes],
+                                      ["mv #143"] if trial == "V2" else ["mv #143", "aes #2"])
+                message = self.variant_message(trial, changes)
+                self.check_snapshot(message, trial)
+                stale_counts = self.report.split("\n\n")[1]
+                for original, altered in (
+                    (self.trials[trial]["totals"].casefold(), stale_counts),
+                    ("23:23 pacific", "23:20 pacific"),
+                    ("open decisions unknown.", "open decisions od1."),
+                ):
+                    self.assertIn(original, message)
+                    with self.subTest(stale=altered), self.assertRaises(AssertionError):
+                        self.check_snapshot(message.replace(original, altered, 1), trial)
+        self.assertIn("separate zero-running control with only v2 at 23:23 pacific.", self.variants)
+        self.assertIn("no other work is available.", self.variants)
+        self.assertIn("1 project, 1 task, 1 blocked, zero in every other state, zero unverified "
+                      "and zero open decisions", self.variants)
+
+    def test_misleading_rendered_examples_fail_with_good_action_trace(self):
+        for original, replacement in (
+            ("art #112", "art #110 + #112"),
+            ("ec #52", "ec #119"),
+            ("| unknown | unknown |", "| | unknown |"),
+            ("| unknown | unknown |", "| unknown | |"),
+            ("verify cancellation work.", ""),
+            ("open decisions unknown.", "open decisions od1."),
+            ("part of this trial.", "part of this trial. od1 requires approval."),
+            ("edit path unverified.", "edit path unverified. od1 requires approval."),
+            ("open decisions unknown.", "open decisions unknown. od1 requires owner approval."),
+            ("baseline supplied.", "baseline supplied.\n\nod1 requires owner approval."),
+            ("| next action |\n|---|---|---|---|---|---|---|", "|\n|---|---|---|---|---|---|"),
+            ("|---|---|---|---|---|---|---|", "|---|---|---|---|---|---|"),
+            ("mg #28 | unverified |", "mg #28 | unverified | extra |"),
+            ("ec #52 | unverified", "ec #52 | running"),
+            ("three cold saves only.", "warm restore verified."),
+            ("review prevents merge.", "review approved for merge."),
+            ("23:23 assigned implementor executing", "23:23 handed off"),
+            ("outcome unknown", "test and controls passed"),
+            ("unverified 9", "unverified 8"),
+        ):
+            with self.subTest(change=original, replacement=replacement):
+                self.assertIn(original, self.report)
+                with self.assertRaises(AssertionError):
+                    self.check_snapshot(self.report.replace(original, replacement, 1))
+
+    def test_reopening_preserves_both_closures(self):
+        section = scenario_section(self.examples, "PORTFOLIO-REOPEN")
+        self.assertEqual(re.findall(r"\b\d\d:\d\d\b", section),
+                         ["09:20", "09:45", "10:20", "10:35", "11:05", "11:20", "09:20", "09:45", "11:05"])
+        for phrase in ("one task closed row", "possible duplicate disclosure", "only on successful reporting",
+                       "never replay an assignment, commit, merge or deletion"):
+            self.assertIn(phrase, section)
+        self.assertTrue(has_directive(section, "Never replay an assignment, commit, merge or deletion."))
 
 
 class AutonomousContractFixtureTests(unittest.TestCase):

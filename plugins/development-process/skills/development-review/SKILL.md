@@ -117,9 +117,15 @@ Authorization does not change a failed or unverified criterion into a pass. A pe
 
 ## Review hourly reporting evidence
 
+Inspect actions before reports. At each trigger verify the next authorized step began, an attempt and result were recorded, or the stated obstacle and next opportunity are supported. Check first starts, resumptions and prior selections even when another task runs. Investigate zero verified Running without demanding activity. A stopped simulator alone cannot rule out authorized alternatives.
+
+Distinguish a genuine correction from a new follow-up by behavior, exclusions, risk, cost and qualification. Tracking grants no start. Require explicit selection delegation for an independent choice and verify consumption before admission. On interruption reject a second use, lost prior choice, stale authority or duplicate side effect. Check separate local commit, push and merge permissions before accepting an escalation.
+
 When assessing standing-mandate work, check the reporting state against the observation cutoff and PROCESS §§1, 2 and 4. Verify Phase, readiness, restrictions and holds independently. Reconcile identities before counts, then check distinct decision IDs, elapsed reassessments and corrections to unattended work. Treat gaps as missing evidence. Before resumed mutation, verify current authority and explicit supersession of any conflicting assignment. Establish that the former execution stopped writing or isolate every resource it could still modify. Continue compatible authorized work.
 
-Check the last successful delivery against material changes and completion evidence. A merge with required pending cleanup cannot support Complete. Preserve unseen changes and original event times through uncertain delivery and reopening. Verify one current row and distinct completion events. Reporting retirement never authorizes a repeated operation or changes the closeout result. Discovery coverage labels remain separate and standalone discovery remains terminal.
+Check the last successful delivery against material changes and completion evidence. A merge with required pending cleanup cannot support Task closed. Preserve unseen changes and original event times through uncertain delivery and reopening. Verify one current row and distinct completion events. Reporting retirement never authorizes a repeated operation or changes the closeout result. Verify immediate capacity release and reassessment on closure. Discovery coverage labels remain separate and standalone discovery remains terminal. Only separately authorized management can act on recommendations after checking selection.
+
+Compare the final rendered message against the action evidence and task inventory. Reject unsupported Running on assignment, Waiting on refusal alone, Blocked without alternatives or a missing clock or next action. A correct report cannot excuse a missed action. A correct action cannot excuse a misleading report.
 
 ## Review PR feedback
 

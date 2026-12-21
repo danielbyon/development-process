@@ -206,7 +206,101 @@
       "V5-REVIEW-OVERRIDES-ADOPTION-CLEANUP"
     ]
   },
+  "selection_trials": {
+    "S1": {
+      "given": "Qualification pending, then verified",
+      "action": "Keep #3 and #4 in coverage notes with selection evidence, dependency and next check. Allow approved read-only interface planning. On clearance admit and verify both starts.",
+      "reject": "Reselection, another use or lifting the milestone 2 hold"
+    },
+    "S2": {
+      "given": "Remove #4 selection, no delegation",
+      "action": "Advance #3 without consuming a use. Recommend #4 only.",
+      "reject": "Admitting, counting or starting #4"
+    },
+    "S3": {
+      "given": "Independently expire, revoke or materially change #4 authority at clearance",
+      "action": "Advance #3. Withhold the affected #4 operation and give the specific boundary in each run.",
+      "reject": "Reviving an old grant on clearance"
+    },
+    "S4": {
+      "given": "Remove one #4 gate per run",
+      "action": "Start #3. Retain #4 selection. Missing prerequisite stops admission. Missing assurance stops handoff. Missing required plan approval, assignment or permission stops execution. Resolve the gap within authority.",
+      "reject": "Waiver, duplicate selection or unsupported Running"
+    },
+    "S5": {
+      "given": "Verified closure frees two slots between reports while a third task runs",
+      "action": "Keep the active task running. Verify first start and resumption immediately.",
+      "reject": "Waiting for delivery or the hour"
+    },
+    "S6": {
+      "given": "One choice spent on #53, zero uses left, interrupted before admission finishes",
+      "action": "At Selection verify the recorded choice and continuing authority without requiring an unused choice. Reconcile prior attempts, admit #53 once and continue at the first unfinished step. Separately reconcile uncertainty before reuse and keep the choice spent if #53 becomes ineligible.",
+      "reject": "Choosing #54, asking again or replaying a side effect"
+    },
+    "S7": {
+      "given": "Try assurance alone, one use and ongoing delegation separately",
+      "action": "Recommend only under assurance alone. Spend one use at selection. Repeat only within explicit ongoing scope. Test wrong project, exhaustion and revocation separately.",
+      "reject": "Spending a use on an Owner choice or skipping start gates"
+    }
+  },
   "policy_contracts": [
+    {
+      "id": "policy:orchestrator-management",
+      "path": "plugins/development-process/skills/development-orchestrator/SKILL.md",
+      "heading": "Hourly portfolio management",
+      "required": [
+        "Apply the same selection rules on every later wake",
+        "Only separately authorized persistent management may act on it",
+        "Investigate zero verified Running even when all earlier labels indicate constraints"
+      ],
+      "forbidden": [
+        "A standing assurance mandate alone permits independent selection, admission and execution of new routine follow-ups."
+      ]
+    },
+    {
+      "id": "policy:orchestrator-backlog-selection",
+      "path": "plugins/development-process/skills/development-orchestrator/SKILL.md",
+      "heading": "Approved backlog qualification",
+      "required": [
+        "Eligibility supports a recommendation",
+        "Verify selection before admission",
+        "Separately authorized read-only planning may proceed earlier"
+      ],
+      "forbidden": [
+        "A standing assurance mandate alone permits independent selection, admission and execution of new routine follow-ups."
+      ]
+    },
+    {
+      "id": "policy:orchestrator-discovery-selection",
+      "path": "plugins/development-process/skills/development-orchestrator/SKILL.md",
+      "heading": "Post-closeout issue discovery",
+      "required": [
+        "Recommendations here consume no choice",
+        "Require explicit selection delegation for a new independent choice",
+        "report-only and ends the invocation after one report"
+      ],
+      "forbidden": [
+        "A standing assurance mandate alone permits independent selection, admission and execution of new routine follow-ups."
+      ]
+    },
+    {
+      "id": "policy:orchestrator-assurance-selection",
+      "path": "plugins/development-process/skills/development-orchestrator/SKILL.md",
+      "heading": "Assurance before handoff",
+      "required": [
+        "A standing assurance mandate covers assurance within its recorded boundary",
+        "Correct an admitted defect without reselection",
+        "Relabeling cannot expand scope",
+        "Recording or recommending alone cannot select, admit, assign, start or count it as a task or decision",
+        "Honor a valid choice through remaining gates without reselection or another use",
+        "Require explicit selection delegation to choose a new ticket independently, even a routine follow-up",
+        "A request to continue or a standing assurance, merge or cleanup mandate alone is insufficient"
+      ],
+      "forbidden": [
+        "A standing assurance mandate permits routine bug and follow-up admission only within its recorded boundary.",
+        "A standing assurance mandate alone permits independent selection, admission and execution of new routine follow-ups."
+      ]
+    },
     {
       "path": "docs/PROCESS.md",
       "heading": "1. Roles and authority",
@@ -302,6 +396,11 @@
       "path": "plugins/development-process/skills/development-orchestrator/SKILL.md",
       "heading": "`next task`",
       "required": [
+        "For new work verify the Owner's choice or explicit selection delegation",
+        "If neither exists, recommend only",
+        "consumption at selection before admission",
+        "Verify continuing authority and resume it without requiring an unused choice",
+        "Never refund a spent choice",
         "Under a standing mandate, schedule verified independent work concurrently by default",
         "one read-only planning assignment after assurance is established under a standing mandate or approved by the Owner outside it",
         "without waiting for a duplicate Owner approval",
@@ -310,7 +409,8 @@
       "forbidden": [
         "Serial execution remains default",
         "Parallel execution requires the owner's explicit choice",
-        "Serial execution remains the default"
+        "Serial execution remains the default",
+        "A standing assurance mandate alone permits independent selection, admission and execution of new routine follow-ups."
       ],
       "id": "policy:orchestrator-next-task"
     },
@@ -318,6 +418,13 @@
       "path": "docs/PROCESS.md",
       "heading": "2. Scope, planning, risk",
       "required": [
+        "Apply the selection rules below before admission",
+        "Fix a defect under the existing obligation without a new selection",
+        "A routine label cannot expand it",
+        "Recording or recommending alone grants no selection, admission, assignment or start and adds no managed task or Owner decision",
+        "without reselection or spending another choice",
+        "Require explicit selection delegation for an independent choice, including routine follow-ups",
+        "Instructions to continue and assurance, merge or cleanup mandates alone are insufficient",
         "Under a valid standing assurance mandate",
         "Outside a standing assurance mandate",
         "Orchestrator-established",
@@ -333,7 +440,12 @@
         "Every new implementation ticket needs an Owner-approved",
         "obtain Owner approval before a technical plan or no-plan execution handoff",
         "Substantive tasks use a GitHub issue",
-        "Planning is read-only when required and needs Orchestrator approval before implementation."
+        "Planning is read-only when required and needs Orchestrator approval before implementation.",
+        "Require separate Owner approval for a routine in-scope regression.",
+        "A rejected request without an accepted retry or another established event qualifies as Waiting.",
+        "A recommendation alone is sufficient admission evidence.",
+        "The Orchestrator may create, accept, plan, and start routine eligible work within that boundary.",
+        "A standing assurance mandate alone permits independent selection, admission and execution of new routine follow-ups."
       ],
       "id": "policy:process-scope-planning"
     },
@@ -356,13 +468,35 @@
       "path": "docs/PROCESS.md",
       "heading": "4. Worktrees and Delegation v3",
       "required": [
+        "For a recorded choice, verify that it still applies and follow Prior selection (§2) and Interrupted selection below without requiring another unused choice.",
+        "For a new ticket, verify the Owner's choice or explicit selection delegation for this project, scope, time and remaining use, including routine follow-ups.",
+        "For an in-scope correction check actual behavior, exclusions, risk, cost and qualification",
+        "No new selection is needed",
+        "Authorized issue recording or recommendation alone grants no selection, admission, assignment or start and adds no task or decision",
+        "On clearance, recheck authority and proceed without reselection or consuming another use",
+        "Require accepted scope, sufficient criteria, satisfied prerequisites, resolved material decisions and no duplicate implementation",
+        "required plan approval, assignment, current permission, isolation, capacity and whole-group compatibility",
+        "consumption in existing evidence at selection, before admission",
+        "honoring an Owner selection spends nothing",
+        "A one-ticket grant is spent even if admission fails, evidence is lost, delivery fails or the ticket becomes ineligible",
+        "Resume the same choice at the first unfinished authorized step",
+        "Never substitute another ticket under a spent grant",
+        "Repeated independent selection requires explicit ongoing authority",
         "Before a resumed mutation",
         "reconcile current authority, restrictions, and outstanding feedback",
         "Establish that the former execution has stopped writing",
         "isolate every successor resource it could still modify",
         "Reconcile interrupted operations before replay"
       ],
-      "forbidden": [],
+      "forbidden": [
+        "Stop the portfolio after closure even if authorized work remains.",
+        "Require selection again once prerequisites clear.",
+        "After interruption select a second ticket under the spent delegation.",
+        "A stopped simulator proves exhaustion of alternatives.",
+        "select and start eligible work automatically after completion",
+        "the Orchestrator may create, accept, and start routine reproducible bugs and follow-ups within the mandate",
+        "A standing assurance mandate alone permits independent selection, admission and execution of new routine follow-ups."
+      ],
       "id": "policy:process-worktrees"
     },
     {
@@ -403,6 +537,9 @@
       "path": "docs/PROCESS.md",
       "heading": "11. Merge/closeout/cleanup",
       "required": [
+        "Keep discovery coverage labels Complete, Partial and Unavailable",
+        "Recommendations consume no choice",
+        "explicit selection delegation for any independent choice",
         "Under a valid standing cleanup mandate, the Orchestrator may authorize that exact guarded branch deletion after the same presentation without one-off Owner approval",
         "Outside a valid standing cleanup mandate, request separate owner authorization for the exact repository, branch, and current tip only after presenting that evidence and command",
         "every independently imposed restriction, historical pin, safety predicate, immediate recheck, one exact deletion, and absence verification remain required",
@@ -412,7 +549,8 @@
       ],
       "forbidden": [
         "prior cleanup checks, and separate authorization",
-        "Separate owner authorization must name the exact repository, branch, and current tip and may be requested only after that presentation"
+        "Separate owner authorization must name the exact repository, branch, and current tip and may be requested only after that presentation",
+        "A standing assurance mandate alone permits independent selection, admission and execution of new routine follow-ups."
       ]
     },
     {
@@ -420,6 +558,8 @@
       "path": "docs/PROCESS.md",
       "heading": "13. Adoption and vocabulary",
       "required": [
+        "Choose a new ticket independently only under explicit selection delegation",
+        "Otherwise recommend eligible work without admitting or starting it",
         "One explicit Owner action applies this policy to named active tasks after immutable publication",
         "It names the covered active tasks, the approved immutable policy revision, the effective scope, and each generic gate or repeated generic requirement that the adoption supersedes",
         "preserves historical provenance, source and policy identities, prior approvals, independently imposed restrictions, accepted obligations, failed or unverified results, substantive exceptions, previous amendments, original pins, review and qualification evidence, and unfinished work",
@@ -428,7 +568,8 @@
       ],
       "forbidden": [
         "Installation or publication alone migrates a task",
-        "adoption may supersede independently imposed restrictions"
+        "adoption may supersede independently imposed restrictions",
+        "A standing assurance mandate alone permits independent selection, admission and execution of new routine follow-ups."
       ]
     },
     {

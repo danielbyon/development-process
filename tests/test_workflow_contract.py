@@ -2262,23 +2262,32 @@ class WorkflowContractTests(unittest.TestCase):
         orchestrator = "plugins/development-process/skills/development-orchestrator/SKILL.md"
         review = "plugins/development-process/skills/development-review/SKILL.md"
         required = {
-            "README.md": ("every managed project", "last successfully reported observation"),
-            "GLOSSARY.md": ("Observation gap", "Material progress", "Reporting baseline", "Unverified"),
-            "docs/DECISIONS.md": ("Hourly portfolio reporting", "unseen changes"),
+            "README.md": ("every managed project", "last successfully reported observation",
+                          "Task closed", "explicit selection delegation", "before each hourly snapshot"),
+            "GLOSSARY.md": ("Observation gap", "Material progress", "Reporting baseline", "Unverified",
+                            "Ticket selection", "Admission", "Execution", "Task closed"),
+            "docs/DECISIONS.md": ("Hourly portfolio reporting", "unseen changes", "D1 and D4", "A5 progress"),
             "docs/adr/0003-autonomous-multi-project-orchestration.md": (
                 "Hourly portfolio reporting", "successful delivery", "unattended work",
+                "explicit selection delegation", "Task closed",
             ),
             "docs/adr/0002-harness-agnostic-task-scoped-roles.md": ("hourly reporting",),
+            "docs/agents/issue-tracker.md": ("Recording alone grants no selection or start",
+                                            "explicit selection delegation before admission"),
             orchestrator: (
                 "every managed project", "last successfully reported observation",
+                "prior selections and remaining gates", "verify whether it began", "Task closed",
+                "Check push and merge separately", "the same selection rules on every later wake",
                 "elapsed thresholds", "possible duplication",
                 ". Continuous PR monitoring still requires configuration.",
-                "\n4. Correct unattended work immediately on scheduling changes, even while other work runs.",
+                ". Correct unattended work immediately on scheduling changes, even while other work runs.",
                 ". State when no material change was verified.",
-                "; establish that the former execution has stopped writing or isolate every resource it could still modify.",
+                ". establish that the former execution has stopped writing or isolate every resource it could still modify.",
             ),
             review: (
                 "reporting state", "successful delivery", "pending cleanup", "reopening",
+                "Inspect actions before reports", "explicit selection delegation", "Task closed",
+                "final rendered message", "A correct report cannot excuse a missed action",
                 ". Before resumed mutation, verify current authority and explicit supersession of any conflicting assignment.",
                 ". Establish that the former execution stopped writing or isolate every resource it could still modify.",
             ),
@@ -2288,7 +2297,7 @@ class WorkflowContractTests(unittest.TestCase):
                 ("continuous pr monitoring still requires configuration.", ""),
                 ("correct unattended work immediately", "never correct unattended work immediately"),
                 ("state when no material change was verified", "do not state when no material change was verified"),
-                ("; establish that the former execution", "; never establish that the former execution"),
+                (". establish that the former execution", ". never establish that the former execution"),
             ],
             review: [
                 ("establish that the former execution stopped writing",
@@ -2301,12 +2310,48 @@ class WorkflowContractTests(unittest.TestCase):
 
         for path, phrases in required.items():
             content = (ROOT / path).read_text().casefold()
+            if path == orchestrator:
+                content = self._markdown_section(
+                    (ROOT / path).read_text(), "Hourly portfolio management", "Assurance before handoff",
+                )
+            elif path == review:
+                content = self._markdown_section(
+                    (ROOT / path).read_text(), "Review hourly reporting evidence", "Review PR feedback",
+                )
             with self.subTest(path=path):
                 self.assertEqual(missing(content, phrases), [])
             for original, weakened in edits.get(path, []):
                 with self.subTest(path=path, edit=weakened or original):
                     self.assertEqual(content.count(original), 1)
                     self.assertTrue(missing(content.replace(original, weakened), phrases))
+
+
+    def test_action_precedes_snapshot_regardless_of_list_numbers(self):
+        source = (SKILLS_ROOT / "development-orchestrator/SKILL.md").read_text()
+        section = self._markdown_section(source, "Hourly portfolio management", "Assurance before handoff")
+        steps = re.findall(r"^\d+\. (.+)$", section, re.MULTILINE)
+        anchors = ("reconcile every managed project", "correct unattended work immediately",
+                   "check prior selections", "take the snapshot", "before delivery, verify the final rendered message")
+
+        def positions(lines):
+            # Look at the actual instructions in reading order. Duplicate steps are ambiguous.
+            result = []
+            for anchor in anchors:
+                position, = [i for i, line in enumerate(lines) if line.startswith(anchor)]
+                result.append(position)
+            return result
+
+        order = positions(steps)
+        self.assertEqual(order, sorted(order))
+        self.assertIn("perform or assign", steps[order[2]])
+        self.assertIn("verify whether it began", steps[order[2]])
+        self.assertIn("task and action evidence", steps[order[-1]])
+        renumbered = re.sub(r"^4\.", "7.", section, flags=re.MULTILINE)
+        self.assertEqual(positions(re.findall(r"^\d+\. (.+)$", renumbered, re.MULTILINE)), order)
+        correction, snapshot = order[1], order[3]
+        reversed_steps = steps.copy()
+        reversed_steps[correction], reversed_steps[snapshot] = steps[snapshot], steps[correction]
+        self.assertNotEqual(positions(reversed_steps), sorted(order))
 
     def test_f05_authority_transition_documentation_contract(self) -> None:
         fixture = json.loads(
