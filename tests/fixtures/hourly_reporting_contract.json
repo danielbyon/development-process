@@ -121,6 +121,17 @@
       ["Safari", 42, "Unverified", []]
     ]
   },
+  "unchanged_rows": {
+    "MG #28": ["23:10 second local commit. No current execution evidence.", "Verify cancellation work."],
+    "EC #52": ["23:10 assigned. Edit path unverified.", "Verify authorized path and actual start."],
+    "PD #80": ["App result lost. Retry evidence missing.", "Check whether a retry can preserve the gate."],
+    "AES #2": ["18:44 offline setup. Missing staged readback.", "Verify host readback authority. Keep VM off."],
+    "ART #112": ["Three cold saves only. No warm run scheduled.", "Check eligibility for a compatible warm run."],
+    "ART #110": ["CI passed. Local cleanup unverified.", "Reconcile exact worktree and obligations."],
+    "GRM #102": ["Five checks green. Review prevents merge. Other work unknown.", "Reconcile outstanding review without bypass."],
+    "SDM #39": ["Debug checks passed. Fresh review unverified.", "Check current revision and prior request."],
+    "SL #4": ["December 21 and 24 expected. Controlling event unverified.", "Verify shipment activity and receipt."]
+  },
   "december_20": {
     "cutoff": "2026-12-20T23:20:00-08:00",
     "coverage": "Nine projects, ten tracked tasks. Full backlog coverage unknown.",

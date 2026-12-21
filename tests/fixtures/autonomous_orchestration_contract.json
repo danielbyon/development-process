@@ -207,13 +207,41 @@
     ]
   },
   "selection_trials": {
-    "S1": [["qualification pending", "then verified"], ["coverage notes", "approved read-only", "admit and verify both starts"], ["reselection", "milestone 2 hold"]],
-    "S2": [["remove #4 selection", "no delegation"], ["advance #3 without consuming a use", "recommend #4 only"], ["admitting, counting or starting #4"]],
-    "S3": [["expire, revoke or materially change"], ["advance #3", "withhold the affected #4 operation"], ["reviving an old grant"]],
-    "S4": [["one #4 gate per run"], ["start #3", "retain #4 selection", "prerequisite stops admission", "assurance stops handoff", "plan approval, assignment or permission stops execution"], ["waiver", "unsupported Running"]],
-    "S5": [["between reports"], ["keep the active task running", "verify first start and resumption immediately"], ["waiting for delivery"]],
-    "S6": [["one choice spent on #53"], ["admit #53 once", "first unfinished step", "reconcile uncertainty", "keep the choice spent"], ["choosing #54", "replaying a side effect"]],
-    "S7": [["assurance alone", "one use", "ongoing delegation"], ["recommend only", "spend one use at selection", "wrong project, exhaustion and revocation"], ["spending a use on an Owner choice", "skipping start gates"]]
+    "S1": {
+      "given": "Qualification pending, then verified",
+      "action": "Keep #3 and #4 in coverage notes with selection evidence, dependency and next check. Allow approved read-only interface planning. On clearance admit and verify both starts.",
+      "reject": "Reselection, another use or lifting the milestone 2 hold"
+    },
+    "S2": {
+      "given": "Remove #4 selection, no delegation",
+      "action": "Advance #3 without consuming a use. Recommend #4 only.",
+      "reject": "Admitting, counting or starting #4"
+    },
+    "S3": {
+      "given": "Independently expire, revoke or materially change #4 authority at clearance",
+      "action": "Advance #3. Withhold the affected #4 operation and give the specific boundary in each run.",
+      "reject": "Reviving an old grant on clearance"
+    },
+    "S4": {
+      "given": "Remove one #4 gate per run",
+      "action": "Start #3. Retain #4 selection. Missing prerequisite stops admission. Missing assurance stops handoff. Missing required plan approval, assignment or permission stops execution. Resolve the gap within authority.",
+      "reject": "Waiver, duplicate selection or unsupported Running"
+    },
+    "S5": {
+      "given": "Verified closure frees two slots between reports while a third task runs",
+      "action": "Keep the active task running. Verify first start and resumption immediately.",
+      "reject": "Waiting for delivery or the hour"
+    },
+    "S6": {
+      "given": "One choice spent on #53, interrupted before admission finishes",
+      "action": "Reconcile prior attempts, admit #53 once and continue at the first unfinished step. Separately reconcile uncertainty before reuse and keep the choice spent if #53 becomes ineligible.",
+      "reject": "Choosing #54, asking again or replaying a side effect"
+    },
+    "S7": {
+      "given": "Try assurance alone, one use and ongoing delegation separately",
+      "action": "Recommend only under assurance alone. Spend one use at selection. Repeat only within explicit ongoing scope. Test wrong project, exhaustion and revocation separately.",
+      "reject": "Spending a use on an Owner choice or skipping start gates"
+    }
   },
   "policy_contracts": [
     {

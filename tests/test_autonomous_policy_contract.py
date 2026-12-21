@@ -332,6 +332,7 @@ class HourlyReportingTests(unittest.TestCase):
                 "Record an authorized follow-up about VM launch without selecting, admitting, assigning, "
                 "counting or starting it.",
                 "Reject the same VM launch.",
+                "Withhold push and merge independently when either permission is missing.",
             )),
         ]
         for section, sentences in controls:
@@ -352,12 +353,26 @@ class HourlyReportingTests(unittest.TestCase):
         rows = table_rows(cases, ["trial", "fixed input", "expected action", "reject"])
         expected = fixture("autonomous_orchestration_contract.json")["selection_trials"]
         self.assertEqual(set(expected), {f"S{i}" for i in range(1, 8)})
-        self.assertCountEqual([row[0].strip().upper() for row in rows], expected.keys())
-        for trial, given, action, refusal in rows:
-            with self.subTest(trial=trial):
-                for column, phrases in zip((given, action, refusal), expected[trial.strip().upper()], strict=True):
-                    self.assertTrue(phrases)
-                    self.check_safeguards(column, phrases, [])
+
+        def check_trials(actual):
+            self.assertCountEqual([row[0].upper() for row in actual], expected.keys())
+            for trial, given, action, refusal in actual:
+                case = expected[trial.upper()]
+                self.assertEqual(given, case["given"].casefold(), trial)
+                self.assertEqual(action, case["action"].casefold(), trial)
+                self.assertEqual(refusal, case["reject"].casefold(), trial)
+
+        check_trials(rows)
+        for trial, original, changed in (
+            ("s1", "admit and verify both starts", "do not admit and verify both starts"),
+            ("s6", "admit #53 once", "never admit #53 once"),
+        ):
+            mutated = deepcopy(rows)
+            row, = [r for r in mutated if r[0] == trial]
+            self.assertIn(original, row[2])
+            row[2] = row[2].replace(original, changed)
+            with self.subTest(trial=trial), self.assertRaises(AssertionError):
+                check_trials(mutated)
         scope = scenario_section(scenarios, "SELECTION-SCOPE")
         self.check_safeguards(scope, [
             "Correct the matching defect", "Record an authorized follow-up",
@@ -411,7 +426,9 @@ class PortfolioReplayTests(unittest.TestCase):
     """Check fixed traces and rendered examples. Never decide or dispatch a next action."""
 
     def setUp(self):
-        self.record = fixture("hourly_reporting_contract.json")["december_20"]
+        contract = fixture("hourly_reporting_contract.json")
+        self.record = contract["december_20"]
+        self.unchanged = {key.casefold(): value for key, value in contract["unchanged_rows"].items()}
         self.trials = self.record["trials"]
         self.examples = (ROOT / "skills/development-review/tests/scenarios.md").read_text()
         self.actions = scenario_section(self.examples, "PORTFOLIO-ACTIONS")
@@ -421,6 +438,27 @@ class PortfolioReplayTests(unittest.TestCase):
 
     columns = ["project / task", "state", "phase", "in state", "since progress",
                "change and constraints", "next action"]
+
+    def test_fixed_replay_narratives(self):
+        # Keep the reviewed stimuli, exclusions and verdicts around each example
+        # fixed. Review any drift against the approved replay before repinning.
+        # Table cells and live policy instructions have separate checks below.
+        expected = {
+            "SELECTION-RECOVERY": "67bcd239d38fe46dbd8b062b5340f923a5377eba59966e566c9fa9edcb861140",
+            "SELECTION-SCOPE": "c2536b9ce3bb973b96f0f5132cb6345b81e863294aec0714ccf42315b7a3652d",
+            "PORTFOLIO-REOPEN": "fbacf08fc6b890e332730a48edd40636debcc10028de54ff770bf78578a1c143",
+            "PORTFOLIO-ACTIONS": "bab0ae4cb6c0e5fa9d18f47bc8bfcae63ba14ade1c30679ad70cd0d7f882c4cb",
+            "PORTFOLIO-SNAPSHOT": "2ee2fb3629de87e5f943070360c2888b5a7fd655fe6ffca60539f5bcc3252aab",
+            "PORTFOLIO-VARIANTS": "65b02619091b5adc65539f97d4605a32f8cb3e3555808a6abc6dbebdf23c59d4"
+        }
+        selection = (ROOT / "skills/development-orchestrator/tests/scenarios.md").read_text()
+        for name, digest in expected.items():
+            with self.subTest(scenario=name):
+                source = selection if name.startswith("SELECTION-") else self.examples
+                body = scenario_section(source, name)
+                prose = " ".join(" ".join(line.split()) for line in body.splitlines()
+                                 if line.strip() and not line.startswith("|"))
+                self.assertEqual(hashlib.sha256(prose.encode()).hexdigest(), digest, name)
 
     def check_inputs(self, record):
         # Freeze only the approved observations and stimuli. The action and report
@@ -469,6 +507,15 @@ class PortfolioReplayTests(unittest.TestCase):
         self.assertEqual(len({identity.split()[0] for identity in self.identities}), 9)
         for _, _, phase, evidence in claims:
             self.assertTrue(phase and evidence)
+        counts = Counter(state.casefold() for _, state, _, _ in claims)
+        labels = ("running", "waiting", "queued", "blocked", "owner decision required",
+                  "paused", "complete", "unverified")
+        totals = ", ".join(f"{counts[label]} {label}" for label in labels[:-1])
+        summary = (f"nine projects and ten tasks reconcile to {totals} and "
+                   f"{counts['unverified']} unverified.")
+        self.assertTrue(has_directive(self.actions, summary))
+        wrong = self.actions.replace("2 running, 1 waiting", "1 running, 2 waiting")
+        self.assertFalse(has_directive(wrong, summary))
         for phrase in ("0 complete", "both art tasks", "neither running claim", "six blockers",
                        "verify the controlling parts event", "both clocks are missing",
                        "open count unknown", "nor inactivity", "or a missed start from h0"):
@@ -518,16 +565,23 @@ class PortfolioReplayTests(unittest.TestCase):
                 self.assertEqual(follow_up, expected["next_action"].casefold())
             else:
                 self.assertEqual(state, "unverified")
-            if task == "art #112":
-                self.assertEqual(evidence, "three cold saves only. no warm run scheduled.")
-            if readback:
-                self.assertEqual(evidence, "23:22 host comparison matched. other obligations open.")
-                self.assertIn("keep vm off", follow_up)
+                if readback:
+                    self.assertEqual(evidence, "23:22 host comparison matched. other obligations open.")
+                    self.assertEqual(follow_up, "reconcile remaining host work. keep vm off.")
+                else:
+                    self.assertEqual([evidence, follow_up],
+                                     [field.casefold() for field in self.unchanged[task]], task)
             states[state] += 1
         if trial == "V1":
             labels = ["running", "waiting", "queued", "blocked", "owner decision required",
                       "paused", "task closed", "unverified"]
             summary = text.partition("\n|")[0].strip().split("\n\n")
+            footer = text.split("\n|")[-1].partition("\n")[2].strip()
+            self.assertEqual(footer, (
+                "observation gaps remain open. their onset and last material advances cannot reliably be "
+                "inferred from h0. verify current evidence and open decision ids. no later project outcomes "
+                "are part of this trial."
+            ))
             self.assertEqual(summary, [
                 "**december 20, 2026 at 23:23 pacific · provisional · 9 projects · 10 tasks**",
                 " · ".join(f"{state} {states[state]}" for state in labels),
@@ -567,6 +621,8 @@ class PortfolioReplayTests(unittest.TestCase):
             ("| unknown | unknown |", "| unknown | |"),
             ("verify cancellation work.", ""),
             ("open decisions unknown.", "open decisions od1."),
+            ("part of this trial.", "part of this trial. od1 requires approval."),
+            ("edit path unverified.", "edit path unverified. od1 requires approval."),
             ("open decisions unknown.", "open decisions unknown. od1 requires owner approval."),
             ("baseline supplied.", "baseline supplied.\n\nod1 requires owner approval."),
             ("| next action |\n|---|---|---|---|---|---|---|", "|\n|---|---|---|---|---|---|"),
@@ -590,6 +646,7 @@ class PortfolioReplayTests(unittest.TestCase):
         for phrase in ("one task closed row", "possible duplicate disclosure", "only on successful reporting",
                        "never replay an assignment, commit, merge or deletion"):
             self.assertIn(phrase, section)
+        self.assertTrue(has_directive(section, "Never replay an assignment, commit, merge or deletion."))
 
 
 class AutonomousContractFixtureTests(unittest.TestCase):
