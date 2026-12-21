@@ -309,8 +309,10 @@ class HourlyReportingTests(unittest.TestCase):
                 "Require explicit selection delegation for an independent choice, including routine follow-ups.",
             )),
             (markdown_section(policy, "4. Worktrees and Delegation v3", "5. Validation and coverage"), (
-                "Verify the Owner's choice or explicit selection delegation for this project, scope, time "
-                "and remaining use, including routine follow-ups.",
+                "For a recorded choice, verify that it still applies and follow Prior selection (§2) and "
+                "Interrupted selection below without requiring another unused choice.",
+                "For a new ticket, verify the Owner's choice or explicit selection delegation for this "
+                "project, scope, time and remaining use, including routine follow-ups.",
                 "No new selection is needed.",
                 "Authorized issue recording or recommendation alone grants no selection, admission, "
                 "assignment or start and adds no task or decision.",
@@ -354,6 +356,10 @@ class HourlyReportingTests(unittest.TestCase):
         expected = fixture("autonomous_orchestration_contract.json")["selection_trials"]
         self.assertEqual(set(expected), {f"S{i}" for i in range(1, 8)})
 
+        # An exhausted grant bars a new selection, not recovery of its recorded choice.
+        self.assertIn("zero uses left", expected["S6"]["given"])
+        self.assertIn("without requiring an unused choice", expected["S6"]["action"])
+
         def check_trials(actual):
             self.assertCountEqual([row[0].upper() for row in actual], expected.keys())
             for trial, given, action, refusal in actual:
@@ -366,6 +372,7 @@ class HourlyReportingTests(unittest.TestCase):
         for trial, original, changed in (
             ("s1", "admit and verify both starts", "do not admit and verify both starts"),
             ("s6", "admit #53 once", "never admit #53 once"),
+            ("s6", "without requiring an unused choice", "only if another use remains"),
         ):
             mutated = deepcopy(rows)
             row, = [r for r in mutated if r[0] == trial]
@@ -545,12 +552,19 @@ class PortfolioReplayTests(unittest.TestCase):
                     with self.assertRaises(AssertionError):
                         self.check_trace(trial, mv + " → invoke", aes)
 
-    def check_snapshot(self, text, trial="V1", replacements=()):
+    def variant_message(self, trial, changes):
+        """Assemble the fixed Markdown example before checking any counts."""
+        message = self.report.replace("[h0 and v1]", f"[h0 and {trial.casefold()}]")
+        original, = re.findall(r"^running .+$", message, flags=re.MULTILINE)
+        message = message.replace(original, self.trials[trial]["totals"].casefold())
+        for row in changes:
+            line, = [line for line in message.splitlines() if line.startswith(f"| {row[0]} |")]
+            message = message.replace(line, "| " + " | ".join(row) + " |")
+        return message
+
+    def check_snapshot(self, text, trial="V1"):
         rows = table_rows(text, self.columns)
         self.assertCountEqual([row[0] for row in rows], self.identities.keys())
-        for patch in replacements:
-            index, = [i for i, row in enumerate(rows) if row[0] == patch[0]]
-            rows[index] = patch
         states = Counter()
         for task, state, phase, age, progress, evidence, follow_up in rows:
             self.assertEqual(phase, self.identities[task])
@@ -572,24 +586,24 @@ class PortfolioReplayTests(unittest.TestCase):
                     self.assertEqual([evidence, follow_up],
                                      [field.casefold() for field in self.unchanged[task]], task)
             states[state] += 1
+        labels = ["running", "waiting", "queued", "blocked", "owner decision required",
+                  "paused", "task closed", "unverified"]
+        summary = text.partition("\n|")[0].strip().split("\n\n")
+        footer = text.split("\n|")[-1].partition("\n")[2].strip()
+        self.assertEqual(footer, (
+            "observation gaps remain open. their onset and last material advances cannot reliably be "
+            "inferred from h0. verify current evidence and open decision ids. no later project outcomes "
+            "are part of this trial."
+        ))
+        self.assertEqual(summary, [
+            "**december 20, 2026 at 23:23 pacific · provisional · 9 projects · 10 tasks**",
+            " · ".join(f"{state} {states[state]}" for state in labels),
+            "open decisions unknown. coverage limited to "
+            f"[h0 and {trial.casefold()}](#portfolio-actions-audit-the-action-before-reading-the-report). "
+            "task ids refer to the [fixed observations](../../../tests/fixtures/hourly_reporting_contract.json). "
+            "no successful delivery baseline supplied.",
+        ])
         if trial == "V1":
-            labels = ["running", "waiting", "queued", "blocked", "owner decision required",
-                      "paused", "task closed", "unverified"]
-            summary = text.partition("\n|")[0].strip().split("\n\n")
-            footer = text.split("\n|")[-1].partition("\n")[2].strip()
-            self.assertEqual(footer, (
-                "observation gaps remain open. their onset and last material advances cannot reliably be "
-                "inferred from h0. verify current evidence and open decision ids. no later project outcomes "
-                "are part of this trial."
-            ))
-            self.assertEqual(summary, [
-                "**december 20, 2026 at 23:23 pacific · provisional · 9 projects · 10 tasks**",
-                " · ".join(f"{state} {states[state]}" for state in labels),
-                "open decisions unknown. coverage limited to "
-                "[h0 and v1](#portfolio-actions-audit-the-action-before-reading-the-report). "
-                "task ids refer to the [fixed observations](../../../tests/fixtures/hourly_reporting_contract.json). "
-                "no successful delivery baseline supplied.",
-            ])
             self.assertEqual(states, Counter(running=1, unverified=9))
         elif trial == "V2":
             self.assertEqual(states, Counter(blocked=1, unverified=9))
@@ -607,7 +621,17 @@ class PortfolioReplayTests(unittest.TestCase):
                 changes = [row[1:] for row in patches if trial.casefold() in row[0].split(", ")]
                 self.assertCountEqual([row[0] for row in changes],
                                       ["mv #143"] if trial == "V2" else ["mv #143", "aes #2"])
-                self.check_snapshot(self.report, trial, changes)
+                message = self.variant_message(trial, changes)
+                self.check_snapshot(message, trial)
+                stale_counts = self.report.split("\n\n")[1]
+                for original, altered in (
+                    (self.trials[trial]["totals"].casefold(), stale_counts),
+                    ("23:23 pacific", "23:20 pacific"),
+                    ("open decisions unknown.", "open decisions od1."),
+                ):
+                    self.assertIn(original, message)
+                    with self.subTest(stale=altered), self.assertRaises(AssertionError):
+                        self.check_snapshot(message.replace(original, altered, 1), trial)
         self.assertIn("separate zero-running control with only v2 at 23:23 pacific.", self.variants)
         self.assertIn("no other work is available.", self.variants)
         self.assertIn("1 project, 1 task, 1 blocked, zero in every other state, zero unverified "
@@ -630,6 +654,7 @@ class PortfolioReplayTests(unittest.TestCase):
             ("mg #28 | unverified |", "mg #28 | unverified | extra |"),
             ("ec #52 | unverified", "ec #52 | running"),
             ("three cold saves only.", "warm restore verified."),
+            ("review prevents merge.", "review approved for merge."),
             ("23:23 assigned implementor executing", "23:23 handed off"),
             ("outcome unknown", "test and controls passed"),
             ("unverified 9", "unverified 8"),

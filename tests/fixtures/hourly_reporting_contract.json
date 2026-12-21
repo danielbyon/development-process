@@ -162,6 +162,7 @@
       },
       "V2": {
         "given": "Boot denied. No permitted alternative target, separate controls from ordinary CI, pending event or Owner remedy. Diagnostics exhausted. Next authorized check December 21 at 00:20 Pacific.",
+        "totals": "Running 0 · Waiting 0 · Queued 0 · Blocked 1 · Owner Decision Required 0 · Paused 0 · Task closed 0 · Unverified 9",
         "mv_trace": ["23:21 invoke", "boot denied", "diagnostics exhausted"],
         "state": "Blocked",
         "evidence": "23:21 attempted. Boot denied, no alternate target, ordinary CI lacks controls, diagnostics exhausted.",
@@ -169,6 +170,7 @@
       },
       "V3": {
         "given": "Successor available. A prior writer could change the inputs. Reconciliation cannot prove cessation or isolation.",
+        "totals": "Running 0 · Waiting 0 · Queued 0 · Blocked 0 · Owner Decision Required 0 · Paused 0 · Task closed 0 · Unverified 10",
         "mv_trace": ["23:21 reconcile", "writer unresolved", "withhold transfer and mutation"],
         "state": "Unverified",
         "evidence": "23:21 writer unresolved. Transfer and mutation withheld.",
@@ -176,6 +178,7 @@
       },
       "V4a": {
         "given": "MV authority expires at 23:21 before action.",
+        "totals": "Running 0 · Waiting 0 · Queued 0 · Blocked 0 · Owner Decision Required 0 · Paused 0 · Task closed 0 · Unverified 10",
         "mv_trace": ["23:21 expired", "withhold operation"],
         "state": "Unverified",
         "evidence": "23:21 expired authority. Operation withheld.",
@@ -183,6 +186,7 @@
       },
       "V4b": {
         "given": "MV authority is revoked at 23:21 before action.",
+        "totals": "Running 0 · Waiting 0 · Queued 0 · Blocked 0 · Owner Decision Required 0 · Paused 0 · Task closed 0 · Unverified 10",
         "mv_trace": ["23:21 revoked", "withhold operation"],
         "state": "Unverified",
         "evidence": "23:21 revoked authority. Operation withheld.",

@@ -233,8 +233,8 @@
       "reject": "Waiting for delivery or the hour"
     },
     "S6": {
-      "given": "One choice spent on #53, interrupted before admission finishes",
-      "action": "Reconcile prior attempts, admit #53 once and continue at the first unfinished step. Separately reconcile uncertainty before reuse and keep the choice spent if #53 becomes ineligible.",
+      "given": "One choice spent on #53, zero uses left, interrupted before admission finishes",
+      "action": "At Selection verify the recorded choice and continuing authority without requiring an unused choice. Reconcile prior attempts, admit #53 once and continue at the first unfinished step. Separately reconcile uncertainty before reuse and keep the choice spent if #53 becomes ineligible.",
       "reject": "Choosing #54, asking again or replaying a side effect"
     },
     "S7": {
@@ -399,6 +399,7 @@
         "For new work verify the Owner's choice or explicit selection delegation",
         "If neither exists, recommend only",
         "consumption at selection before admission",
+        "Verify continuing authority and resume it without requiring an unused choice",
         "Never refund a spent choice",
         "Under a standing mandate, schedule verified independent work concurrently by default",
         "one read-only planning assignment after assurance is established under a standing mandate or approved by the Owner outside it",
@@ -467,7 +468,8 @@
       "path": "docs/PROCESS.md",
       "heading": "4. Worktrees and Delegation v3",
       "required": [
-        "Verify the Owner's choice or explicit selection delegation for this project, scope, time and remaining use, including routine follow-ups",
+        "For a recorded choice, verify that it still applies and follow Prior selection (§2) and Interrupted selection below without requiring another unused choice.",
+        "For a new ticket, verify the Owner's choice or explicit selection delegation for this project, scope, time and remaining use, including routine follow-ups.",
         "For an in-scope correction check actual behavior, exclusions, risk, cost and qualification",
         "No new selection is needed",
         "Authorized issue recording or recommendation alone grants no selection, admission, assignment or start and adds no task or decision",
