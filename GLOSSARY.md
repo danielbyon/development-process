@@ -79,3 +79,13 @@
 75. **Admission.** Verify selection, accepted scope, sufficient criteria, prerequisites, material decisions and absence of duplicate implementation before adding a managed task.
 76. **Execution.** Start or resume an admitted task only under current authority with applicable assurance, plan approval, assignment, isolation, capacity and compatibility.
 77. **Task closed.** Portfolio state for verified completion of all applicable obligations. Release capacity immediately. Successful reporting controls retirement. Historical labels and the discovery coverage label Complete retain their meaning.
+78. **Manual user orchestration.** The user directs a transfer and requests a pasteable assignment. Manual execution outside the queued runner can also be dispatched autonomously.
+79. **Autonomous invocation.** The Orchestrator advances eligible operations and owns recovery within the current management mandate and explicit invocation limits.
+80. **Task handoff.** Instructions identifying a task, recipient, operation, boundaries and expected result.
+81. **Task dispatch.** An attempt to deliver an authorized assignment. Direct dispatch targets a specific execution through a supported session capability.
+82. **Dispatch acceptance.** The receiving layer acknowledges an assignment. Worker activity remains a separate question.
+83. **Observed execution.** Current evidence that an assigned worker is advancing the identified operation.
+84. **Completed operation.** The assigned output or terminal result exists. A failure can be terminal.
+85. **Verified result.** An outcome checked against the assigned operation, revision and criteria. Record success, failure or a gap.
+86. **Operation dependency.** A required outcome, interface acknowledgment or matching artifact that controls a specific action within admitted work.
+87. **Interface acknowledgment.** An affected worker records its adoption of the exact approved interface revision against its current assignment.
