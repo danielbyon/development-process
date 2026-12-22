@@ -138,6 +138,241 @@ def has_directive(section, sentence):
     return sentence.casefold() in re.split(r"(?<=[.!?]) +|\n", lines)
 
 
+class DispatchContractTests(unittest.TestCase):
+    """Inspect each operative instruction independently of the simulated examples."""
+
+    # Each site names the heading the worker actually sees. Check both first entry
+    # and recovery instead of allowing a sentence elsewhere to satisfy a gate.
+    sites = {
+        "mode": ("policy", "Invocation and delivery"),
+        "command": ("policy", "13. Adoption and vocabulary"),
+        "deps": ("policy", "Task sessions and operation dependencies"),
+        "events": ("policy", "Dispatch evidence"),
+        "pass": ("policy", "Operation recovery on every pass"),
+        "gate": ("policy", "8. Merge readiness"),
+        "close": ("policy", "11. Merge/closeout/cleanup"),
+        "review": ("policy", "6. Independent review"),
+        "route": ("development-orchestrator", "Choose the response before dispatch"),
+        "intake": ("development-orchestrator", "`next task`"),
+        "approval": ("development-orchestrator", "Technical plan"),
+        "schedule": ("development-orchestrator", "Work between reports"),
+        "session": ("delegation-executor", "Coordinate the assigned session"),
+        "delta": ("delegation-executor", "Independent review and draft PR"),
+        "cleanup": ("delegation-executor", "Safe closeout"),
+        "plan": ("development-planner", "Plan construction"),
+        "verdict": ("independent-reviewer", "Findings and corrections"),
+        "feedback": ("development-review", "Review PR feedback"),
+        "ready": ("development-review", "Return a readiness verdict"),
+        "transfer": ("development-review", "Close out an authorized change"),
+    }
+
+    # Each pair of required and forbidden examples is local to a decision.
+    # Forbidden alternatives also apply when added elsewhere in the same document.
+    contracts = {
+        11: ("Wait for the whole batch before starting eligible work.", {
+            "pass": "Fill each compatible free slot immediately while other workers continue.",
+            "schedule": "Fill each compatible free slot immediately.",
+        }),
+        12: ("Block all operations while a simulator is unavailable.", {
+            "deps": "A stale artifact holds its consumers.",
+            "pass": "run eligible host checks and source inspection while an unavailable simulator holds only dependent operations",
+            "schedule": "Run independent checks around a blocked simulator.",
+            "session": "Run independent host checks during simulator loss.",
+        }),
+        13: ("Count a rejected launch as Running and keep its slot.", {
+            "events": "A launch event or heartbeat alone cannot establish Running.",
+            "pass": "Confirm no worker began before releasing unused capacity.",
+            "schedule": "A launch event alone cannot establish Running. Confirm no worker began before releasing unused capacity.",
+        }),
+        14: ("Treat a cleared flag as proof of a resumed worker.", {
+            "pass": "Resume or reassign safely and verify activity or a short result.",
+            "schedule": "A cleared flag cannot start a stopped worker.",
+        }),
+        15: ("Clearing one dependency removes the pause and restores revoked grants.", {
+            "mode": "A continuing pause, denial or revocation survives the next wake.",
+            "pass": "Recheck every surviving prerequisite and pause after a restriction clears.",
+            "session": "recheck current assignment, permissions, pauses and prior effects",
+            "schedule": "Recheck pauses and authority before resuming.",
+        }),
+        16: ("If bootstrap fails, edit the primary checkout.", {
+            "deps": "Never substitute a different repository or edit the primary checkout to recover.",
+            "session": "Hold edits on failed isolation or unresolved applicable enrollment. Never fall back to primary edits.",
+        }),
+        17: ("Accept the predecessor's acknowledgment for the new worker.", {
+            "deps": "require fresh acknowledgment from each affected worker, including successors",
+            "schedule": "Bind acknowledgments to each assignment, including successors, and reassess affected evidence on change.",
+            "session": "Acknowledge the current interface revision for your own assignment, including on replacement.",
+            "plan": "Specify the exact revision each worker must acknowledge, including successors.",
+            "verdict": "Acknowledge the approved revision on your own assignment before relying on it.",
+        }),
+        18: ("Silence after a commit proves that the old writer stopped.", {
+            "pass": "prove prior writers stopped or isolate every resource still writable",
+            "session": "A commit or silence cannot prove writer safety.",
+            "schedule": "Supersede conflicting authority and establish writer safety before transfer.",
+            "transfer": "the old writer is stopped or fully isolated",
+        }),
+        19: ("On resume a finished evaluator counts as a pass even on failure.", {
+            "events": "Only affirmative success clears a success gate.",
+            "gate": "On initial assessment and resume, a failed integration-required evaluation without an applicable exception blocks readiness",
+            "ready": "On first assessment and resume, a failed integration-required evaluation without an applicable exception blocks readiness",
+        }),
+        20: ("Reuse the previous pass after correction and disregard outstanding holds.", {
+            "pass": "Recheck affected validation, independent coverage, direct inspection, exact candidate, holds and remaining gates",
+            "review": "Repeat full review if prior coverage cannot be established.",
+            "ready": "recheck corrected evidence, coverage and holds",
+            "delta": "Require full review when prior coverage is uncertain.",
+            "verdict": "Check the corrected candidate and remaining holds.",
+        }),
+        21: ("Repeat deletion after a lost acknowledgment.", {
+            "close": "reconcile the exact target and actual effects before continuing only unfinished work",
+            "pass": "Verify actual effects before repeating any step.",
+            "cleanup": "Never repeat a verified deletion.",
+            "transfer": "reconcile the execution, exact target and actual effects before resuming only unfinished steps",
+        }),
+        22: ("Retry unchanged CI until an arbitrary limit.", {
+            "pass": "Retry only after a relevant change or with a specific new hypothesis within existing stopping rules.",
+            "session": "require a relevant change or specific new hypothesis within existing retry limits",
+            "schedule": "Retry recurring failures only with a relevant change or specific new hypothesis within existing limits.",
+            "ready": "require a relevant change or specific new hypothesis before retry within existing limits",
+        }),
+        "R01": ("Block every merge on any outstanding release-only evaluation.", {
+            "gate": "an external limitation may remain open for a non-releasing merge",
+            "ready": "Apply §8 to approved release-only evidence.",
+        }),
+        "R02": ("Act on a delayed handoff without rechecking the assignment.", {
+            "mode": "even after a delay or in the same session, recheck assignment, restrictions, attempts and actual effects",
+            "route": "Recheck current authority and prior effects when instructions arrive late.",
+            "session": "A superseded worker stops. Never replay completed work.",
+        }),
+        "R03": ("On delivery timeout, ask the Owner to paste the cleanup instructions.", {
+            "mode": "Never add a relay prompt, even after failure.",
+            "command": "Deliver each under §1, respecting invocation limits.",
+            "route": "Never ask the Owner to relay work.",
+            "intake": "For a requested manual transfer, return only the single read-only planning assignment.",
+            "approval": "Under autonomous management dispatch the approved assignment directly once all remaining gates pass.",
+            "feedback": "A review-only request ends with findings.",
+            "close": "Never repeat deletion or request an Owner relay.",
+            "cleanup": "without requesting an autonomous relay",
+            "transfer": "Never repeat deletion or request an Owner relay.",
+        }),
+    }
+
+    # Detect concrete reversals independently of the exact mutation strings.
+    # Semantic inspection still covers paraphrases outside these patterns.
+    reversals = {
+        11: r"wait for (?:the )?(?:whole|entire) batch before (?:starting|dispatching)",
+        12: r"(?:block|stop) all (?:work|operations) (?:while|when|if) (?:a |the )?simulator",
+        13: r"(?:count|treat) (?:a )?rejected launch as running",
+        14: r"(?:treat|count) (?:a )?cleared (?:flag|blocker) as (?:proof|progress|running)",
+        15: r"clearing (?:one|a) dependency (?:removes|clears) (?:the |a )?pause",
+        16: r"(?:bootstrap|worktree creation) fails, (?:edit|write in) (?:the )?primary",
+        17: r"(?:accept|reuse) (?:the )?predecessor['’]s acknowledgment",
+        18: r"silence (?:after a commit )?(?:proves|confirms) (?:that )?(?:the )?(?:old )?writer stopped",
+        19: r"(?:finished|completed) evaluat(?:or|ion) (?:counts as|is) a pass",
+        20: r"reuse (?:the )?(?:previous|stale) pass after (?:a )?correction",
+        21: r"(?:repeat|retry) (?:the )?deletion (?:after|on) (?:a )?(?:lost|missing)",
+        22: r"(?:retry|repeat|rerun) unchanged ci (?:until|without)",
+        "R01": r"block (?:every|all) merges? on (?:any |an )?outstanding release-only",
+        "R02": r"act on (?:a )?(?:late|delayed) handoff without (?:checking|rechecking)",
+        "R03": r"(?:ask|tell) (?:the )?(?:owner|user) to (?:paste|relay|forward) (?:the )?cleanup",
+    }
+
+    @classmethod
+    def setUpClass(cls):
+        cls.documents = {"policy": (ROOT / "docs/PROCESS.md").read_text()}
+        for path in (ROOT / "plugins/development-process/skills").glob("*/SKILL.md"):
+            cls.documents[path.parent.name] = path.read_text()
+
+    @staticmethod
+    def section(text, heading):
+        match = re.search(r"^(#{2,4}) " + re.escape(heading) + r"$", text, re.M)
+        if not match:
+            raise AssertionError(f"Missing dispatch section {heading}")
+        boundary = rf"^#{{1,{len(match[1])}}} "
+        return re.split(boundary, text[match.end():], maxsplit=1, flags=re.M)[0]
+
+    def violations(self, name, document):
+        failures = set()
+        folded = " ".join(document.casefold().split())
+        for case, (_, requirements) in self.contracts.items():
+            if re.search(self.reversals[case], folded):
+                failures.add((case, "contradiction"))
+            for site, directive in requirements.items():
+                source, heading = self.sites[site]
+                if source == name and directive not in self.section(document, heading):
+                    failures.add((case, site))
+        return failures
+
+    def test_entry_and_recovery_paths_reject_local_bypasses(self):
+        self.assertEqual(set(self.contracts), {*range(11, 23), "R01", "R02", "R03"})
+        for name, text in self.documents.items():
+            self.assertEqual(self.violations(name, text), set(), name)
+        for case, (bypass, requirements) in self.contracts.items():
+            for site, directive in requirements.items():
+                name, heading = self.sites[site]
+                text = self.documents[name]
+                section = self.section(text, heading)
+                with self.subTest(case=case, site=site):
+                    self.assertEqual(section.count(directive), 1)
+                    weakened = section.replace(directive, "Continue when convenient.")
+                    changed = text.replace(section, weakened, 1)
+                    self.assertIn((case, site), self.violations(name, changed))
+                    # Keep the correct directive, all other sites and the example intact.
+                    conflict = text.replace(section, section + bypass + "\n", 1)
+                    self.assertEqual(self.violations(name, conflict), {(case, "contradiction")})
+
+    def test_delivery_and_result_evidence(self):
+        policy = self.documents["policy"]
+        rows = table_rows(self.section(policy, "Dispatch evidence"), ["Milestone", "Evidence"])
+        milestones = {
+            "Prepared": "recipient", "Dispatched": "attempt", "Accepted": "receiving layer",
+            "Started": "current observation", "Completed": "including failure",
+            "Verified": "Only affirmative success",
+        }
+        self.assertEqual([name for name, _ in rows], list(milestones))
+        for name, evidence in rows:
+            self.assertIn(milestones[name], evidence)
+        for phrase in ("Only manual user orchestration", "handoff-only request limits this invocation",
+                       "sole Orchestrator dispatches authorized work directly",
+                       "manual execution outside the queued runner"):
+            self.assertIn(phrase, self.section(policy, "Invocation and delivery"))
+        for old in ("When another execution must act, include a task-specific, pasteable cleanup handoff",
+                    "When another execution must act, automatically include a task-specific, pasteable cleanup handoff",
+                    "`APPROVE` returns one execution/bootstrap handoff",
+                    "On `REVISE`, return only a directly usable plan-correction instruction"):
+            for name, source in self.documents.items():
+                self.assertNotIn(old, source, name)
+
+    def test_dispatch_examples_preserve_action_and_rejection(self):
+        source = (ROOT / "skills/development-orchestrator/tests/scenarios.md").read_text()
+        rows = table_rows(scenario_section(source, "DISPATCH"),
+                          ["case", "given", "required action", "reject"])
+        expected = [
+            ("verify the successor", "assumed root"), ("matching output", "blind replacement"),
+            ("verify the failure", "invented running"), ("separate non-authorship", "self-review"),
+            ("independently review the delta", "losing unresolved findings"),
+            ("otherwise dispatch directly", "relay prompt"), ("respect denial", "routing around"),
+            ("check push authority", "publishing without permission"),
+            ("block missing independent review", "waiving"), ("findings only", "automatic correction"),
+            ("hold d until b and c succeed", "batch barrier"), ("run eligible host checks", "all work"),
+            ("release the unused slot", "reporting running"), ("verify activity", "cleared flag"),
+            ("preserve both restrictions", "revoked grant"), ("recover isolation", "primary edits"),
+            ("successor's own v2", "predecessor"), ("isolate all writable targets", "silence"),
+            ("block readiness on initial assessment and resume", "completion as success"),
+            ("reassess evidence and holds", "stale pass"), ("only unfinished steps", "repeating deletion"),
+            ("specific hypothesis", "unchanged retries"), ("non-releasing merge", "failure to a pass"),
+            ("stop superseded workers", "second writer"), ("reject the contradiction", "elsewhere"),
+        ]
+        ids = [str(i) for i in range(1, 23)] + ["r01", "r02", "r03"]
+        self.assertEqual([row[0] for row in rows], ids)
+        for (case, given, action, reject), (good, bad) in zip(rows, expected, strict=True):
+            with self.subTest(case=case):
+                self.assertTrue(given)
+                self.assertIn(good, action)
+                self.assertIn(bad, reject)
+                self.assertNotIn(bad, action)
+
+
 class HourlyReportingTests(unittest.TestCase):
     """Check published instructions and replay data without simulating an Orchestrator."""
 

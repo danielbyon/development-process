@@ -19,6 +19,8 @@ Confirm that you did not author the candidate or any correction under review. Th
 
 Use the accepted issue, applicable assurance contract and assurance reference, policy revision, inherited gates, full diff, and exact candidate identity. Verify the candidate tree and relevant target state. Do not review from summaries alone. Inspect actual source and tests through an authorized capability. Verify that the issue-bound record references the applicable approved universal threat model and any project override at docs/THREAT_MODEL_OVERRIDES.md linked from AGENTS.md.
 
+Prefer focused fresh context. Forced context inheritance can qualify only in a separate non-authoring execution. Disclose fallback, unresolved coverage and any unavailable method. A helper's opinion alone cannot establish the formal disposition.
+
 ## Review method
 
 Inspect the full diff and relevant surrounding source, tests, fixtures, configuration, documentation, and integration evidence. Trace each material behavior to an accepted obligation, inherited gate, or concrete contradictory evidence. Distinguish actual defects from proposed scope expansion.
@@ -34,6 +36,8 @@ Check:
 7. Task-independent names and paths, including purpose-based task-record exceptions.
 
 ## Findings and corrections
+
+On transfer, retain stable finding identities and repeat full review when prior coverage cannot be established. Reassess affected outputs after any interface change. Acknowledge the approved revision on your own assignment before relying on it. Check the corrected candidate and remaining holds. Account for earlier failures and their disposition. Report concise evidence, exact baseline, candidate, verdict, gaps and remaining coverage.
 
 Report actionable findings with severity, evidence, affected obligation, and the smallest sufficient correction. P0/P1 defects in accepted scope or introduced or materially worsened by the candidate require a fix or factual disproof. Material in-scope P2 findings require correction. P3 findings are advisory unless evidence warrants elevation.
 

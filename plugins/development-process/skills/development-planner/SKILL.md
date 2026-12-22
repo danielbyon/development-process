@@ -31,6 +31,8 @@ Propose a concrete approach with alternatives and trade-offs. Cover file-level c
 
 For an investigative ticket, state bounded questions, known expensive inherited checks, evidence requirements, and a clear stopping condition. Do not begin implementation. Return a plan for Orchestrator review, including assumptions that need confirmation.
 
+Return concise Markdown naming the baseline, alternatives, rationale, validation, evidence gaps and unresolved decisions. Distinguish a required outcome, a matching artifact and an approved interface. Identify producers, consumers, affected operations and checks. Specify the exact revision each worker must acknowledge, including successors. Preserve task-wide constraints. Note what can continue during a partial failure.
+
 ## Feedback and reassignment
 
 Revise the plan from Orchestrator or Owner feedback while preserving accepted scope and rationale. A material expansion or relaxation of scope, security, risk, or qualification obligations goes to Owner. Do not approve your own delegated plan.

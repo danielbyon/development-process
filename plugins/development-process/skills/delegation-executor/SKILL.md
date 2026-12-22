@@ -50,6 +50,14 @@ When assurance is required, verify that the existing issue-bound record includes
 
 For each obligation, use its approved qualification level and gate class, then record the observed result separately. Choose the least costly sufficient evidence and preserve all mandatory repository gates. When evidence contradicts a documented guarantee, inspect that guarantee and first-party preconditions, record the observation, and reassess only the affected claim. An owner-approved tracking follow-up records an open obligation but leaves its integration-required gate blocked. Merge requires passing evidence or a separate, policy-permitted owner-approved exception. Stop at the agreed boundary and do not start broader provider qualification without an approved contract amendment.
 
+### Coordinate the assigned session
+
+Apply PROCESS §§1 and 4. Begin required planning read-only on verified source after assurance. Assign a dedicated Planner where supported, otherwise use the permitted read-only fallback. Return the plan to the Orchestrator for approval. A no-plan assignment retains assurance. Give new workers focused context with authority, policy pin, scope, decisions, source, evidence and gaps. Inherit model and reasoning effort unless overridden. Keep helpers read-only by default. Retain responsibility for their work.
+
+Before first action or resume, recheck current assignment, permissions, pauses and prior effects, even for a delayed manual handoff. A superseded worker stops. Never replay completed work. Hold edits on failed isolation or unresolved applicable enrollment. Never fall back to primary edits. A commit or silence cannot prove writer safety. Recover at the first unfinished authorized step after reconciling attempts and resolving conflicting writers.
+
+Run independent host checks during simulator loss. Verify prerequisites by outcome, exact artifact or interface. Acknowledge the current interface revision for your own assignment, including on replacement. Reconcile in-flight work, outputs, tests and review on revision change. Preserve unrelated results. Report actual activity or short results, including failure. Reassess recurring failures and require a relevant change or specific new hypothesis within existing retry limits.
+
 ## Verify the task before editing
 
 1. Read the accepted issue, governing policy pin, relevant specifications and decisions, project instructions, source, tests, and active task records. Record the role assignment, authorized operations, outcome, PAC/TAC, authorized paths, constraints, exclusions, baseline, validation requirements, and reviewer requirements. Preserve the applicable approved contract and make the plan or no-plan handoff, execution record, reviewer handoff, and readiness report refer to the same version. Keep historical records and obligations intact. If PAC/TAC are absent, say so instead of inventing them. Do not infer a role from the harness, Skill, terminal access, user-facing interaction, or available tools.
@@ -118,6 +126,8 @@ Preserve authenticated acceptance, hold, revocation, and hold-release records. A
 
 ## Independent review and draft PR
 
+Automatically request separate non-authoring review when required. Seek fresh context first. If unavailable, use an authorized independent execution, including forced inherited context. Missing independent execution blocks readiness. Correct valid in-scope findings within authority, rerun affected checks and send the precise delta to the same eligible reviewer. Transfer findings and open coverage if interrupted. Require full review when prior coverage is uncertain. Refer disputes and scope changes to the Orchestrator. Respect review-only limits.
+
 - Obtain a full-diff review from the Independent Reviewer in a separate, non-authoring execution. A different model or harness is not required; the authoring execution cannot serve as reviewer.
 - Give the reviewer the applicable assurance text and record reference when the governing policy requires a contract or the task already uses one. For historical handoffs without an assurance record, provide the recorded handoff, policy pin, and inherited gates. Inspect the full diff from the approved baseline to the exact candidate and tie each finding to an approved obligation, inherited gate, or concrete evidence against an approved assumption. Label proposed material expansions or relaxations for owner decision; adjudicate actual defects under the existing defect rules.
 - Have an independent reviewer inspect every correction delta. Keep cumulative review evidence tied to the exact source revision. Rerun only validation invalidated by each change.
@@ -126,6 +136,8 @@ Preserve authenticated acceptance, hold, revocation, and hold-release records. A
 - Keep PR in draft and issue open until the authorized Orchestrator or Owner directs the next step. Never merge under Implementor authority.
 
 ## Safe closeout
+
+On receipt or resume verify assignment, exact target, current authorization and prior effects. Reconcile uncertain attempts before any mutation. Never repeat a verified deletion. Report unfinished work and evidence to the Orchestrator without requesting an autonomous relay.
 
 After an authorized merge, verify the merge result and applicable checks. Once required post-merge checks pass, follow the canonical process in §11 for primary-main synchronization and its verification.
 

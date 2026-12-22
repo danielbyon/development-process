@@ -178,7 +178,7 @@
         "Do not apply the post-closeout report's `Complete`, `Partial`, or `Unavailable` coverage labels",
         "return a ranked discovery report",
         "one read-only planning assignment after assurance is established under a standing mandate or approved by the Owner outside it",
-        "Return only the single read-only planning assignment",
+        "For a requested manual transfer, return only the single read-only planning assignment",
         "Use only verified task-contract facts needed to make the assignment concrete",
         "do not return a separate task contract, issue-ranking report, framing, explanation, or execution handoff",
         "branch and worktree as *proposed*",
@@ -195,8 +195,8 @@
       "heading": "Technical plan",
       "end_heading": "Authority and MCP boundaries",
       "required": [
-        "`APPROVE`, return exactly one directly pasteable execution/bootstrap handoff",
-        "`REVISE`, return only a directly usable plan-correction instruction"
+        "`APPROVE`, return exactly one directly pasteable execution/bootstrap handoff only for a requested manual transfer",
+        "`REVISE`, send an in-scope correction to the assigned planning execution under autonomous management"
       ],
       "forbidden": []
     },
@@ -207,10 +207,10 @@
       "required": [
         "original implementor from task or delegation provenance",
         "commit author or merge actor alone does not establish implementor",
-        "When another execution must act, automatically include a task-specific, pasteable cleanup handoff in the merge response",
-        "An otherwise eligible task with a pending fast-forward still receives the handoff when a successor must perform that step",
+        "Provide a task-specific, pasteable cleanup handoff only for a requested manual transfer",
+        "Include a pending fast-forward in the assignment when an eligible successor must perform it",
         "If a known or unverified primary-checkout safety blocker prevents cleanup eligibility, report the blocker and withhold the handoff until eligibility is verified",
-        "Do not wait for a separate cleanup request",
+        "Under autonomous management do not wait for a separate cleanup request",
         "For direct Orchestrator implementation, the Orchestrator performs applicable cleanup through supported, verified operations",
         "Do not generate a cleanup handoff solely because the PR merged",
         "Name the verified repository, worktree root, branch, and PR/merge identity",
@@ -2503,7 +2503,7 @@
         "end_heading": "Post-closeout issue discovery",
         "required": [
           "Reject a deficient technical plan and return it for correction.",
-          "issue a no-plan handoff only after the applicable assurance gate passes and the accepted scope and source state are verified",
+          "route the no-plan assignment under PROCESS §1 only after the applicable assurance gate passes and the accepted scope and source state are verified",
           "pre-plan bootstrap is limited to worktree and branch isolation plus identity and applicability, authorization, registration, and recognition evidence",
           "grants no source-edit or implementation authority",
           "Manual execution remains the default until the approved queued runner's reliability has been established, including when native Delegation v3 task materialization is used.",
