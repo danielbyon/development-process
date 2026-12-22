@@ -8,9 +8,9 @@ description: Prepare read-only technical plans and execute approved repository t
 Use this Skill as the assigned Implementor for an approved repository task. The project's configured issue tracker holds the accepted scope, and the canonical process defines authority and execution rules. Keep task records linked so they do not compete as separate sources of truth.
 
 <!-- activated-policy-identity -->
-Release SemVer: 2.0.2
-Canonical policy: [docs/PROCESS.md](https://github.com/danielbyon/development-process/blob/v2.0.2/docs/PROCESS.md)
-Threat model: [docs/THREAT_MODEL.md](https://github.com/danielbyon/development-process/blob/v2.0.2/docs/THREAT_MODEL.md)
+Release SemVer: 2.0.3
+Canonical policy: [docs/PROCESS.md](https://github.com/danielbyon/development-process/blob/v2.0.3/docs/PROCESS.md)
+Threat model: [docs/THREAT_MODEL.md](https://github.com/danielbyon/development-process/blob/v2.0.3/docs/THREAT_MODEL.md)
 <!-- /activated-policy-identity -->
 
 ## Policy and authority
@@ -25,7 +25,7 @@ Release validation is separate from task admission. Apply PROCESS §12 for compa
 
 For new releases, `production-pending` records an unverified host obligation. Live discovery follows catalog selection and does not gate merge, publication or promotion. Preserve historical checks, known failures, holds and revocations. Require separate Owner authority for host work. Record only actual per-host results on Issue #59. Stop distribution on failure and require an authorized newer release.
 
-Successful release qualification does not install or activate this Skill. Publication does not install or activate Skills. See [native release operations](https://github.com/danielbyon/development-process/blob/v2.0.2/docs/skill-releases.md) for ChatGPT Workspace, Codex, Claude Code and Grok Build. Preserve deferred host limits.
+Successful release qualification does not install or activate this Skill. Publication does not install or activate Skills. See [native release operations](https://github.com/danielbyon/development-process/blob/v2.0.3/docs/skill-releases.md) for ChatGPT Workspace, Codex, Claude Code and Grok Build. Preserve deferred host limits.
 
 - Follow the accepted issue, approved plan, and project instructions. Do not widen scope or silently change the task contract.
 - The Orchestrator approves technical plans, directly inspects final source and tests, adjudicates review, and decides technical readiness. The Implementor carries out only assigned work. The Owner decides material product, scope, architecture, and security trade-offs and authorizes unmandated or exceptional merges; under a valid standing merge mandate, the Orchestrator integrates only after exact protocol-2 readiness evidence and the authenticated Owner account remains the merger.
