@@ -43,10 +43,12 @@ A Planner may become Implementor only through explicit reassignment recorded in 
 
 ## Release qualification and admission
 
-Run applicable automated checks and verify the published tag and catalog reference the intended tested revision. Repeat live checks only for the affected integration after selection when concrete evidence contradicts prior results or changes the host contract. Until the first genuine native update is observed, record NOT RUN — NONBLOCKING OBSERVATION.
+During read-only planning, identify required evidence without running checks or writing results. After bootstrap, an authorized execution runs the applicable automated checks. The authorized release operator verifies that the published tag and catalog reference the intended tested revision.
+
+Include the operator’s rule in release plans. “Repeat live checks only for the affected integration after selection when concrete evidence contradicts prior results or changes the host contract.” Until the first genuine native update is observed, the status remains NOT RUN — NONBLOCKING OBSERVATION.
 
 Trust the Skill the active harness makes available as installed and active. Installation provenance, marketplace identity, source selection, host qualification are not task admission conditions. Release qualification and support claims remain separate.
 
-For new releases, `production-pending` records an unverified host obligation. Live discovery follows catalog selection and does not gate merge, publication or promotion. Preserve historical checks, known failures, holds and revocations. Require separate Owner authority for host work. Record only actual per-host results on Issue #59. Stop distribution on failure and require an authorized newer release.
+For new releases, `production-pending` records an unverified host obligation. Live discovery follows catalog selection and does not gate merge, publication or promotion. Preserve historical checks, known failures, holds and revocations. Host work requires separate Owner authority. The authorized operator records only actual per-host results on Issue #59 and stops distribution on failure pending an authorized newer release.
 
 Successful release qualification does not install or activate Skills. Users manage released Skills through documented host controls for ChatGPT Workspace, Codex, Claude Code, and Grok Build. Publication does not change installations or qualify those hosts. Follow [native release operations](https://github.com/danielbyon/development-process/blob/v2.0.2/docs/skill-releases.md).

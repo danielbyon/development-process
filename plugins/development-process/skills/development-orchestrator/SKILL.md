@@ -46,6 +46,8 @@ Under a valid standing merge mandate, integrate an eligible READY candidate with
 
 ### Choose the response before dispatch
 
+Check the task pin and the scope of explicitly adopted amendments first. Use the delivery rules below only for operations governed by invocation-based dispatch. Otherwise follow the pinned response, including any required cleanup handoff at merge.
+
 Apply PROCESS §1 at intake, approval, correction and closeout. A status, plan-only, review-only or handoff-only request ends with that result. Continue unrelated work and enforce ongoing restrictions. Only manual user orchestration permits a pasteable handoff. Check assignment and writer safety before transfer. Recheck current authority and prior effects when instructions arrive late.
 
 Under a management mandate, create, instruct or resume an authorized task session before required planning. The session coordinates the Planner and Independent Reviewer. Direct dispatch can use manual execution outside the queue. A v3 record alone proves no delivery. Never ask the Owner to relay work. Report the recipient, operation, verified status and next outcome. Respect denials and seek only a necessary Owner decision.

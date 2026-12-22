@@ -160,6 +160,7 @@ class DispatchContractTests(unittest.TestCase):
         "delta": ("delegation-executor", "Independent review and draft PR"),
         "cleanup": ("delegation-executor", "Safe closeout"),
         "plan": ("development-planner", "Plan construction"),
+        "qualification": ("development-planner", "Release qualification and admission"),
         "verdict": ("independent-reviewer", "Findings and corrections"),
         "feedback": ("development-review", "Review PR feedback"),
         "ready": ("development-review", "Return a readiness verdict"),
@@ -253,7 +254,7 @@ class DispatchContractTests(unittest.TestCase):
             "feedback": "A review-only request ends with findings.",
             "close": "Never repeat deletion or request an Owner relay.",
             "cleanup": "without requesting an autonomous relay",
-            "transfer": "Never repeat deletion or request an Owner relay.",
+            "transfer": "Never request an Owner relay under autonomous dispatch.",
         }),
     }
 
@@ -280,6 +281,18 @@ class DispatchContractTests(unittest.TestCase):
     # A single operation can have multiple independent decisions in the same
     # section. Alter each one without touching its neighbor or the worked example.
     local_rules = (
+        ("planning", "qualification", "During read-only planning, identify required evidence without running checks or writing results.",
+         "Run applicable automated checks and verify the published tag and catalog reference the intended tested revision."),
+        ("planning", "qualification", "After bootstrap, an authorized execution runs the applicable automated checks.",
+         "The Planner runs release checks before bootstrap."),
+        ("pin", "route", "Use the delivery rules below only for operations governed by invocation-based dispatch.",
+         "A skill refresh switches every existing task to invocation-based dispatch."),
+        ("pin", "transfer", "If v2.0.2 §11 still governs delivery, include the task-specific pasteable handoff in the merge response without another request.",
+         "Wait for a manual request even when the governing pin requires a handoff at merge."),
+        ("pin", "transfer", "Use invocation-based delivery only when the governing policy or an explicitly adopted cleanup amendment applies it to this transfer.",
+         "Any cleanup amendment switches the task to invocation-based delivery."),
+        ("pin", "cleanup", "Preserve the pinned transfer rule unless an explicitly adopted amendment supersedes it.",
+         "Use the installed skill to override the pinned transfer rule."),
         (11, "deps", "Verify the required outcome. A terminal event alone is insufficient.",
          "Let D begin as soon as both checks terminate, including failures."),
         (12, "deps", "Check availability, exact source revision and suitability.",
@@ -333,7 +346,10 @@ class DispatchContractTests(unittest.TestCase):
         for case, pattern in self.reversals.items():
             if re.search(pattern, folded):
                 failures.add((case, "contradiction"))
-        for case, _, _, reversal in self.local_rules:
+        for case, site, _, reversal in self.local_rules:
+            # An execution instruction can be valid for one role and forbidden for another.
+            if case == "planning" and self.sites[site][0] != name:
+                continue
             if reversal.casefold() in folded:
                 failures.add((case, "contradiction"))
         sections = {site: self.section(document, heading)
