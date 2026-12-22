@@ -343,6 +343,35 @@ class DispatchContractTests(unittest.TestCase):
             for name, source in self.documents.items():
                 self.assertNotIn(old, source, name)
 
+    def test_companion_coverage_and_formal_authority_are_separate(self):
+        policy = self.section(self.documents["policy"], "6. Independent review")
+        reviewer = self.section(self.documents["independent-reviewer"], "Review method")
+        for path, shared, role in (
+            ("available", "Its output is advisory", "verify findings and issue the formal disposition"),
+            ("absent", "disclose ordinary independent review", "disclose ordinary independent review"),
+            ("specialist unavailable", "inspect that dimension directly where permitted",
+             "cover that dimension yourself where permitted and report gaps"),
+            ("no independent execution", "readiness stays blocked", "block readiness"),
+        ):
+            for source, instruction in ((policy, shared), (reviewer, role)):
+                with self.subTest(path=path, instruction=instruction):
+                    self.assertIn("use `adversarial-review` by default", source.casefold())
+                    self.assertIn(instruction, source)
+                    self.assertIn("model, context and delegation", source)
+        self.assertIn("Reject a companion result alone", self.documents["development-review"])
+
+    def test_policy_transition_does_not_repin_a_successor(self):
+        section = self.section(self.documents["policy"], "Using the package")
+        for rule in ("new unpinned task", "separately authorized transition",
+                     "protected main once", "retain the full commit", "immutable-tag rule",
+                     "A different host or refreshed package cannot change the pin"):
+            self.assertIn(rule, section)
+        for name, text in self.documents.items():
+            if name != "policy":
+                with self.subTest(skill=name):
+                    self.assertIn("repository and full revision", text)
+                    self.assertIn("stop the affected decision", text)
+
     def test_dispatch_examples_preserve_action_and_rejection(self):
         source = (ROOT / "skills/development-orchestrator/tests/scenarios.md").read_text()
         rows = table_rows(scenario_section(source, "DISPATCH"),

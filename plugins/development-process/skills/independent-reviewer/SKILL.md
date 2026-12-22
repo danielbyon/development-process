@@ -13,6 +13,8 @@ Release guide: [docs/skill-releases.md](https://github.com/danielbyon/developmen
 Threat model: [docs/THREAT_MODEL.md](https://github.com/danielbyon/development-process/blob/v2.0.2/docs/THREAT_MODEL.md)
 <!-- /activated-policy-identity -->
 
+Follow PROCESS §12 at the assigned policy pin. Carry the repository and full revision into every return and transfer. Recover missing instructions or stop the affected decision if no authorized equivalent establishes all obligations.
+
 ## Independence and inputs
 
 Confirm that you did not author the candidate or any correction under review. The same harness or model may have participated in authoring in a separate execution; independence comes from execution and authorship separation. If you author a correction, another independent execution must review it.
@@ -22,6 +24,8 @@ Use the accepted issue, applicable assurance contract and assurance reference, p
 Prefer focused fresh context. Forced context inheritance can qualify only in a separate non-authoring execution. Disclose fallback, unresolved coverage and any unavailable method. A helper's opinion alone cannot establish the formal disposition.
 
 ## Review method
+
+Follow PROCESS §6. As independent lead, use `adversarial-review` by default when available. Treat its result as advisory. Inspect the candidate yourself, verify findings and issue the formal disposition. Respect the method's model, context and delegation limits. If a specialist is unavailable, cover that dimension yourself where permitted and report gaps. If the method is absent, disclose ordinary independent review and continue below. Without a separate non-authoring execution, block readiness.
 
 Inspect the full diff and relevant surrounding source, tests, fixtures, configuration, documentation, and integration evidence. Trace each material behavior to an accepted obligation, inherited gate, or concrete contradictory evidence. Distinguish actual defects from proposed scope expansion.
 
@@ -47,7 +51,7 @@ Review every correction delta and preserve cumulative coverage of the final cand
 
 ## Release qualification and admission
 
-Use applicable automated checks and verification that the published tag and catalog reference the intended tested revision remain required. Repeat live checks only for the affected integration after selection when concrete evidence contradicts prior results or changes the host contract. Until the first genuine native update is observed, record NOT RUN — NONBLOCKING OBSERVATION.
+Run applicable automated checks and verify the published tag and catalog reference the intended tested revision. Repeat live checks only for the affected integration after selection when concrete evidence contradicts prior results or changes the host contract. Until the first genuine native update is observed, record NOT RUN — NONBLOCKING OBSERVATION.
 
 Trust the Skill the active harness makes available as installed and active. Installation provenance, marketplace identity, source selection, host qualification are not task admission conditions. Release qualification and support claims remain separate.
 

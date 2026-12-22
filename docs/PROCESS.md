@@ -318,6 +318,8 @@ Stop when evidence is sufficient, a decisive failure occurs, an agreed sampling,
 
 ## 6. Independent review
 
+The assigned Independent Reviewer leads the review. Use `adversarial-review` by default when available. Its output is advisory. The lead inspects the candidate directly, verifies findings and supplies the formal verdict. Apply the method's own model, context and delegation constraints to specialist assignments. If a specialist cannot be dispatched, the lead may inspect that dimension directly where permitted. Disclose fallback and remaining gaps. If the method is absent, disclose ordinary independent review and follow this section. Without a separate non-authoring execution, readiness stays blocked.
+
 - Every change requires direct Orchestrator inspection of source and tests and independent review by a separate, non-authoring Independent Reviewer. Cumulative review must cover the final implementation and correction deltas. Targeted follow-up is acceptable when earlier evidence remains valid. The reviewer must not author the candidate or its corrections.
 - Give the reviewer the same authoritative assurance text and assurance reference used for planning and execution, its applicable policy revision, the accepted issue, inherited gates, and the full diff from the approved baseline to the exact candidate. Require direct inspection of that full diff and the relevant source and tests.
 - Tie each finding to an approved obligation, an inherited gate, or concrete evidence that contradicts an approved assumption. Label proposed new coverage as a material expansion for owner decision. Review actual candidate defects under the accepted scope and existing defect rules; a proposed expansion does not change their disposition.
@@ -468,6 +470,12 @@ Skill inventory contract: five-v2
 - Authoritative records are: the issue for accepted scope; the task or delegation for execution and result identity; the review for findings and disposition; and the PR for integration and readiness summary. Link these records and do not create competing task state. See [native release operations](skill-releases.md) for the qualification sequence and manual fallback.
 
 - The universal threat model is docs/THREAT_MODEL.md. Bind its exact blob with every five-v2 acceptance and preserve the model revision in project overrides.
+
+### Using the package
+
+For each role, open the governing policy at the task pin. Resolve numbered PROCESS sections in that document. Reuse the same repository and full revision for its threat model, plan, review, corrections and successors. A different host or refreshed package cannot change the pin. If essential instructions are unavailable, recover them or establish all obligations through an authorized equivalent. Otherwise stop the affected decision. Verify required resources against the delivered inventory during qualification.
+
+Keep long procedures inline while the active inventory excludes additional files. A future change in packaging alone grants no authority. Only a separately authorized transition of the designated intake can change how a **new unpinned task** resolves policy. If that transition activates protected-main intake, resolve the canonical repository's protected main once for that task and retain the full commit. Until then the immutable-tag rule above governs.
 
 ### Inventory-specific release lineage
 

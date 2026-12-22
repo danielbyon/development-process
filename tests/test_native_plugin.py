@@ -113,6 +113,44 @@ def validate_catalog_metadata(catalog: dict, surface: str) -> None:
 
 
 class NativePluginTests(unittest.TestCase):
+    def test_delivered_skills_resolve_governing_resources(self):
+        # Only the plugin subdirectory ships. Check its actual bytes and a prospective
+        # version rewrite without publishing a tag or relying on an ancestor checkout.
+        repository = "danielbyon/development-process"
+        version = release.Version.parse(ACTIVE_VERSION)
+        next_version = release.Version(version.major, version.minor, version.patch + 1)
+        files = {path: (ROOT / path).read_bytes() for path in release.METADATA_PATHS}
+        updated = release.update_package_metadata(files, next_version, repository)
+        resources = {"PROCESS.md", "THREAT_MODEL.md", "skill-releases.md"}
+
+        def check_links(package, target):
+            release.validate_package_metadata(package, target, repository)
+            expected = {f"https://github.com/{repository}/blob/v{target}/docs/{doc}"
+                        for doc in resources}
+            for name in SKILLS:
+                path = f"{PACKAGE}/skills/{name}/SKILL.md"
+                links = re.findall(r"\]\(([^)]+)\)", package[path].decode())
+                self.assertTrue(expected.issubset(links), name)
+                for link in links:
+                    if not link.startswith("https://"):
+                        self.fail(f"Unresolved package reference in {name}: {link}")
+
+        for doc in resources:
+            self.assertTrue((ROOT / "docs" / doc).is_file(), doc)
+        check_links(files, version)
+        check_links(updated, next_version)
+        path = f"{PACKAGE}/skills/development-review/SKILL.md"
+        missing = updated.copy()
+        del missing[path]
+        with self.assertRaisesRegex(release.ReleaseError, "missing approved inventory metadata"):
+            check_links(missing, next_version)
+        wrong = updated[path].replace(b"/docs/PROCESS.md)", b"/docs/MISSING.md)")
+        with self.assertRaisesRegex(release.ReleaseError, "PROCESS.md"):
+            check_links({**updated, path: wrong}, next_version)
+        escaped = updated[path] + b"\n[Cleanup](../../../../docs/PROCESS.md)\n"
+        with self.assertRaisesRegex(AssertionError, "Unresolved package reference"):
+            check_links({**updated, path: escaped}, next_version)
+
     def test_portable_package_contains_only_manifest_skills_and_presentation_metadata(self):
         package = ROOT / PACKAGE
         self.assertTrue((package / 'plugin.json').is_file(), 'Portable manifest is missing')

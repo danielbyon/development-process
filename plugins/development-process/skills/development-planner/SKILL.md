@@ -13,6 +13,8 @@ Release guide: [docs/skill-releases.md](https://github.com/danielbyon/developmen
 Threat model: [docs/THREAT_MODEL.md](https://github.com/danielbyon/development-process/blob/v2.0.2/docs/THREAT_MODEL.md)
 <!-- /activated-policy-identity -->
 
+Follow PROCESS §12 at the assigned policy pin. Carry the repository and full revision into every return and transfer. Recover missing instructions or stop the affected decision if no authorized equivalent establishes all obligations.
+
 ## Authority and inputs
 
 Verify the accepted issue, assurance contract, policy pin, universal threat-model revision and project amendments, repository instructions, source, tests, decision records, and active work. Use the active Skill identity for a new task and the approved handoff identity for continuation. Do not select a newer release or migrate a historical task. Project overrides are recorded at docs/THREAT_MODEL_OVERRIDES.md linked from AGENTS.md, and the issue-bound record references the applicable approved universal and project-override identities.
@@ -41,7 +43,7 @@ A Planner may become Implementor only through explicit reassignment recorded in 
 
 ## Release qualification and admission
 
-Use applicable automated checks and verification that the published tag and catalog reference the intended tested revision remain required. Repeat live checks only for the affected integration after selection when concrete evidence contradicts prior results or changes the host contract. Until the first genuine native update is observed, record NOT RUN — NONBLOCKING OBSERVATION.
+Run applicable automated checks and verify the published tag and catalog reference the intended tested revision. Repeat live checks only for the affected integration after selection when concrete evidence contradicts prior results or changes the host contract. Until the first genuine native update is observed, record NOT RUN — NONBLOCKING OBSERVATION.
 
 Trust the Skill the active harness makes available as installed and active. Installation provenance, marketplace identity, source selection, host qualification are not task admission conditions. Release qualification and support claims remain separate.
 

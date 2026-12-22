@@ -299,29 +299,19 @@ class WorkflowContractTests(unittest.TestCase):
                 ):
                     self.assertIn(required.casefold(), section)
 
-        process_link = "../../../../docs/PROCESS.md"
-        linked_sections = {
-            "skills/delegation-executor/SKILL.md": [
-                f"[PROCESS §4]({process_link}#4-worktrees-and-delegation-v3)"
-            ],
-            "skills/development-orchestrator/SKILL.md": [
-                f"[PROCESS §4]({process_link}#4-worktrees-and-delegation-v3)"
-            ],
-            "skills/development-review/SKILL.md": [
-                f"[PROCESS §4]({process_link}#4-worktrees-and-delegation-v3)",
-                f"[PROCESS §11]({process_link}#11-mergecloseoutcleanup)",
-            ],
-        }
-        for skill_path, references in linked_sections.items():
-            path = current_path(skill_path)
-            content = path.read_text()
-            for reference in references:
-                with self.subTest(skill=skill_path, process_link=process_link):
-                    self.assertIn(reference, content)
-                    self.assertEqual(
-                        (path.parent / process_link).resolve(),
-                        ROOT / "docs" / "PROCESS.md",
-                    )
+        # A git-subdir install has no checkout four levels above the Skill.
+        # Resolve section numbers against the canonical policy of this candidate.
+        policy = (ROOT / "docs/PROCESS.md").read_text()
+        self.assertIn("## 4. Worktrees and Delegation v3", policy)
+        self.assertIn("## 11. Merge/closeout/cleanup", policy)
+        for skill, instruction in (
+            ("delegation-executor", "Apply the task-scoped MCP predicates in PROCESS §4"),
+            ("development-orchestrator", "apply task-scoped GPT Repo MCP gates in PROCESS §4"),
+            ("development-review", "Review GPT Repo MCP admission against the task-scoped gates in PROCESS §4"),
+            ("development-review", "apply the enrollment dispositions and exact-target gates in PROCESS §11"),
+        ):
+            with self.subTest(skill=skill, instruction=instruction):
+                self.assertIn(instruction, (SKILLS_ROOT / skill / "SKILL.md").read_text())
 
     def test_mcp_registry_enrollment_uses_task_scoped_predicates(self) -> None:
         contract = self._registry_concurrency_contract()
