@@ -8,9 +8,9 @@ description: "Orchestrate software-development work, prepare task handoffs, and 
 Use this Skill for Orchestrator work: selecting approved tasks, preparing handoffs, and reviewing technical plans. Issues define accepted scope; the canonical policy defines authority and process.
 
 <!-- activated-policy-identity -->
-Release SemVer: 2.0.2
-Canonical policy: [docs/PROCESS.md](https://github.com/danielbyon/development-process/blob/v2.0.2/docs/PROCESS.md)
-Threat model: [docs/THREAT_MODEL.md](https://github.com/danielbyon/development-process/blob/v2.0.2/docs/THREAT_MODEL.md)
+Release SemVer: 2.0.3
+Canonical policy: [docs/PROCESS.md](https://github.com/danielbyon/development-process/blob/v2.0.3/docs/PROCESS.md)
+Threat model: [docs/THREAT_MODEL.md](https://github.com/danielbyon/development-process/blob/v2.0.3/docs/THREAT_MODEL.md)
 <!-- /activated-policy-identity -->
 
 ## Policy and evidence
@@ -25,7 +25,7 @@ Release validation is separate from task admission. Apply PROCESS §12 for compa
 
 For new releases, `production-pending` records an unverified host obligation. Live discovery follows catalog selection and does not gate merge, publication or promotion. Preserve historical checks, known failures, holds and revocations. Require separate Owner authority for host work. Record only actual per-host results on Issue #59. Stop distribution on failure and require an authorized newer release.
 
-Successful release qualification does not install or activate this Skill. Publication does not install or activate Skills. See [native release operations](https://github.com/danielbyon/development-process/blob/v2.0.2/docs/skill-releases.md) for ChatGPT Workspace, Codex, Claude Code and Grok Build. Preserve deferred host limits.
+Successful release qualification does not install or activate this Skill. Publication does not install or activate Skills. See [native release operations](https://github.com/danielbyon/development-process/blob/v2.0.3/docs/skill-releases.md) for ChatGPT Workspace, Codex, Claude Code and Grok Build. Preserve deferred host limits.
 
 - Use `gpt-repo-local` first for connected repository source. Use the configured issue-tracker connection for issues and the GitHub connection that matches the repository owner for pull requests.
 - Verify the repository root, read-only checkout revision, and active task identity from current evidence. If a task worktree exists, verify its path, branch, HEAD, and task identity; if none exists during planning, label any worktree/branch as proposed rather than verified. Inspect project instructions, accepted issues and specifications, decision records, source, tests, and active work as relevant.

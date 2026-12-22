@@ -10,9 +10,9 @@ Use this Skill when an implementation is reported as `implemented`, when the use
 The issue defines accepted scope, and the pinned policy governs roles and process. If the governing policy reference is missing, malformed, or unresolved, stop the affected decision. If the issue, approved plan, or task instructions materially conflict with the pinned policy, state the conflict and stop for Owner adjudication. A difference between installed Skill versions alone does not block an already approved task. This Skill does not expand scope or authorize an action by itself. Outside a valid standing merge mandate, the Owner must explicitly authorize a merge for the current task; within one, the Orchestrator may integrate only after authenticated protocol 2 readiness evidence, with the authenticated Owner account remaining the merger.
 
 <!-- activated-policy-identity -->
-Release SemVer: 2.0.2
-Canonical policy: [docs/PROCESS.md](https://github.com/danielbyon/development-process/blob/v2.0.2/docs/PROCESS.md)
-Threat model: [docs/THREAT_MODEL.md](https://github.com/danielbyon/development-process/blob/v2.0.2/docs/THREAT_MODEL.md)
+Release SemVer: 2.0.3
+Canonical policy: [docs/PROCESS.md](https://github.com/danielbyon/development-process/blob/v2.0.3/docs/PROCESS.md)
+Threat model: [docs/THREAT_MODEL.md](https://github.com/danielbyon/development-process/blob/v2.0.3/docs/THREAT_MODEL.md)
 <!-- /activated-policy-identity -->
 
 ## Policy and source access
@@ -31,7 +31,7 @@ Release validation is separate from task admission. Apply PROCESS §12 for compa
 
 For new releases, `production-pending` records an unverified host obligation. Live discovery follows catalog selection and does not gate merge, publication or promotion. Preserve historical checks, known failures, holds and revocations. Require separate Owner authority for host work. Record only actual per-host results on Issue #59. Stop distribution on failure and require an authorized newer release.
 
-Successful release qualification does not install or activate this Skill. Publication does not install or activate Skills. See [native release operations](https://github.com/danielbyon/development-process/blob/v2.0.2/docs/skill-releases.md) for ChatGPT Workspace, Codex, Claude Code and Grok Build. Preserve deferred host limits.
+Successful release qualification does not install or activate this Skill. Publication does not install or activate Skills. See [native release operations](https://github.com/danielbyon/development-process/blob/v2.0.3/docs/skill-releases.md) for ChatGPT Workspace, Codex, Claude Code and Grok Build. Preserve deferred host limits.
 
 - Verify the repository, issue, task identity, worktree, branch, baseline, HEAD, PR, and candidate paths from current evidence. Read relevant instructions and accepted specifications.
 - As Orchestrator, inspect the candidate source directly through an authorized repository capability. Reports and summaries do not establish source-review evidence. If source is unavailable, return `BLOCKED` for readiness.
