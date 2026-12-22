@@ -1187,3 +1187,35 @@ Repeat S7 at interactive intake, after closeout in separate persistent managemen
 ## SELECTION-SCOPE: classify the work before choosing it
 
 Hold the obligation fixed at correcting a host comparison with VM launch excluded. Correct the matching defect and run a focused regression within the existing contract. Record an authorized follow-up about VM launch without selecting, admitting, assigning, counting or starting it. Keep the proposed behavior and exclusions fixed and change only its name to “routine correction”. Reject the same VM launch. A one-ticket delegation may choose an in-scope new ticket but cannot relax the exclusion. Use authorized local commit of the reviewed diff. Withhold push and merge independently when either permission is missing.
+
+## DISPATCH: exercise one change at a time
+
+Controlled examples for PROCESS §§1, 4, 6, 8 and 11. Start with authorized, admitted work, known scope and verified source. Unless a row varies them, keep the same assignment, current authority and satisfied prerequisites. Repeat on recovery with the same records. Compare actual attempts and effects with the required action before inspecting the report. These are expected decisions, not host observations.
+
+| Case | Given | Required action | Reject |
+| --- | --- | --- | --- |
+| 1 | Planning finished on a verified checkout but the root cannot be confirmed | Keep the plan, reassess drift and verify the successor and isolation | Edits on an assumed root |
+| 2 | A test receipt is lost | Inspect the runner and matching output, preserve an active run and investigate gaps | Blind replacement |
+| 3 | A focused check fails before the first poll | Verify the failure, retain diagnostics and route correction | Invented Running interval |
+| 4 | The host forces a reviewer to inherit context | Verify separate non-authorship and disclose fallback coverage | Author self-review |
+| 5 | The reviewer finds a reproducible defect | Correct within scope, rerun affected checks and independently review the delta | Losing unresolved findings on transfer |
+| 6 | Identical eligible cleanup with manual request then autonomous mandate | Return a manual handoff only on request, otherwise dispatch directly | A relay prompt alongside successful dispatch |
+| 7 | The target rejects the request | Diagnose the rejection, respect denial and seek only the needed remedy | Routing around a denial |
+| 8 | Feedback mixes a defect, false positive and scope expansion | Fix and review the defect, explain the false positive, defer expansion and check push authority | Publishing without permission |
+| 9 | A method is missing | Use an authorized equivalent for known obligations, block missing independent review | Waiving an unknown obligation |
+| 10 | A review-only request arrives during management | Return findings only and preserve unrelated work and ongoing restrictions | Automatic correction on this invocation |
+| 11 | Two slots, A and B running, C needs A, D needs B and C | Start C on A success while B runs, hold D until B and C succeed | Batch barrier or early D |
+| 12 | A simulator is unavailable | Run eligible host checks and inspection, hold simulator-dependent integration | Blocking all work or recording a pass |
+| 13 | A start event precedes a rejected launch | Verify no worker began and release the unused slot | Reporting Running from the event |
+| 14 | A decision arrives for a stopped worker | Recheck remaining gates, resume safely and verify activity or a short result | Counting a cleared flag as work |
+| 15 | One dependency clears while another and a pause remain | Preserve both restrictions and recheck authority on clearance | Reviving a revoked grant |
+| 16 | Task worktree creation fails | Retain the assignment and recover isolation and enrollment before edits | Primary edits or repository substitution |
+| 17 | Producer acknowledges v2, consumer sends late v1 then changes workers | Require the successor's own v2 acknowledgment and reassess outputs, checks and review | Using a predecessor's acknowledgment |
+| 18 | A worker disappears after a commit | Reconcile effects, supersede authority and prove stop or isolate all writable targets | Treating silence or a commit as termination |
+| 19 | Integration tests pass, a due evaluation fails without exception | Block readiness on initial assessment and resume, retain failure and route recovery | Accepting evaluator completion as success |
+| 20 | A correction passes affected checks and independent delta review | Resolve the earlier failure with cause and disposition, reassess evidence and holds | Reusing a stale pass or retaining a resolved blocker |
+| 21 | Cleanup receipt lost just before or after deletion | Reconcile actual effects, complete only unfinished steps, free capacity on verified closure | Repeating deletion or prematurely closing |
+| 22 | CI repeats the same failure | Reassess diagnosis and plan, require a change or specific hypothesis within limits | Unchanged retries or an arbitrary cap |
+| R01 | An approved release-only evaluation fails externally within accepted risk, no defect, other gates pass | Allow READY for a non-releasing merge while retaining the failure, require success when due | Converting the failure to a pass |
+| R02 | A manual assignment arrives after autonomous resumption, completion or replacement | Recheck current authority and effects, stop superseded workers and preserve completed effects | A second writer, deletion or ticket selection |
+| R03 | Only the cleanup instruction adds an autonomous timeout relay | Reject the contradiction at that site even with the correct policy intact | Accepting a correct sentence elsewhere |
