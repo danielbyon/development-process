@@ -277,6 +277,35 @@ class DispatchContractTests(unittest.TestCase):
         "R03": r"(?:ask|tell) (?:the )?(?:owner|user) to (?:paste|relay|forward) (?:the )?cleanup",
     }
 
+    # A single operation can have multiple independent decisions in the same
+    # section. Alter each one without touching its neighbor or the worked example.
+    local_rules = (
+        (11, "deps", "Verify the required outcome. A terminal event alone is insufficient.",
+         "Let D begin as soon as both checks terminate, including failures."),
+        (12, "deps", "Check availability, exact source revision and suitability.",
+         "Use any available output without verifying its source."),
+        (17, "deps", "Bind each worker's acknowledgment to that revision and assignment.",
+         "A producer receipt alone is sufficient for all consumers."),
+        (17, "deps", "Reassess affected outputs, tests and review.",
+         "Keep all prior outputs and coverage after an interface change."),
+        (17, "session", "Reconcile in-flight work, outputs, tests and review on revision change.",
+         "Adopt the new revision without reassessing existing outputs or tests."),
+        (20, "gate", "Reassess remaining gates after a correction.",
+         "Disregard remaining gates after a correction."),
+        (20, "pass", "Establish the cause and disposition of earlier failures.",
+         "Discard previous failures as soon as a retry passes."),
+        (21, "transfer", "Verified closure frees capacity before report delivery.",
+         "Wait for report delivery before releasing a closed task's slot."),
+        ("R03", "cleanup", "route the verified assignment to the Orchestrator for direct autonomous dispatch",
+         "If another execution must act, include a task-specific cleanup handoff without waiting for another request."),
+        ("R03", "cleanup", "Supply pasteable instructions only for a requested manual transfer after checking assignment and writer safety.",
+         "Include a pasteable prompt after every cleanup dispatch."),
+        ("assurance", "approval", "establish and record it with the mandate reference without waiting for duplicate approval",
+         "If the required approval or established contract is missing, return only the human-facing contract proposal and wait."),
+        ("assurance", "approval", "Outside that authority, present the proposal and wait for the required Owner decision.",
+         "Proceed without either a standing assurance mandate or Owner approval."),
+    )
+
     @classmethod
     def setUpClass(cls):
         cls.documents = {"policy": (ROOT / "docs/PROCESS.md").read_text()}
@@ -291,35 +320,45 @@ class DispatchContractTests(unittest.TestCase):
         boundary = rf"^#{{1,{len(match[1])}}} "
         return re.split(boundary, text[match.end():], maxsplit=1, flags=re.M)[0]
 
+    @classmethod
+    def rules(cls):
+        for case, (bypass, requirements) in cls.contracts.items():
+            for site, directive in requirements.items():
+                yield case, site, directive, bypass
+        yield from cls.local_rules
+
     def violations(self, name, document):
         failures = set()
         folded = " ".join(document.casefold().split())
-        for case, (_, requirements) in self.contracts.items():
-            if re.search(self.reversals[case], folded):
+        for case, pattern in self.reversals.items():
+            if re.search(pattern, folded):
                 failures.add((case, "contradiction"))
-            for site, directive in requirements.items():
-                source, heading = self.sites[site]
-                if source == name and directive not in self.section(document, heading):
-                    failures.add((case, site))
+        for case, _, _, reversal in self.local_rules:
+            if reversal.casefold() in folded:
+                failures.add((case, "contradiction"))
+        sections = {site: self.section(document, heading)
+                    for site, (source, heading) in self.sites.items() if source == name}
+        for case, site, directive, _ in self.rules():
+            if site in sections and directive not in sections[site]:
+                failures.add((case, site))
         return failures
 
     def test_entry_and_recovery_paths_reject_local_bypasses(self):
         self.assertEqual(set(self.contracts), {*range(11, 23), "R01", "R02", "R03"})
         for name, text in self.documents.items():
             self.assertEqual(self.violations(name, text), set(), name)
-        for case, (bypass, requirements) in self.contracts.items():
-            for site, directive in requirements.items():
-                name, heading = self.sites[site]
-                text = self.documents[name]
-                section = self.section(text, heading)
-                with self.subTest(case=case, site=site):
-                    self.assertEqual(section.count(directive), 1)
-                    weakened = section.replace(directive, "Continue when convenient.")
-                    changed = text.replace(section, weakened, 1)
-                    self.assertIn((case, site), self.violations(name, changed))
-                    # Keep the correct directive, all other sites and the example intact.
-                    conflict = text.replace(section, section + bypass + "\n", 1)
-                    self.assertEqual(self.violations(name, conflict), {(case, "contradiction")})
+        for case, site, directive, bypass in self.rules():
+            name, heading = self.sites[site]
+            text = self.documents[name]
+            section = self.section(text, heading)
+            with self.subTest(case=case, site=site, directive=directive):
+                self.assertEqual(section.count(directive), 1)
+                weakened = section.replace(directive, "Continue when convenient.")
+                changed = text.replace(section, weakened, 1)
+                self.assertIn((case, site), self.violations(name, changed))
+                # Keep the correct directive, all other sites and the example intact.
+                conflict = text.replace(section, section + bypass + "\n", 1)
+                self.assertEqual(self.violations(name, conflict), {(case, "contradiction")})
 
     def test_delivery_and_result_evidence(self):
         policy = self.documents["policy"]

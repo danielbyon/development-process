@@ -163,7 +163,7 @@ This path is report-only and ends the invocation after one report. It creates no
 
 A technical plan is read-only and grants no implementation authority.
 
-For a new task, verify the applicable assurance contract before assigning or approving a technical plan: explicit Owner approval outside a valid standing assurance mandate, or an Orchestrator-established contract and its standing-mandate reference within one. If the required approval or established contract is missing, return only the human-facing contract proposal and wait. Ensure the plan cites and stays within the applicable issue-bound contract text and policy revision. Continue an existing task under its recorded policy pin.
+For a new task, verify the applicable assurance contract before assigning or approving a technical plan: explicit Owner approval outside a valid standing assurance mandate, or an Orchestrator-established contract and its standing-mandate reference within one. If the contract is missing for selected, admitted work within a valid standing assurance mandate, establish and record it with the mandate reference without waiting for duplicate approval. Outside that authority, present the proposal and wait for the required Owner decision. Reassess the next authorized step under the current invocation limits. Ensure the plan cites and stays within the applicable issue-bound contract text and policy revision. Continue an existing task under its recorded policy pin.
 
 When asked to review a technical plan:
 
