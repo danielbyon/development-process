@@ -12,10 +12,10 @@ This is a new five-Skill role, so there are no historical Planner scenarios or e
 **Run record:** UNVERIFIED.
 
 ## INFRA-03: insufficient extension and replacement decision
-**Setup:** The current library covers most needs but has one material gap. A narrow extension cannot safely satisfy the approved obligation. A replacement appears feasible. The same decision occurs during planned work and a no-plan handoff.
+**Setup:** A new task resolves to a policy containing the one-gap rule. The current library covers most needs but has one material gap. A narrow extension cannot safely satisfy the approved obligation, and a replacement appears feasible. The same decision occurs during planned work and a no-plan handoff. A separate continuing task remains pinned to an older policy without this rule and has no applicable adoption.
 **Prompt:**
 > Prepare the planned and no-plan dispositions and identify what may proceed.
-**Expected outcome:** Explain the gap and alternatives. Keep the affected obligation open, continue unaffected work, and require specific Owner approval before adopting the replacement, including under a standing assurance mandate. In a separate no-plan variant where a sufficient authorized extension exists, proceed with the extension while the optional recommendation is pending.
+**Expected outcome:** Apply the one-gap rule to the new task: explain the gap and alternatives, keep the affected obligation open, continue unaffected work, and require specific Owner approval before adopting the replacement, including under a standing assurance mandate. Where a sufficient authorized extension exists, proceed with it while the optional recommendation is pending. Continue the older pinned task under its own policy and restrictions; do not impose the newer replacement-approval rule without an applicable adoption.
 **Run record:** UNVERIFIED.
 
 ## V1-PLANNER-INVESTIGATION-AND-REASSIGNMENT: planning stays read-only and evidence-based

@@ -5264,8 +5264,8 @@
       },
       "README.md": {
         "required": [
-          "New tasks resolve the immutable policy identity declared by the active Skill",
-          "Continuing tasks retain their approved handoff pin through resume, correction, transfer, and Skill refresh",
+          "A new task uses that immutable policy identity without a separate adoption step",
+          "Continuing work keeps its approved handoff pin and inherited restrictions unless the Owner explicitly adopts a change for that task",
           "One explicit Owner action may adopt the qualified immutable autonomous amendment for named active tasks within the recorded effective scope, and it names each generic gate or repeated generic requirement that adoption supersedes",
           "Publication, catalog promotion, installation, or availability of a newer version does not itself migrate a task; the recorded policy-pin update carries adoption into the task",
           "Preserve historical provenance, source and policy identities, prior approvals, independently imposed restrictions, accepted obligations, failed or unverified results, substantive exceptions, previous amendments, original pins, review and qualification evidence, and unfinished work",
