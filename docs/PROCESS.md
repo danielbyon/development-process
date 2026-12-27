@@ -1,12 +1,8 @@
-- **Status:** Candidate for the v1.2.0 release; activation and adoption require separate authorization
-# Unified Development Process v1.2.0
-- **Status:** Candidate for the v1.2.0 release; activation and adoption require separate authorization
+# Unified Development Process
 - **Canonical source:** This document
 - **Approved scope:** [danielbyon/development-process Issue #1](https://github.com/danielbyon/development-process/issues/1)
 
-This candidate becomes effective only through an immutable policy release and explicit adoption. Until then, the recorded v1.1.2 policy pin remains governing. Project instructions and Skills adapt the active policy; they do not replace or override it.
-
-The final amendments are incorporated in the policy: every task uses an isolated worktree and dedicated branch (§4); one non-waivable predicate covers confirmed in-scope or candidate-introduced/materially-worsened P0/P1 defects (§6); Issue #56 supersedes the generated release mechanism with native distribution (§12); and Issue #49 uses the active Skill identity for new tasks and the approved handoff identity for continuation (§12).
+For new tasks, resolve the immutable policy identity declared by the active Skill. Continuing tasks retain the approved handoff pin through resume, correction, transfer, and Skill refresh. Explicit adoption remains task-bound and prospective under §13.
 
 ## 1. Roles and authority
 
@@ -74,6 +70,8 @@ The approved or Orchestrator-established text is authoritative and remains in th
 For investigative tickets, state bounded questions and a clear stopping condition. Identify known expensive inherited checks, why they apply, their cost, and the evidence they require so the Owner can decide whether to include them before work begins when Owner approval is required. An issue amendment or material change to assumptions, scope, or evidence requirements requires reassessment of the affected contract and, outside a standing mandate or for a material boundary change, Owner approval before the changed work proceeds.
 
 Routine technical choices stay with Orchestrator and Implementor while they preserve approved behavior and evidence obligations. This includes choosing test cases, fixtures, counts, and frameworks. The Owner decides material additions and relaxations, such as changing attacker capabilities or supported environments, adding substantial qualification infrastructure, changing workloads, sampling, thresholds, deferrals, costs, stopping boundaries, or security invariants. Run a focused regression for an in-scope edge case under existing authority without another Owner approval. Dropping a supported platform, lowering a qualification threshold, or deferring an integration obligation is material and needs targeted Owner approval.
+
+For a library that covers most needs but has one material gap, the Owner specifically decides whether to adopt a replacement, even if the switch would otherwise be routine or a standing assurance mandate applies. A sufficient authorized extension may proceed while a replacement recommendation is pending. General assurance approval does not authorize replacement adoption.
 
 Routine technical discoveries stay in agent discussion. Return a discovery to the Owner when it materially changes an approved assumption, threat, acceptance criterion, qualification obligation or cost, or security constraint. Apply this rule during planning and no-plan execution. Pause the affected work while the Owner decides; continue safe, unaffected work. Escalate only reserved decisions, identifying the evidence, the authority limit or missing Owner decision, the options and trade-offs, the recommendation, the affected work, and the safe work that can continue. After approval, update the existing issue-bound record and reassess only the affected plan or work. For a reviewed diff, use applicable local commit authority. Check push and merge permissions separately. Try reasonable authorized alternatives or explain why each cannot work. Escalate a capability denial only when alternatives are insufficient and the Owner can resolve it.
 
@@ -148,8 +146,15 @@ Healthy long jobs may continue. Verify the continuing basis for pauses and Owner
 
 ## 3. Engineering choices
 
-- Before implementing a substantial custom subsystem, investigate native capabilities and maintained libraries or frameworks. Assess functionality, license, maintenance, security, integration, and complexity.
-- Avoid adversarial overengineering outside the approved threat model. Escalate meaningful trade-offs to the owner.
+Before implementing a substantial custom subsystem, investigate native capabilities and maintained libraries or frameworks. Assess functionality, license, maintenance, security, integration, and complexity. Avoid adversarial overengineering outside the approved threat model, and escalate meaningful trade-offs to the Owner.
+
+Introduce, expand, or retain custom testing and qualification infrastructure only when its substantial benefit over the best practical standard alternative justifies its ongoing cost. Start with the approved obligation, credible first-party failure and consequence, documented external guarantees, and existing controls. Consider native capabilities, maintained libraries, existing project capabilities, narrow composition or extension, and custom machinery in that preference order. Compare suitability, reliability, incremental evidence, residual risk, and lifecycle costs. Separate shared costs from costs this change would eliminate.
+
+Apply this rule to custom frameworks, wrappers, mocks and injection, discovery and selection checks, CI and evidence handling, custom lint and static analysis, qualification and diagnostic scripts, and snapshots. Ordinary tests, fixtures, and straightforward build commands remain routine. Reassess inherited machinery when relevant maintenance, redesign, or qualification touches it. Preserve expressly authorized broader audits.
+
+When the incremental case is unproven, recommend simplification or removal. Retain an existing gate until equivalent evidence is qualified and its disposition is approved, or the Owner expressly approves a specific exclusion. Prior approval explains why a mechanism was adopted; retention still needs a current justification when this rule calls for reassessment.
+
+When the current library covers most needs and has one material gap, default to the smallest sufficient authorized extension or composition. The Owner decides whether to adopt a replacement, including a switch that would otherwise be routine. Explain the gap, feasible extension, comparative benefits, migration and ongoing costs, maintenance, license, compatibility, and security. A sufficient authorized extension may proceed while a replacement recommendation is pending. If it is unsafe, insufficient, substantial, or outside the mandate, ask for the specific decision and continue unaffected work. Other routine framework choices keep their existing decision owners.
 
 ### Task-independent implementation naming
 
@@ -208,6 +213,8 @@ The task session assigns a dedicated Planner for a required plan where supported
 
 Pass a focused assignment with the issue, authority and restrictions, policy pin, assurance text and reference, scope, decisions, source identity, dependencies and required evidence. Give reviewers the full baseline-to-candidate diff and relevant source and tests. Prefer fresh context without author speculation. Inherit the parent model and reasoning effort unless explicitly overridden. Bounded helpers default to read-only. A spawn grants no writing authority and the Implementor remains accountable. Return concise Markdown with decisions, rationale, rejected alternatives, risks, failed attempts, evidence references and gaps.
 
+Before a costly dependent operation, use inexpensive authorized information that can rule it out. Bind prerequisite metadata to the exact artifact identity and revision. A mismatch may skip only the dependent operation it disproves; it grants no cleanup authority. Verify the actual artifact before relying on it.
+
 Record prerequisites against the operation in existing task evidence. Preserve ticket-wide gates. Investigate missing evidence and cycles while independent checks continue.
 
 | Prerequisite | Evidence required before relying on it |
@@ -263,11 +270,13 @@ When assuming management and after material changes, establish actual wake-up, c
 
 Reassess after each attempt or capacity change. Fill each compatible free slot immediately while other workers continue. For example, run eligible host checks and source inspection while an unavailable simulator holds only dependent operations. Recheck every surviving prerequisite and pause after a restriction clears. A cleared flag cannot start a stopped worker. Resume or reassign safely and verify activity or a short result.
 
+On first use, resume, or retargeting, verify the actual workspace, governing instructions, assignment, and observable access required for the operation. After a refusal or a completed handoff with missing evidence, investigate before retrying or transferring. Distinguish missing or revoked authority, host refusal of an authorized operation, and uncertain delivery or effects. Reconcile prior effects and active writers, correct setup within current authority, and request an Owner remedy only when one is necessary. Never bypass denial, widen access, use the primary checkout as fallback, or probe a read-only assignment with a write.
+
 | Observation on first attempt or resume | Next action within current authority |
 | --- | --- |
 | Accepted or silent | Inspect the assigned worker, runner and matching output. Let healthy work continue. Follow up on pending receipt or execution, investigate gaps under §2 and never infer termination from silence. |
-| Launch rejected | Confirm no worker began before releasing unused capacity. Diagnose a temporary failure or unsupported capability and pursue an authorized alternative. Never route around a denial. |
-| Delivery uncertain | Reconcile messages, outstanding attempts and actual effects before retry or transfer. Inspect either side of an interrupted mutation. Retain the obligation until resolved. |
+| Launch rejected | Confirm no worker began before releasing unused capacity. Determine whether authority is absent or revoked, or the host refused an authorized operation. Diagnose a temporary failure or unsupported capability and pursue an authorized alternative. Never route around a denial. |
+| Delivery uncertain or handoff lacks evidence | Reconcile messages, outstanding attempts, active writers, and actual effects before retry or transfer. Inspect either side of an interrupted mutation. A receipt alone does not establish execution. Follow up through the assigned worker, runner, or matching output until activity, a result, or a specific constraint is observable within existing stopping rules. Retain the obligation until resolved. |
 | Partial progress | Resume at the first unfinished authorized operation. Preserve task, approvals, pin, changes, feedback, provenance and failed evidence. A commit alone cannot establish completion. Explicitly supersede conflicting assignments and prove prior writers stopped or isolate every resource still writable, including remote targets. |
 | Corrected candidate | Establish the cause and disposition of earlier failures. Recheck affected validation, independent coverage, direct inspection, exact candidate, holds and remaining gates (§§6–9). |
 | Failure recurs | Reassess diagnosis, plan, assignment and scope. Retry only after a relevant change or with a specific new hypothesis within existing stopping rules. Return to planning if warranted. |
@@ -285,7 +294,8 @@ On verified reopening, restore the same identity and show the reason for reopeni
 
 ## 5. Validation and coverage
 
-- Use repository-native build, lint, typecheck, static-analysis, test, and physical-qualification checks. When MCP validation cannot execute a valid command, run the native equivalent and preserve its evidence.
+- Use repository-native build, lint, typecheck, static-analysis, test, and physical-qualification checks that select the affected target, suite, and configuration. Bind observed execution to the candidate. A successful command that selects zero intended tests supplies no passing evidence. When MCP validation cannot execute a valid command, run the native equivalent and preserve its evidence.
+- Apply §3 when validation work introduces or reassesses infrastructure. Compare its incremental evidence and risk reduction with the best practical standard alternative and lifecycle cost. Ordinary tests, fixtures, and straightforward build commands remain routine. When the case is unproven, recommend simplification while retaining the current gate until equivalent evidence and disposition are approved or the Owner approves a specific exclusion. Preserve unique evidence when removing machinery would lose it.
 - Aim for **90% meaningful coverage of testable first-party code**, especially new or substantially changed code. This is a target, not an unconditional numerical merge gate. Report the metric, scope, and exclusions; important missing behavior remains a concern at any percentage. Do not create brittle tests for coverage theater.
 
 ### Qualification levels and gate classes
@@ -322,6 +332,8 @@ The assigned Independent Reviewer leads the review. Use `adversarial-review` by 
 
 - Every change requires direct Orchestrator inspection of source and tests and independent review by a separate, non-authoring Independent Reviewer. Cumulative review must cover the final implementation and correction deltas. Targeted follow-up is acceptable when earlier evidence remains valid. The reviewer must not author the candidate or its corrections.
 - Give the reviewer the same authoritative assurance text and assurance reference used for planning and execution, its applicable policy revision, the accepted issue, inherited gates, and the full diff from the approved baseline to the exact candidate. Require direct inspection of that full diff and the relevant source and tests.
+- Verify that each claimed regression test selects the affected target and configuration, exercises the approved behavior, and would fail if the fix were absent. A successful package test does not cover an app-only path that it never exercises.
+- Apply §3 when the candidate introduces, expands, retains, or removes test and qualification infrastructure. Challenge duplicate machinery whose incremental benefit is unproven, and credit small custom checks when they establish unique evidence for a consequential first-party omission and their ongoing cost is justified. If removal loses unique security or behavioral evidence, identify the affected obligation and an actionable remedy.
 - Tie each finding to an approved obligation, an inherited gate, or concrete evidence that contradicts an approved assumption. Label proposed new coverage as a material expansion for owner decision. Review actual candidate defects under the accepted scope and existing defect rules; a proposed expansion does not change their disposition.
 - Tell the independent reviewer to inspect task-independent implementation names and paths under §3, including the purpose-based task-record exceptions. Worktree contents are in scope. Require correction of candidate-introduced violations before merge; unrelated tracked debt remains separate from slice readiness.
 - A confirmed P0/P1 defect that is introduced or materially worsened by the candidate, or is included in the accepted task scope, **cannot be waived**. Fix it or factually disprove it before merge. Unrelated pre-existing defects do not automatically block.

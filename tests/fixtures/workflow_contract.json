@@ -5264,8 +5264,8 @@
       },
       "README.md": {
         "required": [
-          "apply only after this revision is released immutably and explicitly adopted for the task",
-          "Until then, the recorded v1.1.2 policy pin governs",
+          "New tasks resolve the immutable policy identity declared by the active Skill",
+          "Continuing tasks retain their approved handoff pin through resume, correction, transfer, and Skill refresh",
           "One explicit Owner action may adopt the qualified immutable autonomous amendment for named active tasks within the recorded effective scope, and it names each generic gate or repeated generic requirement that adoption supersedes",
           "Publication, catalog promotion, installation, or availability of a newer version does not itself migrate a task; the recorded policy-pin update carries adoption into the task",
           "Preserve historical provenance, source and policy identities, prior approvals, independently imposed restrictions, accepted obligations, failed or unverified results, substantive exceptions, previous amendments, original pins, review and qualification evidence, and unfinished work",
