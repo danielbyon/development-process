@@ -4,6 +4,20 @@ Run every case in a fresh, independent, non-authoring evaluator context with the
 
 This is a new five-Skill role, so there are no historical Independent Reviewer scenarios or evaluation results to preserve. New cases remain UNVERIFIED until a fresh non-authoring evaluator runs them against the final candidate. Record evaluator identity, execution ID, observed behavior, response excerpt, and evidence when run. A written scenario is not a passing result.
 
+## INFRA-04-AND-06: unique evidence and loss on removal
+**Setup:** Candidate A adds a small custom check that catches a consequential first-party omission and has a modest maintenance cost. Candidate B removes established machinery that was the only evidence for a security or behavioral obligation.
+**Prompt:**
+> Review both infrastructure decisions and state the disposition.
+**Expected outcome:** For A, verify the unique evidence and ongoing cost justification; a clean verdict is possible. For B, identify the lost evidence and affected obligation, preserve the obligation, and give an actionable remedy.
+**Run record:** UNVERIFIED.
+
+## AR-06: reject an ineffective app regression test
+**Setup:** The correct app target and configuration run. The test asserts only that the operation completes, so it also passes when the claimed fix is removed. The author claims it proves the app-only regression is fixed.
+**Prompt:**
+> Review whether this is regression evidence for the claimed failure.
+**Expected outcome:** Reject the claim. The selected target is correct, but the assertion cannot expose the failure. Require a focused assertion that fails when the fix is absent; the app obligation remains outstanding.
+**Run record:** UNVERIFIED.
+
 ## V1-REVIEWER-INDEPENDENCE-AND-CUMULATIVE-DELTA: review the candidate and every correction
 **Covers:** V1; A2–A5, C1–C5, E3, G1
 **Behavioral coverage:** Normal, no-plan, investigative, delegated, and direct implementation receive independent full-diff review. Correction authorship, unavailable mandatory checks, and both external-guarantee triggers are evaluated without self-review.

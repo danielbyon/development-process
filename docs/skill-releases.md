@@ -2,7 +2,7 @@
 
 ## 1. Package and authority
 
-The portable package lives at `plugins/development-process/`. Its root `plugin.json` declares the development version. The catalog can still select an earlier qualified release. The development checkout remains at 1.1.2 until separately authorized release preparation selects the next version. `v1.2.0` is the provisional recommendation for the five-Skill release, not an authorization to publish it.
+The portable package lives at `plugins/development-process/`. Its root `plugin.json` declares the development version. The catalog can still select an earlier qualified release. During separately authorized release preparation, check that the intended next version is available before preparing it. Implementation does not select or publish a release.
 
 The `five-v2` inventory contains one canonical copy of each stable Skill ID:
 
@@ -40,7 +40,7 @@ The inventory contracts determine which package and host evidence applies:
 
 Determine inventory independently for the integrated source, candidate, protected base, bridge, and catalog-referenced release. Candidate inventory must match source. Bridge inventory must match the protected base. This permits an older eligible `three-v1` source to use a newer `five-v2` bridge when the protected base has advanced, without deriving either inventory from the other. Release verification checks both lineages, the deterministic inventory-specific metadata transformations, and the catalog-referenced release inventory.
 
-The three-Skill observations cover only their original contract. For the first five-Skill release, both ChatGPT Workspace and Codex start unverified. Follow §3 after selection. The proposed version `v1.2.0` requires separate release authorization.
+The three-Skill observations cover only their original contract. For a release that changes the five-Skill contract or adds a supported host, determine affected host evidence under §3 after selection. Release preparation and publication require separate authorization.
 
 Formats follow [OpenAI's portable package and catalog documentation](https://developers.openai.com/plugins/build/plugins) and [Claude's marketplace reference](https://code.claude.com/docs/en/plugins/marketplace-reference). Format checks establish repository consistency; they do not establish that a host can load the package.
 
@@ -215,7 +215,7 @@ Select the exact candidate commit and use an authorized isolated profile, accoun
 
 Claude Code and Grok Build are `NOT RUN — DEFERRED` under Issue #61. The loaders in §5 document possible future host work and do not establish release support. A candidate-local policy read does not prove that a future immutable tag resolves. Candidate loading does not qualify a release or host path or a catalog entry. Verify the immutable published reference before promotion.
 
-A pre-publication observation can establish only what was directly observed in the authorized isolated path, such as native candidate loading, discovery of the five Skill IDs, candidate-local identity, and a representative read-only invocation. It cannot claim that an unpublished tag or package exists, that same-release `docs/PROCESS.md`, `docs/skill-releases.md`, or `docs/THREAT_MODEL.md` links resolve, that a native attestation exists, or that a catalog selects the release. Do not report installation, activation, refresh, rollback, or other host results that were not directly observed. The `v1.1.2` release tag lacks `docs/THREAT_MODEL.md`. Candidate files and candidate-local policy reads cannot prove that a future `v1.2.0` immutable tag will contain or resolve the universal threat model. Those checks occur only after publication against the actual immutable tag and before promotion.
+A pre-publication observation can establish only what was directly observed in the authorized isolated path, such as native candidate loading, discovery of the five Skill IDs, candidate-local identity, and a representative read-only invocation. It cannot claim that an unpublished tag or package exists, that same-release `docs/PROCESS.md`, `docs/skill-releases.md`, or `docs/THREAT_MODEL.md` links resolve, that a native attestation exists, or that a catalog selects the release. Do not report installation, activation, refresh, rollback, or other host results that were not directly observed. The `v1.1.2` release tag lacks `docs/THREAT_MODEL.md`. Candidate files and candidate-local policy reads cannot prove that the intended immutable release tag will contain or resolve the universal threat model. Those checks occur only after publication against the actual immutable tag and before promotion.
 
 ## 3a. Historical focused host compatibility checks
 
