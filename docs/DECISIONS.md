@@ -483,3 +483,11 @@ On December 20 the report totals reconciled while two Running claims lacked curr
 [Issue #98](https://github.com/danielbyon/development-process/issues/98) changes delivery prospectively. Earlier prompt-only examples remain evidence for their original invocations. Keep the assignment and vary how it reaches its recipient. Asking the Owner to relay a failed autonomous attempt can start a duplicate writer if the first delivery succeeded. Reconcile first and keep recovery with the Orchestrator.
 
 The [orchestration decision](adr/0003-autonomous-multi-project-orchestration.md) records why one Orchestrator uses existing role assignments, operation dependencies and observed results. The adopted task revision continues to control existing work.
+
+## Issue #111 — proportional test infrastructure
+
+Issue #110 is implemented once within Issue #111; PROCESS §3 is its canonical specification. Compare a proposed mechanism with native capabilities, maintained libraries, existing project capabilities, and a narrow extension or composition. Retain custom machinery only when its added evidence and risk reduction justify its lifecycle cost. If that case is not established, recommend simplification while keeping the existing gate until equivalent evidence is qualified and its disposition is approved, or the Owner approves a specific exclusion.
+
+When the current library meets most needs but has one material gap, use the smallest sufficient authorized extension when it is safe. The Owner must specifically approve replacing the library before adoption, even when the switch would otherwise be a routine choice or a standing assurance mandate applies. An authorized extension can proceed while an optional replacement recommendation is pending. This exception preserves the established decision owners for other routine framework choices.
+
+**Rationale:** standard mechanisms and narrow extensions often cover the accepted obligation with less maintenance. The exception gives the Owner the decision when a replacement changes an established library choice, while allowing the Implementor to close a small gap within existing authority. It adds no infrastructure, record type, test gate, or release operation. The approved scope is recorded in [Issue #111](https://github.com/danielbyon/development-process/issues/111).

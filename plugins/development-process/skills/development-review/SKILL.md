@@ -10,9 +10,9 @@ Use this Skill when an implementation is reported as `implemented`, when the use
 The issue defines accepted scope, and the pinned policy governs roles and process. If the governing policy reference is missing, malformed, or unresolved, stop the affected decision. If the issue, approved plan, or task instructions materially conflict with the pinned policy, state the conflict and stop for Owner adjudication. A difference between installed Skill versions alone does not block an already approved task. This Skill does not expand scope or authorize an action by itself. Outside a valid standing merge mandate, the Owner must explicitly authorize a merge for the current task; within one, the Orchestrator may integrate only after authenticated protocol 2 readiness evidence, with the authenticated Owner account remaining the merger.
 
 <!-- activated-policy-identity -->
-Release SemVer: 2.0.2
-Canonical policy: [docs/PROCESS.md](https://github.com/danielbyon/development-process/blob/v2.0.2/docs/PROCESS.md)
-Threat model: [docs/THREAT_MODEL.md](https://github.com/danielbyon/development-process/blob/v2.0.2/docs/THREAT_MODEL.md)
+Release SemVer: 2.0.3
+Canonical policy: [docs/PROCESS.md](https://github.com/danielbyon/development-process/blob/v2.0.3/docs/PROCESS.md)
+Threat model: [docs/THREAT_MODEL.md](https://github.com/danielbyon/development-process/blob/v2.0.3/docs/THREAT_MODEL.md)
 <!-- /activated-policy-identity -->
 
 ## Policy and source access
@@ -31,7 +31,7 @@ Release validation is separate from task admission. Apply PROCESS §12 for compa
 
 For new releases, `production-pending` records an unverified host obligation. Live discovery follows catalog selection and does not gate merge, publication or promotion. Preserve historical checks, known failures, holds and revocations. Require separate Owner authority for host work. Record only actual per-host results on Issue #59. Stop distribution on failure and require an authorized newer release.
 
-Successful release qualification does not install or activate this Skill. Publication does not install or activate Skills. See [native release operations](https://github.com/danielbyon/development-process/blob/v2.0.2/docs/skill-releases.md) for ChatGPT Workspace, Codex, Claude Code and Grok Build. Preserve deferred host limits.
+Successful release qualification does not install or activate this Skill. Publication does not install or activate Skills. See [native release operations](https://github.com/danielbyon/development-process/blob/v2.0.3/docs/skill-releases.md) for ChatGPT Workspace, Codex, Claude Code and Grok Build. Preserve deferred host limits.
 
 - Verify the repository, issue, task identity, worktree, branch, baseline, HEAD, PR, and candidate paths from current evidence. Read relevant instructions and accepted specifications.
 - As Orchestrator, inspect the candidate source directly through an authorized repository capability. Reports and summaries do not establish source-review evidence. If source is unavailable, return `BLOCKED` for readiness.
@@ -41,6 +41,10 @@ Successful release qualification does not install or activate this Skill. Public
 - Require successful immutable publication and explicit owner adoption before applying a historical cleanup amendment. A release that is qualified but not adopted is not an adopted amendment; publication alone does not authorize amended cleanup. After adoption, record its qualified immutable release tag and the resolved policy revision in existing task-bound cleanup evidence as `cleanup_amendment`. Preserve the original task pin and provenance.
 
 ## Assurance contract and readiness
+
+Apply the task's governing policy during contract review and readiness. Assess the actual implementation against its approved infrastructure route. When the task's governing immutable policy or applicable adopted amendment includes the one-material-gap rule, and the current library covers most needs but has one material gap, a sufficient authorized extension may proceed while an optional replacement recommendation is pending; adopting a replacement requires specific Owner approval. Standing assurance and general contract approval do not provide that approval. An unauthorized replacement blocks readiness. If the extension is insufficient or unsafe, keep the affected obligation open and continue unaffected work. For continuing work, verify the approved handoff pin and any applicable adoption; a newer Skill does not add this decision to an older pinned task.
+
+Preserve the governing policy's general safeguards for substantial custom subsystems: assess native capabilities and maintained libraries for functionality, license, maintenance, security, integration, and complexity, and avoid adversarial overengineering outside the approved threat model. Apply its test-infrastructure comparison when relevant.
 
 Canonical policy §§2, 4, 8, 9, and 13 govern assurance, plan, and readiness requirements. For every new implementation ticket governed by this policy, require the applicable assurance gate to pass before a planning prompt or no-plan handoff: Owner-approved outside a valid standing assurance mandate, or Orchestrator-established under a valid standing assurance mandate. For historical tasks, follow the recorded policy pin and handoff, requiring assurance only if that policy requires it. Preserve historical pins and inherited obligations.
 
@@ -77,6 +81,10 @@ Select source, candidate, protected base, bridge, release, and catalog inventori
 Bind reusable compatibility references to authenticated, previously qualified discovery evidence at the exact revision, inventory, affected hosts, and integration contract. Keep initial focused qualification separate from reuse. Reuse requires the union of detected contract changes and explicitly reported affected hosts to be empty or independently requalified. Preserve contradictory host evidence even when files are identical, preserve RELEASE_COMPATIBILITY_HOLD, and permit focused requalification of only the affected host while inheriting unaffected host evidence.
 
 ## Review a completed change
+
+Inspect attempt and writer evidence before recommending replay or transfer. A cleared restriction or delivery receipt does not establish that a stopped worker resumed. Reconcile prior effects, assignment, authority, and active writers; verify current workspace and instructions on resume or retargeting. Follow up on receipt-only delivery until activity, a short result, or a specific constraint is observable.
+
+Check whether repository-native validation selected the affected target, suite, and configuration. A zero-test success does not pass an obligation. Verify that the regression assertion would fail if the fix were absent; a package test cannot cover an app-only path it never exercises. Keep valid earlier evidence when a later supplementary check selects zero tests. A late observation cannot satisfy an original deadline gate; preserve the deadline failure and record the later result separately.
 
 - Review GPT Repo MCP admission against the task-scoped gates in PROCESS §4. Confirm the task's exact ID/root, authorization, serving-instance and registry binding, applicable validation, and intended-connection recognition. Do not treat unrelated registry activity as a blocker. Record applicability, authorization, actual registration history, and recognition separately; a task-scoped Owner exception does not establish enrollment or V3 readiness. A required mutation must use a verified safe method.
 - Review registration retry evidence against PROCESS §4: exact-target reconciliation before replay, all retry bounds and stop conditions, and a report for each used retry, including recovery.  A completed task write requires validation of that change before another write. A confirmed no-write attempt needs no task-change validation. An uncertain write outcome blocks replay. A recovered retry needs no additional approval.

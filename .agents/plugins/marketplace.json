@@ -10,7 +10,7 @@
         "source": "git-subdir",
         "url": "https://github.com/danielbyon/development-process.git",
         "path": "./plugins/development-process",
-        "ref": "v2.0.2"
+        "ref": "v2.0.3"
       },
       "policy": {
         "installation": "AVAILABLE",

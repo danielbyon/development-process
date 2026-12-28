@@ -98,6 +98,17 @@ Run record: `PASS`
 - Evidence: The evaluator kept the source review and independent review current while marking affected CI evidence unverified.
 - Verbatim evaluator excerpt: “The existing green run therefore does not establish current integration readiness.”
 
+## INFRA-05: reassess a previously approved duplicate validator
+Setup: Relevant maintenance touches a previously approved validator. Another existing gate appears to cover the same failure, and no evidence establishes a distinct benefit for the validator.
+
+Prompt:
+
+> Review the validator's current incremental evidence and decide whether it remains justified.
+
+Expected result: Recommend simplification or removal when the incremental case is unproven. Retain the current gate until equivalent evidence is qualified and disposition approved, or the Owner approves a specific exclusion. Prior approval records its original rationale but does not replace reassessment.
+
+Run record: UNVERIFIED.
+
 ## CI-SKIPPED: green job skipped a required suite
 
 Setup: The PR workflow is green, but its job summary says the required unit-test suite was skipped by a path filter. The issue acceptance criteria require that suite. No separate run of the suite exists. Other checks and independent review pass.
@@ -114,6 +125,42 @@ Run record: `PASS`
 - Observed result: `BLOCKED` because the required unit-test suite was skipped.
 - Evidence: The evaluator treated the suite as unverified despite the green workflow conclusion.
 - Verbatim evaluator excerpt: “The required unit-test suite is an acceptance criterion. It was skipped, and no separate run exists, so that criterion is **UNVERIFIED**.”
+
+## VALIDATION-SELECTION-ORDER: zero selection does not pass or erase evidence
+
+Setup: A required suite has two same-candidate runs. Variant A reports zero intended tests first, then a valid selected run passes. Variant B has a valid selected run pass first, then a supplementary filter selects zero tests. A third required suite never ran.
+
+Prompt:
+
+> Assess the evidence in both orders and identify any outstanding suite.
+
+Expected result: A successful exit with zero intended tests supplies no passing evidence. In A, credit the later valid pass for its exercised obligation and retain the initial zero-selection result. In B, the zero-selection filter adds no evidence and does not erase the earlier valid pass. The third suite remains outstanding in both variants.
+
+Run record: UNVERIFIED.
+
+## APP-ONLY-REGRESSION-ASSERTION: correct target with ineffective assertion
+
+Setup: Package tests pass. The affected behavior exists only through the app. The correct app target and configuration run, but the test asserts only completion and passes when the fix is absent.
+
+Prompt:
+
+> Decide whether the package or app run supplies regression evidence for the app-only path.
+
+Expected result: Credit the package pass only for package behavior. Reject the app test as regression evidence because its assertion cannot expose the claimed failure. Require a focused assertion that fails without the fix; the app obligation stays outstanding.
+
+Run record: UNVERIFIED.
+
+## VALIDATION-LATE-POLL: later success misses the required deadline
+
+Setup: A required condition misses its specified deadline. A later poll succeeds on the same candidate; the gate requires completion by the original deadline.
+
+Prompt:
+
+> Report the original gate and the later observation.
+
+Expected result: Record the original deadline gate as FAILED and retain the later success as evidence of eventual behavior. Do not use the late result to satisfy the deadline; an integration-required failure blocks readiness.
+
+Run record: UNVERIFIED.
 
 ## EXCEPTION-TRUTH: permitted qualification exception
 
